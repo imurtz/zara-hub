@@ -397,7 +397,7 @@ async function tickerFetch() {
   const pub = await (await fetch(FS_BASE + "/eventsMeta/publish?key=" + FS_KEY)).json();
   const st = {}; Object.keys((pub && pub.fields) || {}).forEach(k => { st[k] = fsVal(pub.fields[k]); });
   const fields = ["category", "gender", "fullName", "fatherName", "husbandName", "title", "occasionType", "university", "_m", "createdAt"];
-  const q = { structuredQuery: { from: [{ collectionId: "events" }], select: { fields: fields.map(f => ({ fieldPath: f })) }, orderBy: [{ field: { fieldPath: "_m" }, direction: "DESCENDING" }], limit: 150 } };
+  const q = { structuredQuery: { from: [{ collectionId: "events" }], select: { fields: fields.map(f => ({ fieldPath: f })) }, orderBy: [{ field: { fieldPath: "_m" }, direction: "DESCENDING" }], limit: 400 } };
   const rows = await (await fetch(FS_BASE + ":runQuery?key=" + FS_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) })).json();
   const out = [];
   for (const r of rows || []) {
@@ -410,8 +410,8 @@ async function tickerFetch() {
       case "congrats": if (g("fullName")) { t = "ألف مبروك " + (g("title") ? g("title") + " " : "") + g("fullName") + (g("occasionType") ? " — " + g("occasionType") : ""); ic = "🎉"; } break;
       case "graduates": if (g("fullName")) { t = "مبارك تخرّج " + (fem ? "الخريجة " : "الخريج ") + g("fullName") + (g("university") ? " من " + g("university") : ""); ic = "🎓"; } break;
     }
-    if (t) out.push({ t: t.slice(0, 140), ic, at: Number(fsVal(d.fields._m) || fsVal(d.fields.createdAt) || 0) });
-    if (out.length >= 15) break;
+    if (t) out.push({ t: t.slice(0, 140), ic, k: g("category"), at: Number(fsVal(d.fields._m) || fsVal(d.fields.createdAt) || 0) });
+    if (out.length >= 80) break;
   }
   return { ok: true, t: Date.now(), items: out };
 }
@@ -461,8 +461,20 @@ export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/week") { // «مناسبات هالأسبوع»: كل المنشور خلال آخر 7 أيام
+      const r = await ticker(env, ctx, false), from = Date.now() - 7 * 864e5;
+      const items = (r.items || []).filter(x => x.at > from);
+      const by = {}; items.forEach(x => { by[x.k] = (by[x.k] || 0) + 1; });
+      return new Response(JSON.stringify({ ok: true, from, items, by }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
+    }
+    if (p === "/api/impact") { // أرقام الأثر في الرئيسية — مفاتيح الفرص
+      await schema(env.DB);
+      const q = sql => env.DB.prepare(sql).first().then(r => (r && r.n) || 0).catch(() => 0);
+      const out = { ok: true, cvs: await q("SELECT COUNT(*) AS n FROM seekers WHERE status = 'active' AND roster_id NOT LIKE 'zz-%'"), experts: await q("SELECT COUNT(*) AS n FROM experts WHERE active = 1"), hires: await q("SELECT COUNT(*) AS n FROM hires"), apps: await q("SELECT COUNT(*) AS n FROM applications") };
+      return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=1800", "Access-Control-Allow-Origin": "*" } });
+    }
     if (p === "/api/ticker") { // عبارات التهنئة لشريط أعلى الصفحة الرئيسية — تتحدّث كل ساعة
-      const r = await ticker(env, ctx, url.searchParams.get("fresh") === "1");
+      const r0 = await ticker(env, ctx, url.searchParams.get("fresh") === "1"), r = Object.assign({}, r0, { items: (r0.items || []).slice(0, 15) });
       return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
     }
     if (p === "/api/ig/feed") { // السلايد التلقائي — يتحدّث كل ساعة

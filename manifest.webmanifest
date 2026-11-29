@@ -1,0 +1,21 @@
+{
+  "name": "بوابة زارة — جمعية العوامية الخيرية",
+  "short_name": "بوابة زارة",
+  "description": "سجّل مناسبتك وتابع مناسبات أهالي العوامية — المنصة الرقمية لجمعية العوامية الخيرية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?src=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F6F5",
+  "theme_color": "#324C4B",
+  "icons": [
+    { "src": "/assets/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "سجّل مناسبتك", "url": "/bayanat/?src=app" },
+    { "name": "مناسبات هالأسبوع", "url": "/week/?src=app" }
+  ]
+}

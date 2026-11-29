@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>مناسبات هالأسبوع | بوابة زارة</title>
+<meta name="description" content="ملخص أسبوعي تلقائي لمناسبات أهالي العوامية: مواليد، عقود قران، تهاني، تعازي — من جمعية العوامية الخيرية." />
+<meta property="og:title" content="مناسبات هالأسبوع في العوامية" />
+<meta property="og:description" content="ملخص أسبوعي تلقائي لمناسبات أهالي العوامية من جمعية العوامية الخيرية." />
+<meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#324C4B" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --bg:#F5F6F5; --ink:#141C1B; --ink-2:#47534F; --ink-3:#7F8B88; --teal:#4B7071; --teal-deep:#324C4B; --teal-soft:#E6EEED; --tan:#B88D66; --tan-deep:#8F6A45; --tan-soft:#F6EEE5; --hair:rgba(20,28,27,.08); --shadow-md:0 2px 4px rgba(20,28,27,.03), 0 18px 44px rgba(20,28,27,.08); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased;}
+  a{color:inherit; text-decoration:none;}
+  body::before{content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(600px circle at 90% -5%, rgba(75,112,113,.18), transparent 60%), radial-gradient(520px circle at 0% 10%, rgba(184,141,102,.16), transparent 60%);}
+  .wrap{max-width:1100px; margin:0 auto; padding:18px 18px 50px;}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.75); border:1px solid #fff; border-radius:999px; box-shadow:0 1px 2px rgba(20,28,27,.04), 0 6px 16px rgba(20,28,27,.05);}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700;}
+  .brand img{width:32px; height:32px;}
+  .top a.back{font-size:13.5px; padding:8px 14px; border-radius:999px; background:var(--ink); color:#fff;}
+  h1{font-size:clamp(30px, 4.6vw, 48px); font-weight:300; margin:34px 0 6px; letter-spacing:-.5px;}
+  h1 strong{font-weight:700; background:linear-gradient(100deg, var(--teal) 5%, var(--tan) 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{color:var(--ink-2); font-size:15px;}
+  .stats{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin:24px 0;}
+  .st{background:#fff; border:1px solid var(--hair); border-radius:22px; padding:16px; box-shadow:var(--shadow-md);}
+  .st b{display:block; font-size:34px; font-weight:600; color:var(--teal-deep); font-variant-numeric:tabular-nums;}
+  .st span{font-size:13.5px; color:var(--ink-2);}
+  .st.total{background:linear-gradient(140deg, #4B7071, #324C4B); color:#fff; border:none;}
+  .st.total b, .st.total span{color:#fff;}
+  .share{display:inline-flex; align-items:center; gap:8px; background:#25D366; color:#fff; font-weight:600; border-radius:999px; padding:12px 20px; font-size:14.5px; border:none; font-family:inherit; cursor:pointer; box-shadow:0 10px 24px rgba(37,211,102,.25);}
+  .share svg{width:18px; height:18px;}
+  .names{margin:26px 0; background:#fff; border:1px solid var(--hair); border-radius:24px; padding:20px 22px; box-shadow:var(--shadow-md);}
+  .names h2{font-size:17px; font-weight:600; margin-bottom:10px;}
+  .names ul{list-style:none; display:flex; flex-direction:column; gap:8px;}
+  .names li{display:flex; gap:9px; align-items:flex-start; font-size:14.5px; line-height:1.8; color:var(--ink-2);}
+  .names li svg{width:17px; height:17px; flex:none; margin-top:5px; color:var(--tan-deep);}
+  h3{font-size:19px; font-weight:600; margin:30px 0 14px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:14px;}
+  .card{display:block; position:relative; border-radius:20px; overflow:hidden; background:#fff; border:1px solid var(--hair); box-shadow:var(--shadow-md); transition:transform .4s ease;}
+  @media (hover:hover){ .card:hover{transform:translateY(-3px);} }
+  .card img{display:block; width:100%; aspect-ratio:4 / 5; object-fit:cover; background:var(--teal-soft);}
+  .card .bd{position:absolute; top:9px; inset-inline-start:9px; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.92); color:var(--teal-deep);}
+  .card .mt{display:flex; justify-content:space-between; padding:9px 12px; font-size:12.5px; color:var(--ink-3);}
+  .card.calm img{filter:saturate(.75);}
+  .empty{background:#fff; border-radius:20px; padding:22px; color:var(--ink-2); border:1px solid var(--hair);}
+  .cta{margin-top:30px; display:flex; flex-wrap:wrap; gap:10px;}
+  .cta a{display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:12px 20px; font-weight:600; font-size:14.5px;}
+  .cta .p{background:linear-gradient(140deg, #58807F, var(--teal-deep)); color:#fff;}
+  .cta .g{background:#fff; border:1px solid var(--hair);}
+  @media (max-width:600px){ .grid{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;} .st b{font-size:28px;} .stats{grid-template-columns:repeat(2, minmax(0, 1fr));} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/"><img src="/assets/bawabat-zara-icon.png" alt="" />بوابة زارة</a><a class="back" href="/">الرئيسية</a></div>
+  <h1>مناسبات <strong>هالأسبوع</strong></h1>
+  <p class="sub" id="range">ملخص تلقائي لآخر 7 أيام من حساب جمعية العوامية الخيرية</p>
+  <div class="stats" id="stats"></div>
+  <button type="button" class="share" id="share" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>شارك الملخص بالواتساب</button>
+  <div class="names" id="names" hidden><h2>تهانينا لـ</h2><ul id="namesList"></ul></div>
+  <h3 id="postsTitle">منشورات الأسبوع</h3>
+  <div class="grid" id="grid"><div class="empty">جارٍ التحميل…</div></div>
+  <div class="cta"><a class="p" href="/bayanat/">سجّل مناسبتك ←</a><a class="g" href="/">بوابة زارة</a></div>
+</div>
+<script>
+(function(){
+  var W = "https://zara-cv.murtada-ud.workers.dev", from = Date.now() - 7 * 864e5;
+  var T = { birth: ["مولود", "مواليد"], marriage: ["عقد قران", "عقود قران"], congrats: ["تهنئة", "تهاني"], pride: ["فخر عوام", "فخر عوام"], grad: ["تخرّج", "تخرّج"], condolence: ["تعزية", "تعازي"] };
+  var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var fmt = function(d){ return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }); };
+  document.getElementById("range").textContent = "من " + fmt(new Date(from)) + " إلى " + fmt(new Date()) + " — ملخص تلقائي من حساب جمعية العوامية الخيرية";
+  var GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>';
+  fetch(W + "/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){
+    var ps = (j.posts || []).filter(function(p){ return p.ts > from; }), by = {};
+    ps.forEach(function(p){ by[p.type] = (by[p.type] || 0) + 1; });
+    var st = '<div class="st total"><b>' + ps.length + '</b><span>منشور مناسبة هالأسبوع</span></div>' + ["birth", "marriage", "congrats", "pride", "grad", "condolence"].filter(function(k){ return by[k]; }).map(function(k){ return '<div class="st"><b>' + by[k] + '</b><span>' + (by[k] > 1 ? T[k][1] : T[k][0]) + '</span></div>'; }).join("");
+    document.getElementById("stats").innerHTML = st;
+    var g = document.getElementById("grid");
+    if(!ps.length){ g.innerHTML = '<div class="empty">ما نزلت منشورات مناسبات خلال آخر 7 أيام.</div>'; return; }
+    g.innerHTML = ps.map(function(p){ return '<a class="card' + (p.type === "condolence" ? " calm" : "") + '" href="' + esc(p.link) + '" target="_blank" rel="noopener"><span class="bd">' + (T[p.type] || ["مناسبة"])[0] + '</span><img src="' + esc(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><div class="mt"><span>' + fmt(new Date(p.ts)) + '</span>' + (p.type === "condolence" ? '<span>رحمهم الله</span>' : '<span>♥ ' + (p.likes || 0) + '</span>') + '</div></a>'; }).join("");
+    var parts = ["birth", "marriage", "congrats", "pride", "grad", "condolence"].filter(function(k){ return by[k]; }).map(function(k){ return by[k] + " " + (by[k] > 1 ? T[k][1] : T[k][0]); });
+    var sh = document.getElementById("share"); sh.hidden = false;
+    sh.onclick = function(){ var t = "مناسبات هالأسبوع في العوامية 🤍\n" + parts.join(" · ") + "\n\nتابعها كلها هنا: https://gzara.org/week/"; window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank"); if(window.zt) zt("مشاركة ملخص الأسبوع"); };
+  }).catch(function(){ document.getElementById("grid").innerHTML = '<div class="empty">تعذّر التحميل، حاول بعد شوي.</div>'; });
+  fetch(W + "/api/week").then(function(r){ return r.json(); }).then(function(j){
+    var it = (j.items || []).filter(function(x){ return x.k !== "deaths"; }); if(!it.length) return;
+    document.getElementById("namesList").innerHTML = it.map(function(x){ return '<li>' + GIFT + '<span>' + esc(x.t) + '</span></li>'; }).join("");
+    document.getElementById("names").hidden = false;
+  }).catch(function(){});
+})();
+</script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>
