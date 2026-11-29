@@ -80,6 +80,23 @@
   .film-sound.on .film-wave{display:inline; animation:filmPulse 1.6s ease-in-out infinite;}
   .film-sound.on .film-mute{display:none;}
   @keyframes filmPulse{0%,100%{opacity:1;} 50%{opacity:.45;}}
+
+  /* ===== شريط التهاني أعلى الصفحة (تلقائي من المناسبات المنشورة) ===== */
+  .tk{position:relative; z-index:31; height:38px; overflow:hidden; background:linear-gradient(90deg, #EEF4F2 0%, #F8F1E8 50%, #EEF4F2 100%); border-bottom:1px solid rgba(75,112,113,.10);}
+  .tk[hidden]{display:none;}
+  .tk::before, .tk::after{content:""; position:absolute; top:0; bottom:0; width:60px; z-index:2; pointer-events:none;}
+  .tk::before{left:0; background:linear-gradient(90deg, #EEF4F2, rgba(238,244,242,0));}
+  .tk::after{right:0; background:linear-gradient(270deg, #EEF4F2, rgba(238,244,242,0));}
+  .tk-in{direction:ltr; height:100%; display:flex; align-items:center;}
+  .tk-track{display:flex; width:max-content; animation:tkMove var(--tk-dur, 80s) linear infinite;}
+  .tk:hover .tk-track{animation-play-state:paused;}
+  .tk-it{direction:rtl; display:inline-flex; align-items:center; gap:7px; padding:0 22px; white-space:nowrap; font-size:13.5px; font-weight:400; letter-spacing:.1px; line-height:38px;}
+  .tk-it:nth-child(3n+1){color:#3E6566;} .tk-it:nth-child(3n+2){color:#9A6E48;} .tk-it:nth-child(3n){color:#6B5A8E;}
+  .tk-it em{font-style:normal; font-size:14px;}
+  .tk-it::after{content:"✦"; margin-inline-start:22px; color:rgba(184,141,102,.55); font-size:10px;}
+  @keyframes tkMove{from{transform:translateX(-50%);} to{transform:translateX(0);}}
+  @media (prefers-reduced-motion: reduce){ .tk-track{animation:none;} .tk-in{overflow-x:auto;} }
+  @media (max-width:700px){ .tk{height:34px;} .tk-it{font-size:12.5px; line-height:34px; padding:0 16px;} .tk-it::after{margin-inline-start:16px;} }
   /* ===== سلايد آخر المناسبات من الانستقرام (تحت الفيديو) ===== */
   .ig{margin-top:34px;}
   .ig[hidden]{display:none;}
@@ -102,6 +119,44 @@
   .ig-meta svg{width:19px; height:19px;}
   .ig-meta .ig-like svg{color:#e0475b;}
   .ig-meta .ig-date{margin-inline-start:auto; font-size:12.5px; font-weight:400; color:var(--ink-3);}
+
+  /* فلاتر الأنواع + شارات + بطاقة التسجيل + نافذة المنشور */
+  .ig-chips{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:2px 2px 12px;}
+  .ig-chips::-webkit-scrollbar{display:none;}
+  .ig-chip{flex:none; border:1px solid var(--hair); background:rgba(255,255,255,.85); color:var(--ink-2); border-radius:999px; padding:7px 14px; font:inherit; font-size:13px; cursor:pointer; transition:background .25s ease, color .25s ease;}
+  .ig-chip.on{background:var(--teal-deep); border-color:var(--teal-deep); color:#fff;}
+  .ig-card{position:relative;}
+  .ig-badges{position:absolute; top:10px; inset-inline-start:10px; display:flex; gap:6px; z-index:2;}
+  .ig-badge{font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.92); color:var(--teal-deep); box-shadow:0 2px 8px rgba(20,28,27,.12);}
+  .ig-badge.t-birth{color:#3E6E8E;} .ig-badge.t-marriage{color:#9A5A6A;} .ig-badge.t-congrats{color:#8F6A45;} .ig-badge.t-pride{color:#6B5A8E;} .ig-badge.t-grad{color:#3E6566;} .ig-badge.t-condolence{color:#5E6664;}
+  .ig-badge.new{background:linear-gradient(120deg, #E3B47A, #C98F5B); color:#fff;}
+  .ig-card.calm{border-color:#DADFDD; box-shadow:0 2px 10px rgba(20,28,27,.05);}
+  .ig-card.calm .ig-img{filter:saturate(.75);}
+  .ig-card.calm .ig-meta{color:var(--ink-3); font-weight:400;}
+  .ig-cta{display:flex !important; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; padding:24px; background:linear-gradient(150deg, #4B7071, #324C4B) !important; color:#fff !important; border:none !important;}
+  .ig-cta b{font-size:20px; font-weight:600; line-height:1.5;}
+  .ig-cta span{font-size:13.5px; opacity:.85; line-height:1.8;}
+  .ig-cta i{font-style:normal; margin-top:6px; display:inline-flex; align-items:center; gap:6px; background:#fff; color:var(--teal-deep); border-radius:999px; padding:9px 16px; font-size:13.5px; font-weight:600;}
+  .ig-lb{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(20,28,27,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
+  .ig-lb[hidden]{display:none;}
+  .ig-lb-box{position:relative; width:min(860px, 100%); max-height:92vh; overflow:auto; display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr); background:#fff; border-radius:26px; box-shadow:0 30px 80px rgba(20,28,27,.35);}
+  .ig-lb-box img{display:block; width:100%; height:100%; max-height:92vh; object-fit:contain; background:#F2F4F3;}
+  .ig-lb-side{display:flex; flex-direction:column; gap:14px; padding:26px 24px;}
+  .ig-lb-side .ig-badges{position:static;}
+  .ig-lb-cap{font-size:14.5px; line-height:2; color:var(--ink-2); white-space:pre-line;}
+  .ig-lb-side .ig-meta{padding:0;}
+  .ig-lb-go{margin-top:auto; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(140deg, #58807F, var(--teal-deep)); color:#fff; border-radius:999px; padding:13px 20px; font-weight:600; font-size:14.5px;}
+  .ig-lb-x{position:absolute; top:12px; inset-inline-end:12px; z-index:2; width:38px; height:38px; border-radius:50%; border:none; background:rgba(255,255,255,.92); font-size:20px; cursor:pointer; box-shadow:var(--shadow-sm);}
+  @media (max-width:700px){
+    .ig-chip{padding:6px 12px; font-size:12.5px;}
+    .ig-badge{font-size:10.5px; padding:3px 8px;}
+    .ig-badges{top:7px; inset-inline-start:7px; gap:4px;}
+    .ig-cta{padding:16px; gap:8px;} .ig-cta b{font-size:16px;} .ig-cta span{font-size:12px;} .ig-cta i{font-size:12.5px; padding:7px 12px;}
+    .ig-lb{padding:12px; align-items:flex-end;}
+    .ig-lb-box{grid-template-columns:1fr; border-radius:22px;}
+    .ig-lb-box img{max-height:58vh;}
+    .ig-lb-side{padding:18px;}
+  }
   /* الجوال: سلايد ملموم — بطاقة ونص ظاهرة، وأرقام أصغر */
   @media (max-width:700px){
     .ig{margin-top:22px;}
@@ -296,6 +351,7 @@
 })();
 </script>
 
+<div class="tk" id="tk" hidden aria-label="تهاني آخر المناسبات"><div class="tk-in"><div class="tk-track" id="tkTrack"></div></div></div>
 <div class="nav-wrap">
   <nav class="nav">
     <a class="brand" href="/" aria-label="بوابة زارة"><img src="/assets/bawabat-zara-icon.png" alt="" /><b>بوابة زارة</b></a>
@@ -337,26 +393,80 @@
         <button type="button" data-ig="-1" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
     </div>
+    <div class="ig-chips" id="igChips" role="tablist" aria-label="نوع المناسبة"></div>
     <div class="ig-track" id="igTrack"></div>
   </section>
+  <div class="ig-lb" id="igLb" hidden role="dialog" aria-modal="true" aria-label="منشور المناسبة"></div>
   <script>
-  // السلايد: تلقائي من حساب الجمعية (Instagram API عبر zara-cv — آخر 10 منشورات فيها #تهنئة/#قدوم_مولود/#عقد_قران، تتحدّث كل ساعة)
+  // السلايد: تلقائي من حساب الجمعية (Instagram API عبر zara-cv — منشورات #تهنئة/#قدوم_مولود/#عقد_قران/#تعزية/#فخر_عوام، تتحدّث كل ساعة)
   // وإن تعذّر: الروابط اليدوية من بوابة الموظفين، ثم قائمة احتياطية ثابتة
+  // مزايا: فلتر حسب النوع · شارة النوع و«جديد» · التعزية بإطار هادئ بلا أرقام · يتحرّك وحده ويقف عند اللمس · بطاقة «سجّل مناسبتك» · نافذة المنشور داخل الموقع
   (function(){
-    var box = document.getElementById("igSlide"), tr = document.getElementById("igTrack");
+    var box = document.getElementById("igSlide"), tr = document.getElementById("igTrack"), chips = document.getElementById("igChips"), lb = document.getElementById("igLb");
     if(!window.fetch) return;
+    document.body.appendChild(lb); // فوق الشريط العلوي
     var W = "https://zara-cv.murtada-ud.workers.dev";
-    var frame = function(c){ return '<div class="ig-card"><iframe src="https://www.instagram.com/p/' + c + '/embed/" loading="lazy" scrolling="no" allowtransparency="true" title="منشور انستقرام"></iframe></div>'; };
+    var TYPES = { congrats: "تهنئة", birth: "مولود", marriage: "عقد قران", condolence: "تعزية", pride: "فخر عوام", grad: "تخرّج" };
+    var FILTERS = [["", "الكل"], ["congrats", "تهاني"], ["birth", "مواليد"], ["marriage", "عقد قران"], ["condolence", "تعازي"], ["pride", "فخر عوام"], ["grad", "تخرّج"]];
+    var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     var num = function(n){ return n == null ? "" : Number(n).toLocaleString("en-US"); };
     var HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
     var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/></svg>';
-    var card = function(p){
-      var dt = p.date ? new Date(p.date + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : "";
-      var link = p.link || ("https://www.instagram.com/p/" + p.c + "/");
-      return '<a class="ig-card" href="' + link.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" data-zt="منشور انستقرام"><img class="ig-img" src="' + p.img.replace(/"/g, "&quot;") + '" alt="منشور مناسبة من حساب جمعية العوامية الخيرية" loading="lazy" referrerpolicy="no-referrer" />' +
-        '<div class="ig-meta">' + (p.likes != null ? '<span class="ig-like">' + HEART + num(p.likes) + '</span>' : '') + (p.comments != null ? '<span>' + BUBBLE + num(p.comments) + '</span>' : '') + (dt ? '<span class="ig-date">' + dt + '</span>' : '') + '</div></a>';
+    var posts = [], filter = "", frames = null;
+    var dateOf = function(p){ return p.date ? new Date(p.date + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : ""; };
+    var isNew = function(p){ return p.ts && Date.now() - p.ts < 864e5; };
+    var badges = function(p){ return (p.type || isNew(p)) ? '<div class="ig-badges">' + (p.type ? '<span class="ig-badge t-' + p.type + '">' + TYPES[p.type] + '</span>' : '') + (isNew(p) ? '<span class="ig-badge new">جديد</span>' : '') + '</div>' : ''; };
+    var meta = function(p){
+      var calm = p.type === "condolence", dt = dateOf(p);
+      if(calm) return '<div class="ig-meta"><span>🤍 رحمهم الله</span>' + (dt ? '<span class="ig-date">' + dt + '</span>' : '') + '</div>';
+      return '<div class="ig-meta">' + (p.likes != null ? '<span class="ig-like">' + HEART + num(p.likes) + '</span>' : '') + (p.comments != null ? '<span>' + BUBBLE + num(p.comments) + '</span>' : '') + (dt ? '<span class="ig-date">' + dt + '</span>' : '') + '</div>';
     };
-    var show = function(html){ tr.innerHTML = html; box.hidden = false; };
+    var link = function(p){ return p.link || ("https://www.instagram.com/p/" + p.c + "/"); };
+    var card = function(p, i){
+      return '<a class="ig-card' + (p.type === "condolence" ? " calm" : "") + '" href="' + esc(link(p)) + '" target="_blank" rel="noopener" data-i="' + i + '" data-zt="منشور انستقرام">' + badges(p) +
+        '<img class="ig-img" src="' + esc(p.img) + '" alt="منشور ' + esc(TYPES[p.type] || "مناسبة") + ' من حساب جمعية العوامية الخيرية" loading="lazy" referrerpolicy="no-referrer" />' + meta(p) + '</a>';
+    };
+    var CTA = '<a class="ig-card ig-cta" href="/bayanat/" data-zt="سجّل مناسبتك من السلايد"><b>عندك مناسبة؟</b><span>سجّلها في دقائق، وتنشرها الجمعية باسمكم.</span><i>سجّل مناسبتك ←</i></a>';
+    var frame = function(c){ return '<div class="ig-card"><iframe src="https://www.instagram.com/p/' + c + '/embed/" loading="lazy" scrolling="no" allowtransparency="true" title="منشور انستقرام"></iframe></div>'; };
+    var visible = function(){ return posts.map(function(p, i){ return [p, i]; }).filter(function(x){ return !filter || x[0].type === filter; }).slice(0, 10); };
+    var render = function(){
+      if(frames){ tr.innerHTML = frames + CTA; box.hidden = false; return; }
+      var present = {}; posts.forEach(function(p){ if(p.type) present[p.type] = 1; });
+      var fl = FILTERS.filter(function(f){ return !f[0] || present[f[0]]; });
+      chips.innerHTML = fl.length > 2 ? fl.map(function(f){ return '<button type="button" class="ig-chip' + (filter === f[0] ? " on" : "") + '" data-f="' + f[0] + '" role="tab" aria-selected="' + (filter === f[0]) + '">' + f[1] + '</button>'; }).join("") : "";
+      tr.innerHTML = visible().map(function(x){ return card(x[0], x[1]); }).join("") + CTA;
+      tr.scrollLeft = 0; box.hidden = false;
+    };
+    chips.addEventListener("click", function(e){ var b = e.target.closest("[data-f]"); if(!b) return; filter = b.getAttribute("data-f"); render(); hold(); if(window.zt) zt("فلتر السلايد", b.textContent); });
+    // نافذة المنشور داخل الموقع
+    var openLb = function(p){
+      var calm = p.type === "condolence";
+      lb.innerHTML = '<div class="ig-lb-box"><button type="button" class="ig-lb-x" aria-label="إغلاق">×</button><img src="' + esc(p.img) + '" alt="" referrerpolicy="no-referrer" /><div class="ig-lb-side">' + badges(p) +
+        (p.cap ? '<p class="ig-lb-cap">' + esc(p.cap) + '</p>' : '<p class="ig-lb-cap">' + (calm ? 'تعزية من جمعية العوامية الخيرية — أحسن الله لكم العزاء.' : 'من مناسبات أهالي العوامية — شاركهم فرحتهم بكلمة طيبة.') + '</p>') +
+        meta(p) + '<a class="ig-lb-go" href="' + esc(link(p)) + '" target="_blank" rel="noopener" data-zt="' + (calm ? "عزّ في الانستقرام" : "هنّئ في الانستقرام") + '">' + (calm ? "🤍 قدّم العزاء في الانستقرام" : "💚 هنّئ في الانستقرام") + '</a></div></div>';
+      lb.hidden = false; document.body.style.overflow = "hidden"; hold();
+    };
+    var closeLb = function(){ lb.hidden = true; lb.innerHTML = ""; document.body.style.overflow = ""; };
+    lb.addEventListener("click", function(e){ if(e.target === lb || e.target.closest(".ig-lb-x")) closeLb(); });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !lb.hidden) closeLb(); });
+    tr.addEventListener("click", function(e){
+      var a = e.target.closest("a.ig-card[data-i]"); if(!a || e.metaKey || e.ctrlKey) return;
+      e.preventDefault(); openLb(posts[+a.getAttribute("data-i")]);
+    });
+    // حركة تلقائية كل 4 ثوانٍ — تقف عند اللمس أو التمرير أو مرور الماوس، وترجع بعد 8 ثوانٍ
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, idleUntil = 0, inView = false, hovering = false;
+    var step = function(dir){ var c = tr.querySelector(".ig-card"), w = c ? c.offsetWidth + (window.innerWidth <= 700 ? 10 : 16) : 340; tr.scrollBy({ left: dir * w, behavior: "smooth" }); };
+    var hold = function(){ idleUntil = Date.now() + 8000; };
+    ["pointerdown", "touchstart", "wheel"].forEach(function(ev){ tr.addEventListener(ev, hold, { passive: true }); });
+    tr.addEventListener("mouseenter", function(){ hovering = true; }); tr.addEventListener("mouseleave", function(){ hovering = false; hold(); });
+    if("IntersectionObserver" in window) new IntersectionObserver(function(en){ inView = en[0].isIntersecting; }, { threshold: .4 }).observe(tr); else inView = true;
+    if(!reduce) setInterval(function(){
+      if(box.hidden || !inView || hovering || !lb.hidden || Date.now() < idleUntil || document.visibilityState !== "visible") return;
+      var atEnd = Math.abs(tr.scrollLeft) + tr.clientWidth >= tr.scrollWidth - 8;
+      if(atEnd) tr.scrollTo({ left: 0, behavior: "smooth" }); else step(-1);
+    }, 4000);
+    box.addEventListener("click", function(e){ var b = e.target.closest("[data-ig]"); if(!b) return; hold(); step(Number(b.getAttribute("data-ig"))); });
+    // مصادر البيانات
     var json = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); };
     var manual = function(){
       return json("https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents/eventsMeta/publicFormConfig?mask.fieldPaths=igPosts&key=AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8").catch(function(){ return {}; }).then(function(d){
@@ -367,17 +477,26 @@
         if(!codes.length) return;
         return json(W + "/api/ig?c=" + codes.join(",")).then(function(j){
           var by = {}; (j.posts || []).forEach(function(p){ by[p.c] = p; });
-          show(codes.map(function(c){ var p = by[c]; return p && p.ok ? card(p) : frame(c); }).join(""));
-        }).catch(function(){ show(codes.map(frame).join("")); });
+          if(codes.every(function(c){ return by[c] && by[c].ok; })){ posts = codes.map(function(c){ return by[c]; }); render(); }
+          else { frames = codes.map(frame).join(""); render(); }
+        }).catch(function(){ frames = codes.map(frame).join(""); render(); });
       });
     };
-    var auto = function(){ return json(W + "/api/ig/feed").then(function(j){ if(!j.ok || !(j.posts || []).length) throw 0; show(j.posts.map(card).join("")); }); };
+    var auto = function(){ return json(W + "/api/ig/feed").then(function(j){ if(!j.ok || !(j.posts || []).length) throw 0; posts = j.posts; render(); }); };
     auto().catch(function(){ return new Promise(function(ok){ setTimeout(ok, 1500); }).then(auto); }).catch(manual);
-    box.addEventListener("click", function(e){
-      var b = e.target.closest("[data-ig]"); if(!b) return;
-      var card = tr.querySelector(".ig-card"), w = card ? card.offsetWidth + (window.innerWidth <= 700 ? 10 : 16) : 340;
-      tr.scrollBy({ left: Number(b.getAttribute("data-ig")) * w, behavior: "smooth" });
-    });
+  })();
+  // شريط التهاني أعلى الصفحة: عبارات تلقائية من آخر المناسبات المنشورة (zara-cv /api/ticker — تتحدّث كل ساعة)
+  (function(){
+    var tk = document.getElementById("tk"), tt = document.getElementById("tkTrack");
+    if(!tk || !window.fetch) return;
+    fetch("https://zara-cv.murtada-ud.workers.dev/api/ticker").then(function(r){ return r.json(); }).then(function(j){
+      var it = (j.items || []).slice(0, 15); if(!it.length) return;
+      var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+      var one = it.slice().reverse().map(function(x){ return '<span class="tk-it"><em>' + esc(x.ic || "🎉") + '</em>' + esc(x.t) + '</span>'; }).join("");
+      tt.innerHTML = one + one;
+      tk.hidden = false;
+      requestAnimationFrame(function(){ var w = tt.scrollWidth / 2; tt.style.setProperty("--tk-dur", Math.max(30, Math.round(w / 45)) + "s"); });
+    }).catch(function(){});
   })();
   </script>
   <section class="hero">

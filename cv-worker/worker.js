@@ -386,6 +386,43 @@ async function igFetch(code, old) {
 
 // ===== السلايد التلقائي: آخر منشورات حساب الجمعية عبر Instagram API (المفتاح IG_TOKEN سرّي في Cloudflare) =====
 const IG_USER = "17841404127087108", IG_TAGS = /#(تهنئة|قدوم_مولود|قدوم_مولودة|عقد_قران|تعزية|فخر_عوام|تخرج|تخرّج|زواج|زفاف)/; // المنشور يُحسب مرة واحدة مهما تعددت هاشتاقاته
+// نوع المنشور من هاشتاقه — أول هاشتاق مطابق يحدد النوع (المنشور يُحسب مرة واحدة)
+function igType(cap) {
+  const m = String(cap || "").match(IG_TAGS); if (!m) return "";
+  const t = m[1]; return /قدوم_مولود/.test(t) ? "birth" : /عقد_قران|زواج|زفاف/.test(t) ? "marriage" : t === "تعزية" ? "condolence" : t === "فخر_عوام" ? "pride" : /تخر/.test(t) ? "grad" : "congrats";
+}
+// ===== شريط التهاني أعلى الصفحة الرئيسية: من المناسبات المسجّلة اللي حالتها «تم النشر» (أسماء منشورة أصلاً) — بدون الوفيات =====
+function fsVal(v) { if (!v) return ""; return v.stringValue != null ? v.stringValue : v.integerValue != null ? Number(v.integerValue) : v.doubleValue != null ? v.doubleValue : ""; }
+async function tickerFetch() {
+  const pub = await (await fetch(FS_BASE + "/eventsMeta/publish?key=" + FS_KEY)).json();
+  const st = {}; Object.keys((pub && pub.fields) || {}).forEach(k => { st[k] = fsVal(pub.fields[k]); });
+  const fields = ["category", "gender", "fullName", "fatherName", "husbandName", "title", "occasionType", "university", "_m", "createdAt"];
+  const q = { structuredQuery: { from: [{ collectionId: "events" }], select: { fields: fields.map(f => ({ fieldPath: f })) }, orderBy: [{ field: { fieldPath: "_m" }, direction: "DESCENDING" }], limit: 150 } };
+  const rows = await (await fetch(FS_BASE + ":runQuery?key=" + FS_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) })).json();
+  const out = [];
+  for (const r of rows || []) {
+    const d = r.document; if (!d) continue; const id = d.name.split("/").pop(); if (st[id] !== "published") continue;
+    const g = k => String(fsVal(d.fields[k]) || "").replace(/\s+/g, " ").trim(), fem = /أنث/.test(g("gender"));
+    let t = "", ic = "";
+    switch (g("category")) {
+      case "births": if (g("fatherName")) { t = "مبارك لـ " + g("fatherName") + " قدوم " + (fem ? "مولودته" : "مولوده") + (g("fullName") ? " «" + g("fullName") + "»" : ""); ic = "🍼"; } break;
+      case "marriages": if (g("husbandName")) { t = "ألف مبروك عقد قران " + g("husbandName"); ic = "💍"; } break;
+      case "congrats": if (g("fullName")) { t = "ألف مبروك " + (g("title") ? g("title") + " " : "") + g("fullName") + (g("occasionType") ? " — " + g("occasionType") : ""); ic = "🎉"; } break;
+      case "graduates": if (g("fullName")) { t = "مبارك تخرّج " + (fem ? "الخريجة " : "الخريج ") + g("fullName") + (g("university") ? " من " + g("university") : ""); ic = "🎓"; } break;
+    }
+    if (t) out.push({ t: t.slice(0, 140), ic, at: Number(fsVal(d.fields._m) || fsVal(d.fields.createdAt) || 0) });
+    if (out.length >= 15) break;
+  }
+  return { ok: true, t: Date.now(), items: out };
+}
+async function ticker(env, ctx, force) {
+  let old = null; try { const r = await env.DB.prepare("SELECT v FROM meta WHERE k = 'ticker'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
+  const run = () => tickerFetch().then(async n => { if (n.items.length) await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('ticker', ?)").bind(JSON.stringify(n)).run(); return n; });
+  if (!force && old && Date.now() - old.t < 3600e3) return old;
+  if (!force && old) { ctx.waitUntil(run().catch(() => {})); return old; }
+  const n = await run().catch(e => ({ ok: false, err: String(e).slice(0, 120), items: [] }));
+  return n.items.length ? n : (old || n);
+}
 async function igToken(env, db) {
   // مفاتيح IGAA تنتهي بعد 60 يوماً: نجدّدها أسبوعياً ونحفظ الجديد في D1 — مفاتيح EAA (مستخدم النظام) لا تنتهي
   let tok = env.IG_TOKEN || "";
@@ -407,8 +444,8 @@ async function igFeedFetch(env, db) {
   const base = /^IG/.test(tok) ? "https://graph.instagram.com/v21.0/me/media" : "https://graph.facebook.com/v21.0/" + IG_USER + "/media";
   const j = await (await fetch(base + "?fields=" + fields + "&limit=60&access_token=" + encodeURIComponent(tok))).json();
   if (!j.data) return { ok: false, err: (j.error && (j.error.code + " " + j.error.message)) || "api" };
-  const all = j.data.map(m => ({ c: (String(m.permalink || "").match(/\/(?:p|reel|tv)\/([^/]+)/) || [])[1] || m.id, link: m.permalink, ok: true, full: true, img: m.media_type === "VIDEO" ? (m.thumbnail_url || "") : (m.media_url || ""), likes: m.like_count == null ? null : m.like_count, comments: m.comments_count == null ? null : m.comments_count, date: String(m.timestamp || "").slice(0, 10), tag: IG_TAGS.test(m.caption || "") })).filter(p => p.img);
-  const seen = {}; return { ok: true, t: Date.now(), posts: all.filter(p => p.tag && !seen[p.c] && (seen[p.c] = 1)).slice(0, 10), total: all.length };
+  const all = j.data.map(m => { const cap = String(m.caption || ""); return { c: (String(m.permalink || "").match(/\/(?:p|reel|tv)\/([^/]+)/) || [])[1] || m.id, link: m.permalink, ok: true, full: true, img: m.media_type === "VIDEO" ? (m.thumbnail_url || "") : (m.media_url || ""), likes: m.like_count == null ? null : m.like_count, comments: m.comments_count == null ? null : m.comments_count, date: String(m.timestamp || "").slice(0, 10), ts: Date.parse(m.timestamp || "") || 0, type: igType(cap), cap: cap.replace(/#[^\s#]+/g, "").replace(/[\u2068\u2069\u200e\u200f]/g, "").replace(/\s+/g, " ").trim().slice(0, 600) }; }).filter(p => p.img);
+  const seen = {}; return { ok: true, t: Date.now(), posts: all.filter(p => p.type && !seen[p.c] && (seen[p.c] = 1)).slice(0, 24), total: all.length };
 }
 async function igFeed(env, db, ctx, force) {
   let old = null; try { const r = await db.prepare("SELECT v FROM meta WHERE k = 'igfeed'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
@@ -424,6 +461,10 @@ export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/ticker") { // عبارات التهنئة لشريط أعلى الصفحة الرئيسية — تتحدّث كل ساعة
+      const r = await ticker(env, ctx, url.searchParams.get("fresh") === "1");
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
+    }
     if (p === "/api/ig/feed") { // السلايد التلقائي — يتحدّث كل ساعة
       const r = await igFeed(env, env.DB, ctx, url.searchParams.get("fresh") === "1");
       return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
