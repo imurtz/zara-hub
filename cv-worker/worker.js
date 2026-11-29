@@ -384,10 +384,50 @@ async function igFetch(code, old) {
   return out;
 }
 
+// ===== السلايد التلقائي: آخر منشورات حساب الجمعية عبر Instagram API (المفتاح IG_TOKEN سرّي في Cloudflare) =====
+const IG_USER = "17841404127087108", IG_TAGS = /#(تهنئة|قدوم_مولود|قدوم_مولودة|عقد_قران|تخرج|تخرّج|زواج|زفاف)/;
+async function igToken(env, db) {
+  // مفاتيح IGAA تنتهي بعد 60 يوماً: نجدّدها أسبوعياً ونحفظ الجديد في D1 — مفاتيح EAA (مستخدم النظام) لا تنتهي
+  let tok = env.IG_TOKEN || "";
+  try { const r = await db.prepare("SELECT v FROM meta WHERE k = 'igtok'").first(); if (r) { const o = JSON.parse(r.v); if (o.src === tok.slice(-12) && o.tok) tok = o.tok; } } catch (e) {}
+  return tok;
+}
+async function igRefreshTok(env, db, tok) {
+  if (!/^IG/.test(tok)) return;
+  try {
+    const r = await db.prepare("SELECT v FROM meta WHERE k = 'igtok'").first(); const o = r ? JSON.parse(r.v) : null;
+    if (o && o.src === (env.IG_TOKEN || "").slice(-12) && Date.now() - (o.t || 0) < 7 * 864e5) return;
+    const j = await (await fetch("https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=" + encodeURIComponent(tok))).json();
+    if (j.access_token) await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('igtok', ?)").bind(JSON.stringify({ tok: j.access_token, t: Date.now(), src: (env.IG_TOKEN || "").slice(-12) })).run();
+  } catch (e) {}
+}
+async function igFeedFetch(env, db) {
+  const tok = await igToken(env, db); if (!tok) return { ok: false, err: "notoken" };
+  const fields = "id,caption,permalink,media_type,media_url,thumbnail_url,timestamp,like_count,comments_count";
+  const base = /^IG/.test(tok) ? "https://graph.instagram.com/v21.0/me/media" : "https://graph.facebook.com/v21.0/" + IG_USER + "/media";
+  const j = await (await fetch(base + "?fields=" + fields + "&limit=60&access_token=" + encodeURIComponent(tok))).json();
+  if (!j.data) return { ok: false, err: (j.error && (j.error.code + " " + j.error.message)) || "api" };
+  const all = j.data.map(m => ({ c: (String(m.permalink || "").match(/\/(?:p|reel|tv)\/([^/]+)/) || [])[1] || m.id, link: m.permalink, ok: true, full: true, img: m.media_type === "VIDEO" ? (m.thumbnail_url || "") : (m.media_url || ""), likes: m.like_count == null ? null : m.like_count, comments: m.comments_count == null ? null : m.comments_count, date: String(m.timestamp || "").slice(0, 10), tag: IG_TAGS.test(m.caption || "") })).filter(p => p.img);
+  return { ok: true, t: Date.now(), posts: all.filter(p => p.tag).slice(0, 10), total: all.length };
+}
+async function igFeed(env, db, ctx, force) {
+  let old = null; try { const r = await db.prepare("SELECT v FROM meta WHERE k = 'igfeed'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
+  const save = n => db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('igfeed', ?)").bind(JSON.stringify(n)).run();
+  const run = () => igFeedFetch(env, db).then(async n => { if (n.ok && n.posts.length) await save(n); igToken(env, db).then(t => igRefreshTok(env, db, t)); return n; });
+  if (!force && old && Date.now() - old.t < 3600e3) return old;
+  if (!force && old) { ctx.waitUntil(run().catch(() => {})); return old; }
+  const n = await run().catch(e => ({ ok: false, err: String(e).slice(0, 100) }));
+  return n.ok && n.posts.length ? n : (old || n);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/ig/feed") { // السلايد التلقائي — يتحدّث كل ساعة
+      const r = await igFeed(env, env.DB, ctx, url.searchParams.get("fresh") === "1");
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
+    }
     if (p === "/api/ig") { // ?c=كود,كود — 12 كحد أقصى
       const codes = (url.searchParams.get("c") || "").split(",").filter(c => /^[A-Za-z0-9_-]{5,40}$/.test(c)).slice(0, 12);
       const posts = []; for (const c of codes) posts.push(await igPost(c, ctx, env.DB));

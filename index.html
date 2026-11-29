@@ -327,35 +327,39 @@
     <div class="ig-track" id="igTrack"></div>
   </section>
   <script>
-  // منشورات الانستقرام: يختارها المؤسس من بوابة الموظفين (إعدادات المناسبات) — الأحدث أولاً، 10 كحد أقصى
+  // السلايد: تلقائي من حساب الجمعية (Instagram API عبر zara-cv — آخر 10 منشورات فيها #تهنئة/#قدوم_مولود/#عقد_قران، تتحدّث كل ساعة)
+  // وإن تعذّر: الروابط اليدوية من بوابة الموظفين، ثم قائمة احتياطية ثابتة
   (function(){
     var box = document.getElementById("igSlide"), tr = document.getElementById("igTrack");
     if(!window.fetch) return;
-    fetch("https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents/eventsMeta/publicFormConfig?mask.fieldPaths=igPosts&key=AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8")
-      .then(function(r){ return r.json(); }).then(function(d){
+    var W = "https://zara-cv.murtada-ud.workers.dev";
+    var frame = function(c){ return '<div class="ig-card"><iframe src="https://www.instagram.com/p/' + c + '/embed/" loading="lazy" scrolling="no" allowtransparency="true" title="منشور انستقرام"></iframe></div>'; };
+    var num = function(n){ return n == null ? "" : Number(n).toLocaleString("en-US"); };
+    var HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+    var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/></svg>';
+    var card = function(p){
+      var dt = p.date ? new Date(p.date + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : "";
+      var link = p.link || ("https://www.instagram.com/p/" + p.c + "/");
+      return '<a class="ig-card" href="' + link.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" data-zt="منشور انستقرام"><img class="ig-img" src="' + p.img.replace(/"/g, "&quot;") + '" alt="منشور مناسبة من حساب جمعية العوامية الخيرية" loading="lazy" referrerpolicy="no-referrer" />' +
+        '<div class="ig-meta">' + (p.likes != null ? '<span class="ig-like">' + HEART + num(p.likes) + '</span>' : '') + (p.comments != null ? '<span>' + BUBBLE + num(p.comments) + '</span>' : '') + (dt ? '<span class="ig-date">' + dt + '</span>' : '') + '</div></a>';
+    };
+    var show = function(html){ tr.innerHTML = html; box.hidden = false; };
+    var json = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); };
+    var manual = function(){
+      return json("https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents/eventsMeta/publicFormConfig?mask.fieldPaths=igPosts&key=AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8").catch(function(){ return {}; }).then(function(d){
         var v = (((d.fields || {}).igPosts || {}).arrayValue || {}).values || [];
-        // إن لم تُحدَّد روابط من البوابة: آخر 10 مناسبات اجتماعية منشورة (تهنئة/مولود/عقد قران) حتى 27 نوفمبر 2026
-        if(!v.length) v = ["DgQM0NjjcA0","DgP-ZLiDRNm","DgKrRw5l8t5","DgC-FZxF8OS","Df9zmFslyWl","Df7T_1al3wE","Df6n6MdF2tC","Df7YNX1F3fM","Dfw7R_HDIop","Dfw8Va6DGA1"].map(function(c){ return { stringValue: c }; });
-        var codes = v.map(function(x){ return x.stringValue || ""; }).filter(function(c){ return /^[A-Za-z0-9_-]{5,40}$/.test(c); }).slice(0, 10);
+        var codes = v.map(function(x){ return x.stringValue || ""; });
+        if(!codes.length) codes = ["DgQM0NjjcA0","DgP-ZLiDRNm","DgKrRw5l8t5","DgC-FZxF8OS","Df9zmFslyWl","Df7T_1al3wE","Df6n6MdF2tC","Df7YNX1F3fM","Dfw7R_HDIop","Dfw8Va6DGA1"];
+        codes = codes.filter(function(c){ return /^[A-Za-z0-9_-]{5,40}$/.test(c); }).slice(0, 10);
         if(!codes.length) return;
-        var frame = function(c){ return '<div class="ig-card"><iframe src="https://www.instagram.com/p/' + c + '/embed/" loading="lazy" scrolling="no" allowtransparency="true" title="منشور انستقرام"></iframe></div>'; };
-        var num = function(n){ return n == null ? "" : Number(n).toLocaleString("en-US"); };
-        var HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
-        var BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.2A8.5 8.5 0 1 1 20.5 12z"/></svg>';
-        // بطاقات بتصميم الموقع: الصورة كاملة + الإعجابات + التعليقات (من خدمة zara-cv، تتحدّث كل ساعة) — وإن تعذّرت نرجع للتضمين الرسمي
-        var api = "https://zara-cv.murtada-ud.workers.dev/api/ig?c=" + codes.join(",");
-        var get = function(){ return fetch(api).then(function(r){ if(!r.ok) throw 0; return r.json(); }); };
-        get().catch(function(){ return new Promise(function(ok){ setTimeout(ok, 2000); }).then(get); }).then(function(j){
+        return json(W + "/api/ig?c=" + codes.join(",")).then(function(j){
           var by = {}; (j.posts || []).forEach(function(p){ by[p.c] = p; });
-          tr.innerHTML = codes.map(function(c){
-            var p = by[c]; if(!p || !p.ok) return frame(c);
-            var dt = p.date ? new Date(p.date + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : "";
-            return '<a class="ig-card" href="https://www.instagram.com/p/' + c + '/" target="_blank" rel="noopener" data-zt="منشور انستقرام"><img class="ig-img" src="' + p.img.replace(/"/g, "&quot;") + '" alt="منشور مناسبة من حساب جمعية العوامية الخيرية" loading="lazy" referrerpolicy="no-referrer" />' +
-              '<div class="ig-meta">' + (p.likes != null ? '<span class="ig-like">' + HEART + num(p.likes) + '</span>' : '') + (p.comments != null ? '<span>' + BUBBLE + num(p.comments) + '</span>' : '') + (dt ? '<span class="ig-date">' + dt + '</span>' : '') + '</div></a>';
-          }).join("");
-          box.hidden = false;
-        }).catch(function(){ tr.innerHTML = codes.map(frame).join(""); box.hidden = false; });
-      }).catch(function(){});
+          show(codes.map(function(c){ var p = by[c]; return p && p.ok ? card(p) : frame(c); }).join(""));
+        }).catch(function(){ show(codes.map(frame).join("")); });
+      });
+    };
+    var auto = function(){ return json(W + "/api/ig/feed").then(function(j){ if(!j.ok || !(j.posts || []).length) throw 0; show(j.posts.map(card).join("")); }); };
+    auto().catch(function(){ return new Promise(function(ok){ setTimeout(ok, 1500); }).then(auto); }).catch(manual);
     box.addEventListener("click", function(e){
       var b = e.target.closest("[data-ig]"); if(!b) return;
       var card = tr.querySelector(".ig-card"), w = card ? card.offsetWidth + 16 : 340;
