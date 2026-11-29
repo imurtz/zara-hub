@@ -14753,7 +14753,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     '</div>';
     html += '<div style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line);">' +
       '<label style="display:block; font-size:13px; font-weight:700; color:var(--teal-dark); margin-bottom:4px;">سلايد المناسبات من الانستقرام (الصفحة الرئيسية)</label>' +
-      '<p class="hint" style="margin:0 0 10px;">السلايد صار تلقائياً: يعرض آخر 10 منشورات في حساب الجمعية عليها #تهنئة أو #قدوم_مولود أو #عقد_قران، ويتحدّث كل ساعة. هذي الخانة احتياط فقط — تُستخدم لو تعطّل الربط مع الانستقرام (رابط كل منشور في سطر، والأحدث فوق).</p>' +
+      '<p class="hint" style="margin:0 0 10px;">السلايد صار تلقائياً: يعرض آخر 10 منشورات في حساب الجمعية عليها #تهنئة أو #قدوم_مولود أو #عقد_قران أو #تعزية أو #فخر_عوام (المنشور يظهر مرة واحدة حتى لو عليه أكثر من هاشتاق)، ويتحدّث كل ساعة. هذي الخانة احتياط فقط — تُستخدم لو تعطّل الربط مع الانستقرام (رابط كل منشور في سطر، والأحدث فوق).</p>' +
       '<textarea data-action="public-cfg-ig" dir="ltr" rows="6" placeholder="https://www.instagram.com/p/XXXXXXXX/" style="width:100%; box-sizing:border-box; border:1.5px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12.5px; text-align:left; font-family:inherit;">' + escapeHTML((cfg.igPosts || []).map(function(c){ return "https://www.instagram.com/p/" + c + "/"; }).join("\n")) + '</textarea>' +
     '</div>';
     html += '<div style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line);">' +

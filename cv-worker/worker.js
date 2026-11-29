@@ -385,7 +385,7 @@ async function igFetch(code, old) {
 }
 
 // ===== السلايد التلقائي: آخر منشورات حساب الجمعية عبر Instagram API (المفتاح IG_TOKEN سرّي في Cloudflare) =====
-const IG_USER = "17841404127087108", IG_TAGS = /#(تهنئة|قدوم_مولود|قدوم_مولودة|عقد_قران|تخرج|تخرّج|زواج|زفاف)/;
+const IG_USER = "17841404127087108", IG_TAGS = /#(تهنئة|قدوم_مولود|قدوم_مولودة|عقد_قران|تعزية|فخر_عوام|تخرج|تخرّج|زواج|زفاف)/; // المنشور يُحسب مرة واحدة مهما تعددت هاشتاقاته
 async function igToken(env, db) {
   // مفاتيح IGAA تنتهي بعد 60 يوماً: نجدّدها أسبوعياً ونحفظ الجديد في D1 — مفاتيح EAA (مستخدم النظام) لا تنتهي
   let tok = env.IG_TOKEN || "";
@@ -408,7 +408,7 @@ async function igFeedFetch(env, db) {
   const j = await (await fetch(base + "?fields=" + fields + "&limit=60&access_token=" + encodeURIComponent(tok))).json();
   if (!j.data) return { ok: false, err: (j.error && (j.error.code + " " + j.error.message)) || "api" };
   const all = j.data.map(m => ({ c: (String(m.permalink || "").match(/\/(?:p|reel|tv)\/([^/]+)/) || [])[1] || m.id, link: m.permalink, ok: true, full: true, img: m.media_type === "VIDEO" ? (m.thumbnail_url || "") : (m.media_url || ""), likes: m.like_count == null ? null : m.like_count, comments: m.comments_count == null ? null : m.comments_count, date: String(m.timestamp || "").slice(0, 10), tag: IG_TAGS.test(m.caption || "") })).filter(p => p.img);
-  return { ok: true, t: Date.now(), posts: all.filter(p => p.tag).slice(0, 10), total: all.length };
+  const seen = {}; return { ok: true, t: Date.now(), posts: all.filter(p => p.tag && !seen[p.c] && (seen[p.c] = 1)).slice(0, 10), total: all.length };
 }
 async function igFeed(env, db, ctx, force) {
   let old = null; try { const r = await db.prepare("SELECT v FROM meta WHERE k = 'igfeed'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
