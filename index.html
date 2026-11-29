@@ -167,7 +167,10 @@
   @media (prefers-reduced-motion: reduce){ .tk-track{animation:none;} .tk-in{overflow-x:auto;} }
   @media (max-width:700px){ .tk{height:34px;} .tk-it{font-size:12.5px; line-height:34px; padding:0 16px;} .tk-it::after{margin-inline-start:16px;} }
   /* ===== سلايد آخر المناسبات من الانستقرام (تحت الفيديو) ===== */
-  .ig{margin-top:34px;}
+  .ig{margin-top:10px; margin-bottom:60px;}
+  .about{margin:0 0 16px;}
+  .about .film{margin-top:0;}
+  .staff-wrap{padding-top:0;}
   .ig[hidden]{display:none;}
   .ig-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
   .ig-head h2{font-size:clamp(20px, 2.4vw, 26px); font-weight:300;}
@@ -439,28 +442,69 @@
 </div>
 
 <div class="shell">
-  <div class="hero-actions hero-actions--top">
-        <a class="btn btn--primary" href="/bayanat/">سجّل مناسبتك
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        </a>
-        <a class="btn btn--ghost" href="#how">كيف تعمل؟</a>
-  </div>
-  <div class="film" id="homeFilm">
-    <video id="homeFilmVideo" autoplay muted loop playsinline preload="metadata" aria-label="فيديو تعريفي — جمعية العوامية الخيرية"></video>
-    <script>
-    // نسخة الفيديو حسب الشاشة: عريضة 3:1 للكمبيوتر، و16:9 للجوال — تُحدَّد قبل أي تحميل حتى لا يُحمَّل ملفان
-    (function(){
-      var v = document.getElementById("homeFilmVideo");
-      var wide = window.matchMedia && matchMedia("(min-width:900px)").matches;
-      v.poster = wide ? "/assets/home/awamia-wide-poster.jpg" : "/assets/home/awamia-poster.jpg";
-      v.src = wide ? "/assets/home/awamia-wide.mp4" : "/assets/home/awamia.mp4";
-    })();
-    </script>
-    <button type="button" class="film-sound" id="homeFilmSound" aria-pressed="false" aria-label="تشغيل الصوت">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4H4z"/><path class="film-wave" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="film-mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
-      <span>تشغيل الصوت</span>
-    </button>
-  </div>
+  <section class="hero">
+    <div>
+      <p class="kicker"><i></i>المنصة الرقمية لجمعية العوامية الخيرية</p>
+      <h1>مناسباتكم،<br /><strong>موثّقة في مكان واحد</strong></h1>
+      <p class="lead">سجّلوا تخرّجكم، مولودكم، عقد قرانكم أو تهنئتكم في دقائق — لتُوثَّق ضمن سجلات جمعية العوامية الخيرية.</p>
+      <div class="hero-actions">
+            <a class="btn btn--primary" href="/bayanat/">سجّل مناسبتك
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            </a>
+            <a class="btn btn--ghost" href="#how">كيف تعمل؟</a>
+      </div>
+      <p class="hero-note"><img src="/assets/logo.png" alt="" />خدمة مجانية من جمعية العوامية الخيرية</p>
+    </div>
+
+    <div class="bento" aria-label="أنواع المناسبات">
+      <a class="tile" href="/bayanat/?cat=graduates">
+        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z"/><path d="M6.5 11.6V16c1.6 1.5 3.5 2.2 5.5 2.2s3.900-.7 5.500-2.2v-4.400M21.500 9.500v5"/></svg></span>
+        <h3>تخرّج</h3>
+        <p class="tile-meta"><b data-count="graduates"></b><span></span></p>
+      </a>
+      <a class="tile tile--deep" href="/bayanat/?cat=births">
+        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.200c.900 1.200 2.100 1.800 3.500 1.800s2.600-.6 3.500-1.800M9 10h.01M15 10h.01"/></svg></span>
+        <h3>مولود</h3>
+        <p class="tile-meta"><b data-count="births"></b><span></span></p>
+      </a>
+      <a class="tile tile--tan" href="/bayanat/?cat=marriages">
+        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="13.500" r="5.500"/><circle cx="15" cy="13.500" r="5.500"/><path d="M10.500 5l1.500-2 1.500 2"/></svg></span>
+        <h3>عقد قران</h3>
+        <p class="tile-meta"><b data-count="marriages"></b><span></span></p>
+      </a>
+      <a class="tile" href="/bayanat/?cat=congrats">
+        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c0-2.2-1.600-4-3.500-4S6 6.300 6 7.800 7.600 9 9.500 9H12zM12 9c0-2.200 1.600-4 3.500-4S18 6.300 18 7.800 16.400 9 14.500 9H12z"/></svg></span>
+        <h3>تهنئة</h3>
+        <p class="tile-meta"><b data-count="congrats"></b><span></span></p>
+      </a>
+      <div class="tile tile--wide">
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.500s-7-4.300-7-9.700A4.300 4.300 0 0 1 12 8a4.300 4.300 0 0 1 7 2.800c0 5.400-7 9.700-7 9.700z"/></svg></span>
+        <div class="tile-wide-body">
+          <h3>الوفيات</h3>
+          <p class="tile-meta"><b data-count="deaths" data-label="وفاة موثّقة"></b><span></span></p>
+          <p class="tile-note">تُنشر فور تأكيد الخبر من العائلة أو الجهات الرسمية.</p>
+          <a class="tile-give" id="deathsGive" href="https://www.awamiach.sa/projects/?utm_source=gzara&amp;utm_medium=occasion&amp;utm_campaign=deaths" target="_blank" rel="noopener">صدقة جارية عن روح المتوفى ←</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="sec-head">
+      <h2>ثلاث خطوات، <strong>وتنتهي</strong></h2>
+      <p>التسجيل لا يحتاج حساباً ولا تطبيقاً — نموذج واحد واضح من جوالك.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-n">01</span><h3>اختاروا نوع المناسبة</h3><p>تخرّج، مولود، عقد قران أو تهنئة.</p></div>
+      <div class="step"><span class="step-n">02</span><h3>عبّئوا البيانات</h3><p>الحقول الأساسية وصورة المناسبة إن وُجدت.</p></div>
+      <div class="step"><span class="step-n">03</span><h3>تراجعها الجمعية</h3><p>تُعتمد ضمن السجلات بعد مراجعة فريق الجمعية.</p></div>
+    </div>
+  </section>
+
   <section class="ig" id="igSlide" hidden aria-label="آخر المناسبات الاجتماعية">
     <div class="ig-head">
       <h2>آخر <strong>المناسبات الاجتماعية</strong></h2>
@@ -598,53 +642,48 @@
     }).catch(function(){});
   })();
   </script>
-  <section class="hero">
-    <div>
-      <p class="kicker"><i></i>المنصة الرقمية لجمعية العوامية الخيرية</p>
-      <h1>مناسباتكم،<br /><strong>موثّقة في مكان واحد</strong></h1>
-      <p class="lead">سجّلوا تخرّجكم، مولودكم، عقد قرانكم أو تهنئتكم في دقائق — لتُوثَّق ضمن سجلات جمعية العوامية الخيرية.</p>
-      <p class="hero-note"><img src="/assets/logo.png" alt="" />خدمة مجانية من جمعية العوامية الخيرية</p>
-    </div>
 
-    <div class="bento" aria-label="أنواع المناسبات">
-      <a class="tile" href="/bayanat/?cat=graduates">
-        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
-        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z"/><path d="M6.5 11.6V16c1.6 1.5 3.5 2.2 5.5 2.2s3.900-.7 5.500-2.2v-4.400M21.500 9.500v5"/></svg></span>
-        <h3>تخرّج</h3>
-        <p class="tile-meta"><b data-count="graduates"></b><span></span></p>
-      </a>
-      <a class="tile tile--deep" href="/bayanat/?cat=births">
-        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
-        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.200c.900 1.200 2.100 1.800 3.500 1.800s2.600-.6 3.500-1.800M9 10h.01M15 10h.01"/></svg></span>
-        <h3>مولود</h3>
-        <p class="tile-meta"><b data-count="births"></b><span></span></p>
-      </a>
-      <a class="tile tile--tan" href="/bayanat/?cat=marriages">
-        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
-        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="13.500" r="5.500"/><circle cx="15" cy="13.500" r="5.500"/><path d="M10.500 5l1.500-2 1.500 2"/></svg></span>
-        <h3>عقد قران</h3>
-        <p class="tile-meta"><b data-count="marriages"></b><span></span></p>
-      </a>
-      <a class="tile" href="/bayanat/?cat=congrats">
-        <span class="tile-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17L7 7M7 16V7h9"/></svg></span>
-        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c0-2.2-1.600-4-3.500-4S6 6.300 6 7.800 7.600 9 9.500 9H12zM12 9c0-2.200 1.600-4 3.500-4S18 6.300 18 7.800 16.400 9 14.500 9H12z"/></svg></span>
-        <h3>تهنئة</h3>
-        <p class="tile-meta"><b data-count="congrats"></b><span></span></p>
-      </a>
-      <div class="tile tile--wide">
-        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.500s-7-4.300-7-9.700A4.300 4.300 0 0 1 12 8a4.300 4.300 0 0 1 7 2.800c0 5.400-7 9.700-7 9.700z"/></svg></span>
-        <div class="tile-wide-body">
-          <h3>الوفيات</h3>
-          <p class="tile-meta"><b data-count="deaths" data-label="وفاة موثّقة"></b><span></span></p>
-          <p class="tile-note">تُنشر فور تأكيد الخبر من العائلة أو الجهات الرسمية.</p>
-          <a class="tile-give" id="deathsGive" href="https://www.awamiach.sa/projects/?utm_source=gzara&amp;utm_medium=occasion&amp;utm_campaign=deaths" target="_blank" rel="noopener">صدقة جارية عن روح المتوفى ←</a>
-        </div>
-      </div>
+  <section class="impact" id="impact" hidden aria-label="أثرنا بالأرقام">
+    <h2>أثرنا <strong>بالأرقام</strong></h2>
+    <div class="impact-grid">
+      <div class="impact-it"><b data-imp="occ">—</b><span>مناسبة موثّقة لأهالي العوامية</span></div>
+      <div class="impact-it"><b data-imp="births">—</b><span>مولود</span></div>
+      <div class="impact-it"><b data-imp="marriages">—</b><span>عقد قران</span></div>
+      <div class="impact-it"><b data-imp="graduates">—</b><span>خريج وخريجة</span></div>
+    </div>
+    <div class="impact-links"><a href="/week/">مناسبات هالأسبوع ←</a></div>
+  </section>
+  <script>
+  // أثرنا بالأرقام: من عدّادات المناسبات في الصفحة نفسها
+  (function(){
+    var sec = document.getElementById("impact"); if(!sec || !window.fetch) return;
+    var set = function(k, n){ var el = sec.querySelector('[data-imp="' + k + '"]'); if(el && n > 0) el.textContent = "+" + Number(n).toLocaleString("en-US"); };
+    var occ = function(){ var o = window.__occ || {}, t = 0; Object.keys(o).forEach(function(k){ t += Number(o[k]) || 0; }); ["births", "marriages", "graduates"].forEach(function(k){ set(k, o[k]); }); if(t){ set("occ", t); sec.hidden = false; } };
+    document.addEventListener("zara:counts", occ); occ();
+  })();
+  </script>
+
+  <section class="about" aria-label="عن الجمعية">
+    <div class="sec-head"><h2>جمعية <strong>العوامية الخيرية</strong></h2><p>منذ 1387هـ في خدمة أهالي العوامية — هذي البوابة إحدى منصاتها الرقمية.</p></div>
+    <div class="film" id="homeFilm">
+      <video id="homeFilmVideo" autoplay muted loop playsinline preload="metadata" aria-label="فيديو تعريفي — جمعية العوامية الخيرية"></video>
+      <script>
+      // نسخة الفيديو حسب الشاشة: عريضة 3:1 للكمبيوتر، و16:9 للجوال — تُحدَّد قبل أي تحميل حتى لا يُحمَّل ملفان
+      (function(){
+        var v = document.getElementById("homeFilmVideo");
+        var wide = window.matchMedia && matchMedia("(min-width:900px)").matches;
+        v.poster = wide ? "/assets/home/awamia-wide-poster.jpg" : "/assets/home/awamia-poster.jpg";
+        v.src = wide ? "/assets/home/awamia-wide.mp4" : "/assets/home/awamia.mp4";
+      })();
+      </script>
+      <button type="button" class="film-sound" id="homeFilmSound" aria-pressed="false" aria-label="تشغيل الصوت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4H4z"/><path class="film-wave" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="film-mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+        <span>تشغيل الصوت</span>
+      </button>
     </div>
   </section>
 
   <section class="jm" id="jm" aria-label="من الجمعية">
-    <div class="jm-head"><h2>من <strong>الجمعية</strong></h2></div>
     <div class="jm-grid">
       <a class="jm-c jm-camp" href="/mabna/" data-zt="بطاقة المبنى"><small>حملة «ألف في ألف» · المبنى الإداري</small><h3>ألف مساهم.. لمستقبل الجمعية</h3><b class="big" id="jmRaised">—<span> ريال</span></b><div class="jm-bar"><i id="jmBar"></i></div><small id="jmPct">—</small><span class="go">تابع الحملة وساهم ←</span></a>
       <a class="jm-c jm-blood" href="/blood/" data-zt="بطاقة الدم"><svg class="dr" viewBox="0 0 200 256" aria-hidden="true"><path fill="currentColor" d="M100 6C100 6 14 104 14 160a86 86 0 0 0 172 0C186 104 100 6 100 6z"/></svg><small>التبرع بالدم · كل اثنين مساءً</small><b class="big" id="jmUnits">—</b><h3 id="jmUnitsLbl">وحدة دم جمعها أهل العوامية</h3><span class="go">موعد الحملة الجاية ←</span></a>
@@ -676,37 +715,7 @@
   })();
   </script>
 
-  <section class="impact" id="impact" hidden aria-label="أثرنا بالأرقام">
-    <h2>أثرنا <strong>بالأرقام</strong></h2>
-    <div class="impact-grid">
-      <div class="impact-it"><b data-imp="occ">—</b><span>مناسبة موثّقة لأهالي العوامية</span></div>
-      <div class="impact-it"><b data-imp="births">—</b><span>مولود</span></div>
-      <div class="impact-it"><b data-imp="marriages">—</b><span>عقد قران</span></div>
-      <div class="impact-it"><b data-imp="graduates">—</b><span>خريج وخريجة</span></div>
-    </div>
-    <div class="impact-links"><a href="/week/">مناسبات هالأسبوع ←</a></div>
-  </section>
-  <script>
-  // أثرنا بالأرقام: من عدّادات المناسبات في الصفحة نفسها
-  (function(){
-    var sec = document.getElementById("impact"); if(!sec || !window.fetch) return;
-    var set = function(k, n){ var el = sec.querySelector('[data-imp="' + k + '"]'); if(el && n > 0) el.textContent = "+" + Number(n).toLocaleString("en-US"); };
-    var occ = function(){ var o = window.__occ || {}, t = 0; Object.keys(o).forEach(function(k){ t += Number(o[k]) || 0; }); ["births", "marriages", "graduates"].forEach(function(k){ set(k, o[k]); }); if(t){ set("occ", t); sec.hidden = false; } };
-    document.addEventListener("zara:counts", occ); occ();
-  })();
-  </script>
-
-  <section class="how" id="how">
-    <div class="sec-head">
-      <h2>ثلاث خطوات، <strong>وتنتهي</strong></h2>
-      <p>التسجيل لا يحتاج حساباً ولا تطبيقاً — نموذج واحد واضح من جوالك.</p>
-    </div>
-    <div class="steps">
-      <div class="step"><span class="step-n">01</span><h3>اختاروا نوع المناسبة</h3><p>تخرّج، مولود، عقد قران أو تهنئة.</p></div>
-      <div class="step"><span class="step-n">02</span><h3>عبّئوا البيانات</h3><p>الحقول الأساسية وصورة المناسبة إن وُجدت.</p></div>
-      <div class="step"><span class="step-n">03</span><h3>تراجعها الجمعية</h3><p>تُعتمد ضمن السجلات بعد مراجعة فريق الجمعية.</p></div>
-    </div>
-
+  <section class="how staff-wrap" aria-label="موظفو الجمعية">
     <div class="staff">
       <div><h3>من موظفي الجمعية؟</h3><p>ادخل إلى لوحة العمل لإدارة المهام والتقارير والمناسبات.</p></div>
       <a class="btn btn--light" href="/Login/">تسجيل الدخول
