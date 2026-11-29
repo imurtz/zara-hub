@@ -16,7 +16,6 @@
   ],
   "shortcuts": [
     { "name": "سجّل مناسبتك", "url": "/bayanat/?src=app" },
-    { "name": "مناسبات هالأسبوع", "url": "/week/?src=app" },
-    { "name": "ألبوم الخريجين", "url": "/grads/?src=app" }
+    { "name": "مناسبات هالأسبوع", "url": "/week/?src=app" }
   ]
 }
