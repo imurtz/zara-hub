@@ -102,6 +102,19 @@
   .ig-meta svg{width:19px; height:19px;}
   .ig-meta .ig-like svg{color:#e0475b;}
   .ig-meta .ig-date{margin-inline-start:auto; font-size:12.5px; font-weight:400; color:var(--ink-3);}
+  /* الجوال: سلايد ملموم — بطاقة ونص ظاهرة، وأرقام أصغر */
+  @media (max-width:700px){
+    .ig{margin-top:22px;}
+    .ig-head{margin-bottom:10px;}
+    .ig-head h2{font-size:18px;}
+    .ig-nav button{width:34px; height:34px;}
+    .ig-track{gap:10px; padding-bottom:10px;}
+    .ig-card{width:min(200px, 54vw); border-radius:16px;}
+    .ig-card iframe{height:330px;}
+    .ig-meta{gap:10px; padding:8px 10px; font-size:12.5px;}
+    .ig-meta svg{width:15px; height:15px;}
+    .ig-meta .ig-date{font-size:11px;}
+  }
   .ig-more{display:inline-flex; margin-top:6px; font-size:13.5px; font-weight:500; color:var(--teal-deep); text-decoration:none;}
   .hero{display:grid; grid-template-columns:minmax(0, 1.02fr) minmax(0, .98fr); gap:56px; align-items:center; padding:74px 0 84px;}
   .kicker{display:inline-flex; align-items:center; gap:9px; font-size:13px; font-weight:500; color:var(--teal-deep); background:rgba(255,255,255,.8); border:1px solid var(--hair); border-radius:999px; padding:7px 14px 7px 16px; margin-bottom:24px; box-shadow:var(--shadow-sm);}
@@ -362,7 +375,7 @@
     auto().catch(function(){ return new Promise(function(ok){ setTimeout(ok, 1500); }).then(auto); }).catch(manual);
     box.addEventListener("click", function(e){
       var b = e.target.closest("[data-ig]"); if(!b) return;
-      var card = tr.querySelector(".ig-card"), w = card ? card.offsetWidth + 16 : 340;
+      var card = tr.querySelector(".ig-card"), w = card ? card.offsetWidth + (window.innerWidth <= 700 ? 10 : 16) : 340;
       tr.scrollBy({ left: Number(b.getAttribute("data-ig")) * w, behavior: "smooth" });
     });
   })();
