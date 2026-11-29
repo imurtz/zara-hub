@@ -34,8 +34,6 @@
   .st span{font-size:13.5px; color:var(--ink-2);}
   .st.total{background:linear-gradient(140deg, #4B7071, #324C4B); color:#fff; border:none;}
   .st.total b, .st.total span{color:#fff;}
-  .share{display:inline-flex; align-items:center; gap:8px; background:#25D366; color:#fff; font-weight:600; border-radius:999px; padding:12px 20px; font-size:14.5px; border:none; font-family:inherit; cursor:pointer; box-shadow:0 10px 24px rgba(37,211,102,.25);}
-  .share svg{width:18px; height:18px;}
   .names{margin:26px 0; background:#fff; border:1px solid var(--hair); border-radius:24px; padding:20px 22px; box-shadow:var(--shadow-md);}
   .names h2{font-size:17px; font-weight:600; margin-bottom:10px;}
   .names ul{list-style:none; display:flex; flex-direction:column; gap:8px;}
@@ -63,7 +61,6 @@
   <h1>مناسبات <strong>هالأسبوع</strong></h1>
   <p class="sub" id="range">ملخص تلقائي لآخر 7 أيام من حساب جمعية العوامية الخيرية</p>
   <div class="stats" id="stats"></div>
-  <button type="button" class="share" id="share" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3z"/></svg>شارك الملخص بالواتساب</button>
   <div class="names" id="names" hidden><h2>تهانينا لـ</h2><ul id="namesList"></ul></div>
   <h3 id="postsTitle">منشورات الأسبوع</h3>
   <div class="grid" id="grid"><div class="empty">جارٍ التحميل…</div></div>
@@ -85,9 +82,6 @@
     var g = document.getElementById("grid");
     if(!ps.length){ g.innerHTML = '<div class="empty">ما نزلت منشورات مناسبات خلال آخر 7 أيام.</div>'; return; }
     g.innerHTML = ps.map(function(p){ return '<a class="card' + (p.type === "condolence" ? " calm" : "") + '" href="' + esc(p.link) + '" target="_blank" rel="noopener"><span class="bd">' + (T[p.type] || ["مناسبة"])[0] + '</span><img src="' + esc(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><div class="mt"><span>' + fmt(new Date(p.ts)) + '</span>' + (p.type === "condolence" ? '<span>رحمهم الله</span>' : '<span>♥ ' + (p.likes || 0) + '</span>') + '</div></a>'; }).join("");
-    var parts = ["birth", "marriage", "congrats", "pride", "grad", "condolence"].filter(function(k){ return by[k]; }).map(function(k){ return by[k] + " " + (by[k] > 1 ? T[k][1] : T[k][0]); });
-    var sh = document.getElementById("share"); sh.hidden = false;
-    sh.onclick = function(){ var t = "مناسبات هالأسبوع في العوامية 🤍\n" + parts.join(" · ") + "\n\nتابعها كلها هنا: https://gzara.org/week/"; window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank"); if(window.zt) zt("مشاركة ملخص الأسبوع"); };
   }).catch(function(){ document.getElementById("grid").innerHTML = '<div class="empty">تعذّر التحميل، حاول بعد شوي.</div>'; });
   fetch(W + "/api/week").then(function(r){ return r.json(); }).then(function(j){
     var it = (j.items || []).filter(function(x){ return x.k !== "deaths"; }); if(!it.length) return;
