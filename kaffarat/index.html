@@ -9,17 +9,17 @@
 <meta property="og:description" content="احسب كفارتك بالمبالغ المعتمدة لدى جمعية العوامية الخيرية وادفعها مباشرة." />
 <meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#2F3E5C" />
+<meta name="theme-color" content="#324C4B" />
 <link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root{ --ink:#182033; --ink-2:#4C5670; --ink-3:#8790A6; --navy:#2F3E5C; --navy-2:#44577F; --moon:#F2D49B; --moon-2:#D9AE63; --soft:#EEF1F7; --hair:rgba(24,32,51,.08); }
+  :root{ --ink:#141C1B; --ink-2:#47534F; --ink-3:#7F8B88; --navy:#324C4B; --navy-2:#4B7071; --moon:#D9B48F; --moon-2:#B88D66; --soft:#E6EEED; --hair:rgba(20,28,27,.08); }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F6F7FB; -webkit-font-smoothing:antialiased;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F5F6F5; -webkit-font-smoothing:antialiased;}
   a{color:inherit; text-decoration:none;}
-  .hero{background:radial-gradient(500px circle at 15% 10%, rgba(242,212,155,.25), transparent 60%), linear-gradient(160deg, #26324C, #3A4D73); color:#fff; padding:18px 18px 120px; position:relative; overflow:hidden;}
+  .hero{background:radial-gradient(500px circle at 15% 10%, rgba(184,141,102,.25), transparent 60%), linear-gradient(160deg, #324C4B, #4B7071); color:#fff; padding:18px 18px 120px; position:relative; overflow:hidden;}
   .hero::after{content:""; position:absolute; width:150px; height:150px; border-radius:50%; top:70px; left:9%; box-shadow:-26px 10px 0 0 var(--moon); opacity:.9;}
   .wrap{max-width:900px; margin:0 auto; position:relative; z-index:1;}
   .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:999px;}
@@ -29,29 +29,29 @@
   h1{font-size:clamp(32px, 5vw, 54px); font-weight:300; margin:44px 0 8px; letter-spacing:-.5px;}
   h1 b{font-weight:700; color:var(--moon);}
   .lead{font-size:16px; line-height:2; color:rgba(255,255,255,.8); max-width:52ch;}
-  .card{max-width:900px; margin:-90px auto 0; position:relative; z-index:2; background:#fff; border-radius:30px; box-shadow:0 30px 70px rgba(24,32,51,.14); padding:26px;}
+  .card{max-width:900px; margin:-90px auto 0; position:relative; z-index:2; background:#fff; border-radius:30px; box-shadow:0 30px 70px rgba(20,28,27,.14); padding:26px;}
   .step{font-size:13px; font-weight:600; color:var(--moon-2); margin-bottom:10px;}
   .types{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:22px;}
   .ty{text-align:start; border:1.5px solid var(--hair); background:var(--soft); border-radius:20px; padding:14px 16px; font:inherit; cursor:pointer; transition:border-color .25s ease, background .25s ease, transform .25s ease;}
   .ty b{display:block; font-size:15.5px; color:var(--ink);}
   .ty span{display:block; font-size:12.5px; color:var(--ink-2); line-height:1.7; margin-top:3px;}
   .ty em{display:inline-block; font-style:normal; margin-top:8px; font-size:12px; font-weight:600; color:var(--navy-2); background:#fff; border-radius:999px; padding:3px 10px;}
-  .ty.on{border-color:var(--navy); background:#fff; box-shadow:0 10px 24px rgba(47,62,92,.12);}
+  .ty.on{border-color:var(--navy); background:#fff; box-shadow:0 10px 24px rgba(50,76,75,.12);}
   .row{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:stretch;}
   .days{background:var(--soft); border-radius:22px; padding:18px;}
   .days label{display:block; font-size:14px; font-weight:600; margin-bottom:10px;}
   .stp{display:flex; align-items:center; gap:10px;}
-  .stp button{width:46px; height:46px; border-radius:50%; border:none; background:#fff; font-size:22px; cursor:pointer; box-shadow:0 4px 12px rgba(24,32,51,.08); color:var(--navy);}
+  .stp button{width:46px; height:46px; border-radius:50%; border:none; background:#fff; font-size:22px; cursor:pointer; box-shadow:0 4px 12px rgba(20,28,27,.08); color:var(--navy);}
   .stp input{flex:1; min-width:0; text-align:center; font:inherit; font-size:30px; font-weight:600; border:none; background:transparent; color:var(--ink); -moz-appearance:textfield;}
   .stp input::-webkit-inner-spin-button{-webkit-appearance:none;}
   .q{display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;}
   .q button{border:1px solid var(--hair); background:#fff; border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; cursor:pointer;}
-  .res{background:linear-gradient(150deg, #2F3E5C, #44577F); color:#fff; border-radius:22px; padding:18px 20px; display:flex; flex-direction:column; gap:6px;}
+  .res{background:linear-gradient(150deg, #4B7071, #324C4B); color:#fff; border-radius:22px; padding:18px 20px; display:flex; flex-direction:column; gap:6px;}
   .res small{font-size:13px; opacity:.8;}
   .res b{font-size:clamp(34px, 5vw, 46px); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1;}
   .res b span{font-size:16px; font-weight:400; opacity:.8;}
   .res p{font-size:13px; opacity:.85; line-height:1.8;}
-  .pay{margin-top:auto; display:inline-flex; justify-content:center; align-items:center; gap:8px; background:linear-gradient(120deg, var(--moon), var(--moon-2)); color:#2A1C0E; border-radius:999px; padding:13px 18px; font-weight:600; font-size:15px;}
+  .pay{margin-top:auto; display:inline-flex; justify-content:center; align-items:center; gap:8px; background:linear-gradient(120deg, var(--moon), var(--moon-2)); color:#141C1B; border-radius:999px; padding:13px 18px; font-weight:600; font-size:15px;}
   .info{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:16px;}
   .info div{border:1px solid var(--hair); border-radius:18px; padding:14px; font-size:13.5px; line-height:1.9; color:var(--ink-2);}
   .info b{display:block; color:var(--ink); font-size:13px; margin-bottom:2px;}

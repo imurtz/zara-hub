@@ -9,37 +9,37 @@
 <meta property="og:description" content="سؤالين ونوصلك للخدمة المناسبة من خدمات جمعية العوامية الخيرية." />
 <meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#E9E4F5" />
+<meta name="theme-color" content="#324C4B" />
 <link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root{ --ink:#1E1B2E; --ink-2:#55506E; --ink-3:#8F8AA8; --lav:#6B5A8E; --lav-2:#8C7AB5; --lav-soft:#EFEBF8; --mint:#4B7071; --hair:rgba(30,27,46,.08); }
+  :root{ --ink:#141C1B; --ink-2:#47534F; --ink-3:#7F8B88; --lav:#324C4B; --lav-2:#58807F; --lav-soft:#E6EEED; --mint:#4B7071; --hair:rgba(20,28,27,.08); }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F6F4FB; -webkit-font-smoothing:antialiased; min-height:100vh;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F5F6F5; -webkit-font-smoothing:antialiased; min-height:100vh;}
   a{color:inherit; text-decoration:none;}
-  body::before{content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(600px circle at 85% -5%, rgba(140,122,181,.25), transparent 60%), radial-gradient(500px circle at 0% 90%, rgba(75,112,113,.15), transparent 60%);}
+  body::before{content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(600px circle at 85% -5%, rgba(184,141,102,.25), transparent 60%), radial-gradient(500px circle at 0% 90%, rgba(75,112,113,.15), transparent 60%);}
   .wrap{max-width:860px; margin:0 auto; padding:18px 18px 50px;}
   .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.75); border:1px solid #fff; border-radius:999px;}
   .brand{display:flex; align-items:center; gap:9px; font-weight:700;}
   .brand img{width:32px; height:32px;}
   .top a.back{font-size:13.5px; padding:8px 14px; border-radius:999px; background:var(--ink); color:#fff;}
   .prog{display:flex; gap:6px; margin:36px 0 18px;}
-  .prog i{flex:1; height:5px; border-radius:999px; background:rgba(107,90,142,.15); transition:background .4s ease;}
+  .prog i{flex:1; height:5px; border-radius:999px; background:rgba(75,112,113,.15); transition:background .4s ease;}
   .prog i.on{background:var(--lav);}
   .q h1{font-size:clamp(28px, 4.6vw, 44px); font-weight:300; line-height:1.35; letter-spacing:-.4px; margin-bottom:6px;}
   .q h1 b{font-weight:700; color:var(--lav);}
   .q p.s{color:var(--ink-2); font-size:15px; margin-bottom:22px;}
   .opts{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;}
-  .op{display:flex; align-items:center; gap:14px; text-align:start; border:1.5px solid transparent; background:#fff; border-radius:22px; padding:16px 18px; font:inherit; cursor:pointer; box-shadow:0 10px 26px rgba(30,27,46,.06); transition:transform .3s cubic-bezier(.22,.9,.24,1), border-color .25s ease;}
-  .op:hover{transform:translateY(-3px); border-color:rgba(107,90,142,.35);}
+  .op{display:flex; align-items:center; gap:14px; text-align:start; border:1.5px solid transparent; background:#fff; border-radius:22px; padding:16px 18px; font:inherit; cursor:pointer; box-shadow:0 10px 26px rgba(20,28,27,.06); transition:transform .3s cubic-bezier(.22,.9,.24,1), border-color .25s ease;}
+  .op:hover{transform:translateY(-3px); border-color:rgba(75,112,113,.35);}
   .op .ic{flex:none; width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:var(--lav-soft); color:var(--lav);}
   .op .ic svg{width:24px; height:24px;}
   .op b{display:block; font-size:16px; color:var(--ink);}
   .op span{display:block; font-size:13px; color:var(--ink-2); margin-top:2px; line-height:1.6;}
   .backq{margin-top:18px; border:none; background:none; font:inherit; font-size:14px; color:var(--lav); cursor:pointer;}
-  .res{background:#fff; border-radius:30px; padding:28px; box-shadow:0 24px 60px rgba(30,27,46,.1); animation:in .5s cubic-bezier(.22,.9,.24,1) both;}
+  .res{background:#fff; border-radius:30px; padding:28px; box-shadow:0 24px 60px rgba(20,28,27,.1); animation:in .5s cubic-bezier(.22,.9,.24,1) both;}
   @keyframes in{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;}}
   .res small.k{display:inline-block; font-size:12.5px; font-weight:600; color:var(--lav); background:var(--lav-soft); border-radius:999px; padding:4px 12px; margin-bottom:12px;}
   .res h2{font-size:clamp(24px, 3.6vw, 32px); font-weight:600; line-height:1.4; margin-bottom:10px;}
@@ -47,7 +47,7 @@
   .res ol{margin:14px 0 4px; padding-inline-start:20px; color:var(--ink-2); font-size:15px; line-height:2.1;}
   .acts{display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;}
   .acts a{display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:13px 20px; font-weight:600; font-size:15px;}
-  .acts .p{background:linear-gradient(140deg, var(--lav-2), var(--lav)); color:#fff; box-shadow:0 12px 28px rgba(107,90,142,.3);}
+  .acts .p{background:linear-gradient(140deg, var(--lav-2), var(--lav)); color:#fff; box-shadow:0 12px 28px rgba(75,112,113,.3);}
   .acts .g{background:var(--lav-soft); color:var(--lav);}
   .acts .w{background:#E8F6EE; color:#1F7A4A;}
   .again{display:block; margin:18px auto 0; border:1px solid var(--hair); background:#fff; border-radius:999px; padding:10px 20px; font:inherit; font-size:14px; cursor:pointer;}
