@@ -595,20 +595,19 @@
     <h2>أثرنا <strong>بالأرقام</strong></h2>
     <div class="impact-grid">
       <div class="impact-it"><b data-imp="occ">—</b><span>مناسبة موثّقة لأهالي العوامية</span></div>
-      <div class="impact-it"><b data-imp="cvs">—</b><span>سيرة ذاتية في «مفاتيح الفرص»</span></div>
-      <div class="impact-it"><b data-imp="experts">—</b><span>مدرب ومختص يدعمون الباحثين عن عمل</span></div>
-      <div class="impact-it"><b data-imp="apps">—</b><span>طلب تقديم على وظائف عبر المنصة</span></div>
+      <div class="impact-it"><b data-imp="births">—</b><span>مولود</span></div>
+      <div class="impact-it"><b data-imp="marriages">—</b><span>عقد قران</span></div>
+      <div class="impact-it"><b data-imp="graduates">—</b><span>خريج وخريجة</span></div>
     </div>
     <div class="impact-links"><a href="/week/">مناسبات هالأسبوع ←</a></div>
   </section>
   <script>
-  // أثرنا بالأرقام: المناسبات من عدّادات الصفحة نفسها + أرقام «مفاتيح الفرص» من zara-cv
+  // أثرنا بالأرقام: من عدّادات المناسبات في الصفحة نفسها
   (function(){
     var sec = document.getElementById("impact"); if(!sec || !window.fetch) return;
     var set = function(k, n){ var el = sec.querySelector('[data-imp="' + k + '"]'); if(el && n > 0) el.textContent = "+" + Number(n).toLocaleString("en-US"); };
-    var occ = function(){ var o = window.__occ || {}, t = 0; Object.keys(o).forEach(function(k){ t += Number(o[k]) || 0; }); if(t){ set("occ", t); sec.hidden = false; } };
+    var occ = function(){ var o = window.__occ || {}, t = 0; Object.keys(o).forEach(function(k){ t += Number(o[k]) || 0; }); ["births", "marriages", "graduates"].forEach(function(k){ set(k, o[k]); }); if(t){ set("occ", t); sec.hidden = false; } };
     document.addEventListener("zara:counts", occ); occ();
-    fetch("https://zara-cv.murtada-ud.workers.dev/api/impact").then(function(r){ return r.json(); }).then(function(j){ if(!j.ok) return; set("cvs", j.cvs); set("experts", j.experts); set("apps", j.apps); sec.hidden = false; }).catch(function(){});
   })();
   </script>
 

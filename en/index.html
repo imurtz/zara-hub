@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Bawabat Zara | Awamia Charity</title>
-<meta name="description" content="Bawabat Zara is the digital platform of Awamia Charity Society, Saudi Arabia: community occasions, job-seeker support and transparent impact." />
+<meta name="description" content="Bawabat Zara is the digital platform of Awamia Charity Society, Saudi Arabia: community occasions and transparent impact." />
 <meta property="og:title" content="Bawabat Zara — Awamia Charity" />
-<meta property="og:description" content="The digital platform of Awamia Charity Society: community occasions, job-seeker support and transparent impact." />
+<meta property="og:description" content="The digital platform of Awamia Charity Society: community occasions and transparent impact." />
 <meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
 <link rel="alternate" hreflang="ar" href="https://gzara.org/" />
 <link rel="manifest" href="/manifest.webmanifest" />
@@ -35,7 +35,7 @@
   .btn{display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:13px 22px; font-weight:600; font-size:15px;}
   .btn.p{background:linear-gradient(140deg, #58807F, var(--teal-deep)); color:#fff;}
   .btn.g{background:#fff; border:1px solid var(--hair);}
-  .cards{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; margin-top:30px;}
+  .cards{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; margin-top:30px;}
   .card{background:rgba(255,255,255,.85); border:1px solid #fff; border-radius:26px; padding:24px; box-shadow:var(--shadow-md);}
   .card h2{font-size:18px; font-weight:600; margin-bottom:8px;}
   .card p{font-size:14.5px; color:var(--ink-2);}
@@ -55,29 +55,15 @@
   <section class="hero">
     <span class="kick">The digital platform of Awamia Charity Society · Saudi Arabia</span>
     <h1>A community's moments, <strong>documented in one place</strong></h1>
-    <p class="lead">Since 1970, Awamia Charity Society has served the families of Al-Awamia, Qatif. Bawabat Zara is where residents register births, marriages, graduations and congratulations — and where job seekers meet volunteer HR experts.</p>
+    <p class="lead">Since 1970, Awamia Charity Society has served the families of Al-Awamia, Qatif. Bawabat Zara is where residents register births, marriages, graduations and congratulations, and where the society shares them with the community.</p>
     <div class="btns"><a class="btn p" href="/bayanat/">Register an occasion (Arabic)</a><a class="btn g" href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">Support our projects</a></div>
   </section>
   <div class="cards">
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c0-2.2-1.6-4-3.5-4S6 6.3 6 7.8 7.6 9 9.5 9H12zM12 9c0-2.2 1.6-4 3.5-4S18 6.3 18 7.8 16.4 9 14.5 9H12z"/></svg></div><h2>Community occasions</h2><p>Families submit their news in minutes; the society designs and publishes a dignified post — joy and condolences alike.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg></div><h2>Opportunity Keys</h2><p>Job seekers upload their CVs and apply to openings, while trainers and HR professionals review them and follow up — free of charge.</p></div>
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h2>Transparent impact</h2><p>Live numbers, weekly summaries and annual reports keep donors and partners close to the work.</p></div>
-  </div>
-  <div class="nums" id="nums" hidden>
-    <div><b id="n1">—</b><span>CVs in Opportunity Keys</span></div>
-    <div><b id="n2">—</b><span>volunteer trainers &amp; experts</span></div>
-    <div><b id="n3">—</b><span>job applications</span></div>
-    <div><b>1970</b><span>serving the community since</span></div>
   </div>
   <div class="foot"><span>Made with care by Awamia Charity Society</span><span><a href="/">العربية</a> · <a href="/week/">This week's occasions</a> · <a href="/policy/">Publishing policy</a></span></div>
 </div>
-<script>
-fetch("https://zara-cv.murtada-ud.workers.dev/api/impact").then(function(r){ return r.json(); }).then(function(j){
-  if(!j.ok) return; var f = function(n){ return "+" + Number(n || 0).toLocaleString("en-US"); };
-  document.getElementById("n1").textContent = f(j.cvs); document.getElementById("n2").textContent = f(j.experts); document.getElementById("n3").textContent = f(j.apps);
-  document.getElementById("nums").hidden = false;
-}).catch(function(){});
-</script>
 <script src="/assets/zt.js" defer></script>
 </body>
 </html>
