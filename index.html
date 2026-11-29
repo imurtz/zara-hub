@@ -111,6 +111,14 @@
   .jm-album .ph img{width:100%; height:100%; object-fit:cover; display:block; opacity:.85;}
   .jm-album .tx{position:relative; z-index:1; margin-top:auto; padding:22px; background:linear-gradient(transparent, rgba(10,14,14,.85) 45%); display:flex; flex-direction:column; gap:4px;}
   .jm-album .go{color:#E3B47A;}
+  .jm-tools{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:14px;}
+  .jm-tools a{display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.85); border:1px solid #fff; border-radius:22px; padding:14px 16px; box-shadow:var(--shadow-sm); transition:transform .4s var(--ease);}
+  @media (hover:hover){ .jm-tools a:hover{transform:translateY(-3px);} }
+  .jm-tools svg{flex:none; width:42px; height:42px; padding:9px; border-radius:14px; background:var(--teal-soft); color:var(--teal-deep);}
+  .jm-tools a:nth-child(2) svg{background:#EEF1F7; color:#2F3E5C;} .jm-tools a:nth-child(3) svg{background:#FFF1DC; color:#C96E2A;}
+  .jm-tools b{display:block; font-size:15px; font-weight:600;}
+  .jm-tools small{display:block; font-size:12.5px; color:var(--ink-3);}
+  @media (max-width:760px){ .jm-tools{grid-template-columns:1fr; gap:8px;} .jm-tools a{padding:11px 14px;} }
   .jm-news{display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:14px 2px 6px;}
   .jm-news::-webkit-scrollbar{display:none;}
   .jm-n{flex:none; width:260px; scroll-snap-align:start; display:flex; gap:10px; align-items:center; background:#fff; border:1px solid var(--hair); border-radius:18px; padding:8px; box-shadow:var(--shadow-sm);}
@@ -633,6 +641,11 @@
       <a class="jm-c jm-blood" href="/blood/" data-zt="بطاقة الدم"><svg class="dr" viewBox="0 0 200 256" aria-hidden="true"><path fill="currentColor" d="M100 6C100 6 14 104 14 160a86 86 0 0 0 172 0C186 104 100 6 100 6z"/></svg><small>التبرع بالدم · كل اثنين مساءً</small><b class="big" id="jmUnits">—</b><h3 id="jmUnitsLbl">وحدة دم جمعها أهل العوامية</h3><span class="go">موعد الحملة الجاية ←</span></a>
       <a class="jm-c jm-album" href="/album/" data-zt="بطاقة المعرض"><div class="ph" id="jmPh"></div><div class="tx"><small>معرض الجمعية</small><h3>أحدث الصور والمنشورات</h3><span class="go">افتح المعرض ←</span></div></a>
     </div>
+    <div class="jm-tools">
+      <a href="/guide/" data-zt="دليل الخدمات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span><b>دليل الخدمات</b><small>سؤالين ونوصلك للخدمة المناسبة</small></span></a>
+      <a href="/kaffarat/" data-zt="حاسبة الكفارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span><b>حاسبة الكفارات</b><small>احسبها بالقيم المعتمدة وادفعها</small></span></a>
+      <a href="/suggest/" data-zt="صندوق المقترحات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span><b>صندوق المقترحات</b><small>فكرتك توصل للإدارة مباشرة</small></span></a>
+    </div>
     <div class="jm-news" id="jmNews"></div>
   </section>
   <script>
@@ -700,6 +713,9 @@
       <a href="/mabna/">حملة المبنى</a>
       <a href="/blood/">التبرع بالدم</a>
       <a href="/album/">المعرض</a>
+      <a href="/guide/">دليل الخدمات</a>
+      <a href="/kaffarat/">حاسبة الكفارات</a>
+      <a href="/suggest/">المقترحات</a>
       <a href="/policy/">سياسة النشر</a>
       <a href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">التبرعات</a>
       <a href="/Login/">دخول الموظفين</a>
@@ -822,5 +838,6 @@ fetch("https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(defau
 </script>
 <script src="/assets/zt.js" defer></script>
 <script>if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", function(){ navigator.serviceWorker.register("/sw.js").catch(function(){}); });</script>
+<script src="/assets/ask.js" defer></script>
 </body>
 </html>

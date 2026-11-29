@@ -2502,6 +2502,24 @@ body.rs-kiosk .nav-groups{display:none !important;}
 #rosterRoot .rs-kpis--sm .rs-kpi b{font-size:19px}
 #rosterRoot .rs-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 /* ===== السير الذاتية ===== */
+#sgRoot .sg-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px}
+#sgRoot .sg-head h2{font-size:22px; margin:0 0 4px}
+#sgRoot .sg-head p{margin:0; color:var(--ink-soft); font-size:13px}
+#sgRoot .sg-f{display:flex; gap:6px; flex-wrap:wrap}
+#sgRoot .sg-f button{border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; font:inherit; font-size:13px; cursor:pointer}
+#sgRoot .sg-f button.on{background:var(--teal); color:#fff; border-color:var(--teal)}
+#sgRoot .sg-it{background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin-bottom:10px}
+#sgRoot .sg-it.new{border-color:#E8B05A; box-shadow:0 0 0 3px rgba(232,176,90,.15)}
+#sgRoot .sg-top{display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); margin-bottom:8px}
+#sgRoot .sg-cat{font-weight:700; color:#8A4B16; background:#FFF1DC; border-radius:999px; padding:3px 10px}
+#sgRoot .sg-txt{font-size:15px; line-height:1.9; white-space:pre-line}
+#sgRoot .sg-who{margin-top:8px; font-size:13px; display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+#sgRoot .sg-who a{color:var(--teal-dark); font-weight:700}
+#sgRoot .sg-act{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line)}
+#sgRoot .sg-act button{border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; cursor:pointer}
+#sgRoot .sg-act button.on{background:var(--teal-dark); color:#fff; border-color:var(--teal-dark)}
+#sgRoot .sg-act input{flex:1; min-width:180px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:12.5px}
+#sgRoot .sg-act .del{color:#b3453f; margin-inline-start:auto}
 #stRoot .cv-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
 #stRoot .st-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 #stRoot .st-head h2{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
@@ -3202,6 +3220,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/></svg></span>
       إحصائيات الزوار
     </div>
+    <div class="nav-tab" data-section="suggest">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span>
+      صندوق المقترحات
+    </div>
     <div class="nav-tab admin-tab" data-section="admin" id="adminTabBtn" style="display:none;">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.5 5.5l-2 2M7.5 16.5l-2 2M18.5 18.5l-2-2M7.5 7.5l-2-2"/></svg></span>
       لوحة التحكم
@@ -3250,6 +3272,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     <!-- ===== إحصائيات الزوار (للأدمن فقط) — البيانات في خدمة zara-cv (جدول hits) ===== -->
     <div class="section-view" id="view-stats">
       <div id="stRoot"></div>
+    </div>
+    <!-- ===== صندوق المقترحات (للأدمن فقط) — ما يرسله الزوار من gzara.org/suggest، محفوظ في zara-cv ===== -->
+    <div class="section-view" id="view-suggest">
+      <div id="sgRoot"></div>
     </div>
     <!-- ===== أوامر صرف ← المبنى الإداري ===== -->
     <div class="section-view" id="view-bldg">
@@ -3598,7 +3624,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "bldg", label: "أوامر صرف" },
     { key: "roster", label: "مطابقة البيانات" },
     { key: "photos", label: "معالجة الصور" },
-    { key: "stats", label: "إحصائيات الزوار", adminOnly: true }
+    { key: "stats", label: "إحصائيات الزوار", adminOnly: true },
+    { key: "suggest", label: "صندوق المقترحات", adminOnly: true }
   ];
 
   var currentUser = null;
@@ -4619,6 +4646,45 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function cvOpen(){ if(!cvUI.data && !cvUI.busy) cvLoad(); else cvRender(); }
 
+  // ===== صندوق المقترحات (للأدمن فقط): رسائل الزوار من gzara.org/suggest =====
+  var sgUI = { rows: null, f: "all", err: "" };
+  var SG_ST = [["new", "جديد"], ["review", "قيد الدراسة"], ["done", "تم التنفيذ"], ["archived", "مؤرشف"]];
+  function sgOpen(){ sgUI.err = ""; sgRender(); cvFetch("/api/admin/suggestions").then(function(r){ return r.json(); }).then(function(j){ if(j && j.ok){ sgUI.rows = j.rows || []; } else sgUI.err = j && j.err === "key" ? "key" : "load"; sgRender(); }).catch(function(){ sgUI.err = "load"; sgRender(); }); }
+  function sgRender(){
+    var root = document.getElementById("sgRoot"); if(!root || !currentUser) return;
+    if(currentUser.role !== "admin"){ root.innerHTML = '<div class="cv-card">هذا القسم للأدمن فقط.</div>'; return; }
+    var e = escapeHTML, rows = sgUI.rows || [], cnt = {}; rows.forEach(function(r){ cnt[r.status || "new"] = (cnt[r.status || "new"] || 0) + 1; });
+    var h = '<div class="sg-head"><div><h2>💡 صندوق المقترحات</h2><p>ما يرسله الزوار من <a href="https://gzara.org/suggest/" target="_blank" rel="noopener">gzara.org/suggest</a> — الاسم والجوال اختياريين ويظهرون لك فقط.</p></div><div class="sg-f">' +
+      [["all", "الكل (" + rows.length + ")"]].concat(SG_ST.map(function(x){ return [x[0], x[1] + " (" + (cnt[x[0]] || 0) + ")"]; })).map(function(x){ return '<button type="button" data-sg="f" data-v="' + x[0] + '" class="' + (sgUI.f === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") + '</div></div>';
+    if(sgUI.err){ root.innerHTML = h + '<div class="cv-card">' + (sgUI.err === "key" ? "ما قدرنا نتحقق من حساب الأدمن — سجّل خروج وادخل من جديد." : "تعذّر تحميل المقترحات.") + '</div>'; return; }
+    if(!sgUI.rows){ root.innerHTML = h + '<div class="cv-card">جارٍ التحميل…</div>'; return; }
+    var list = rows.filter(function(r){ return sgUI.f === "all" || (r.status || "new") === sgUI.f; });
+    if(!list.length){ root.innerHTML = h + '<div class="cv-card">ما فيه رسائل هنا.</div>'; return; }
+    h += list.map(function(r){
+      var st = r.status || "new", ph = String(r.phone || ""), wa = ph ? "966" + ph.replace(/^\+?966/, "").replace(/^0/, "") : "";
+      return '<div class="sg-it' + (st === "new" ? " new" : "") + '"><div class="sg-top"><span class="sg-cat">' + e(r.cat || "اقتراح") + '</span><span>' + new Date(r.t * 1000).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) + '</span></div>' +
+        '<div class="sg-txt">' + e(r.text) + '</div>' +
+        ((r.name || ph) ? '<div class="sg-who">' + (r.name ? '<span>👤 ' + e(r.name) + '</span>' : '') + (ph ? '<a href="tel:' + e(ph) + '" dir="ltr">' + e(ph) + '</a><a href="https://api.whatsapp.com/send?phone=' + e(wa) + '" target="_blank" rel="noopener">واتساب</a>' : '') + '</div>' : '<div class="sg-who" style="color:var(--ink-soft)">بدون اسم</div>') +
+        '<div class="sg-act">' + SG_ST.map(function(x){ return '<button type="button" data-sg="st" data-id="' + e(r.id) + '" data-v="' + x[0] + '" class="' + (st === x[0] ? "on" : "") + '">' + x[1] + '</button>'; }).join("") +
+        '<input type="text" data-sg-note="' + e(r.id) + '" value="' + e(r.note || "") + '" placeholder="ملاحظة داخلية (تنحفظ لما تطلع من الخانة)" />' +
+        '<button type="button" class="del" data-sg="del" data-id="' + e(r.id) + '">حذف</button></div></div>';
+    }).join("");
+    root.innerHTML = h;
+  }
+  function sgSave(id, patch){
+    var r = (sgUI.rows || []).find(function(x){ return x.id === id; }); if(!r) return;
+    Object.assign(r, patch); sgRender();
+    cvFetch("/api/admin/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch.del ? { id: id, del: 1 } : { id: id, status: r.status || "new", note: r.note || "" }) }).then(function(x){ return x.json(); }).then(function(j){ if(!j.ok) showToast("ما انحفظ التعديل"); }).catch(function(){ showToast("ما انحفظ التعديل"); });
+  }
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest && ev.target.closest("#sgRoot [data-sg]"); if(!b) return;
+    var a = b.getAttribute("data-sg"), id = b.getAttribute("data-id");
+    if(a === "f"){ sgUI.f = b.getAttribute("data-v"); sgRender(); }
+    if(a === "st") sgSave(id, { status: b.getAttribute("data-v") });
+    if(a === "del" && confirm("تحذف هذي الرسالة نهائياً؟")){ sgSave(id, { del: 1 }); sgUI.rows = sgUI.rows.filter(function(x){ return x.id !== id; }); sgRender(); }
+  });
+  document.addEventListener("change", function(ev){ var i = ev.target.closest && ev.target.closest("#sgRoot [data-sg-note]"); if(i) sgSave(i.getAttribute("data-sg-note"), { note: i.value.trim() }); });
+
   // ===== إحصائيات الزوار (للأدمن فقط): الصفحات العامة gzara.org — مجهولة الهوية، مباشرة كل 10 ثوانٍ =====
   var stUI = { days: 7, page: "", full: null, live: null, err: "", tL: null, tF: null, liveAt: 0 };
   // سجل الإشعارات: كل ما مرّ على الجرس محفوظ دائماً في Firestore (hubFeed = أحداث الأقسام، wsNotifs = إشعارات شخصية) — يُحمَّل عند الطلب فقط
@@ -4772,7 +4838,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { k: "media", l: "المناسبات والإعلام", ic: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M3.5 16l5-4.5 4 3.5 2.5-2 5 4"/>', s: ["events", "designs", "photos"] },
     { k: "cal", l: "التقويم", ic: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8.5 14h2M13.5 14h2M8.5 17h2"/>', s: ["calendars", "sponsor"] },
     { k: "prog", l: "البرامج والمالية", ic: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M16 7.5h4.5M16 11h4.5M17.5 14.5h3"/>', s: ["roster", "cv", "bldg"] },
-    { k: "stats", l: "الإحصائيات", ic: '<path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>', s: ["stats"] }
+    { k: "stats", l: "الإحصائيات", ic: '<path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>', s: ["stats", "suggest"] }
   ];
   var navgOpen = "";
   function navgTab(key){ return document.querySelector('#navTabs .nav-tab[data-section="' + key + '"]'); }
@@ -4834,6 +4900,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(tab.dataset.section === "sponsor") spRender();
       if(tab.dataset.section === "cv") cvOpen();
       if(tab.dataset.section === "stats") stOpen();
+      if(tab.dataset.section === "suggest") sgOpen();
     });
   });
 

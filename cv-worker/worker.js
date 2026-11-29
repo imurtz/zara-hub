@@ -515,10 +515,75 @@ async function igFeed(env, db, ctx, force) {
   return n.ok && n.posts.length ? n : (old || n);
 }
 
+// ===== «اسأل الجمعية»: مساعد يجاوب من معلومات الجمعية والبوابة فقط =====
+const ASK_KB = `جمعية العوامية الخيرية للخدمات الاجتماعية: تأسست عام 1387هـ وسُجّلت رسمياً برقم 11 بتاريخ 1389/10/26هـ نتيجة اندماج جمعية الأمل الخيرية والصندوق الخيري.
+الرسالة: نؤمن بأن العطاء أمانة ومسؤولية، ونسعى لدعم الفئات الأكثر احتياجًا وتنمية المجتمع ببرامج مستدامة. الرؤية: نموذج رائد في العمل الخيري. القيم: المسؤولية، الشفافية، العدالة، المساءلة.
+الأهداف: تحسين المستوى المعيشي للمستفيدين، تدريب أبناء المستفيدين وتأهيلهم لسوق العمل، المساعدات الطارئة، الدعم المالي للمحتاجين، المشاريع الموسمية.
+اللجان: جمع الملابس المستخدمة، المساعدات، تمكين الأسرة، الإدارية والمالية، المراجعة الداخلية، الترشيحات والمكافآت، الخدمات، والفعاليات والأنشطة.
+التواصل: هاتف 0138557005، واتساب 0543467704، فاكس 0138552455، لجنة الدورات 0138552415، البريد Info@awamiach.org. العنوان: العوامية - حي الريف - شارع الإمام علي بن أبي طالب، القطيف. استفسارات الكفارات: 0505867801.
+موقع الجمعية: https://www.awamiach.sa — التبرع للمشاريع: https://www.awamiach.sa/projects/ — طلب إعانة (يحتاج تسجيل حساب في موقع الجمعية): https://www.awamiach.sa/help-request/ — تقديم شكوى أو اقتراح: https://www.awamiach.sa/contact/ — التقارير السنوية: https://www.awamiach.sa/annual-report/
+مشاريع التبرع: صدقات عامة (تفريج كربة)، صدقة الجمعة، صدقة الطريق، صدقة ليلة الوحشة عن المتوفي، كفالة أسرة، كفالة الأيتام، كفالة طالب، تيسير الزواج، إيجار المساكن، الرعاية الصحية، الكفارات والفدية، ومبادرة «ألف في ألف» للمبنى الإداري.
+الكفارات حسب الجمعية: كفارة الإفطار العمد في رمضان 540 ريال عن كل يوم (قيمة 60 كيلو أرز، ويجب القضاء). كفارة إفطار يوم القضاء الواجب بعد الزوال 90 ريال عن كل يوم (10 كيلو أرز، ويجب القضاء). فدية تأخير قضاء الصيام حتى دخول رمضان التالي 9 ريالات عن كل يوم مع القضاء. فدية إفطار المريض الذي استمر مرضه لرمضان التالي 9 ريالات عن كل يوم بدون قضاء. حاسبة الكفارات: https://gzara.org/kaffarat/
+بوابة زارة (gzara.org): منصة الجمعية للمناسبات الاجتماعية. تسجيل مناسبة (تخرج، مولود، عقد قران، تهنئة) مجاناً من https://gzara.org/bayanat/ بدون حساب، ثم تراجعها الجمعية وتنشرها. بعد التسجيل يحصل صاحب الطلب على رابط لمتابعة حالة طلبه. أخبار الوفيات تُنشر بعد تأكيد الخبر.
+صفحات البوابة: مناسبات الأسبوع https://gzara.org/week/ — حملة المبنى https://gzara.org/mabna/ — التبرع بالدم https://gzara.org/blood/ — معرض الصور https://gzara.org/album/ — دليل الخدمات https://gzara.org/guide/ — المقترحات https://gzara.org/suggest/
+التبرع بالدم: حملة أسبوعية كل اثنين مساءً بمستشفى الأمير محمد بن فهد العام والأمراض الوراثية بتنظيم لجنة الفعاليات والأنشطة. وحدة التبرع تستقبل المتبرعين من الجنسين من الأحد إلى الخميس 8 صباحاً - 3 عصراً، والاثنين حتى 8 مساءً. خذ الهوية الوطنية.`;
+async function askAI(env, ctx, q, hist) {
+  let live = "";
+  try {
+    const a = await awamia(env, ctx);
+    if (a && a.campaign) live += `\nحملة ألف في ألف للمبنى الإداري: تم جمع ${a.campaign.raised.toLocaleString("en-US")} ريال من ${a.campaign.target.toLocaleString("en-US")}. السهم 1000 ريال، نصف السهم 500. رابط التبرع: ${a.campaign.url}`;
+    if (a && a.blood) { const y = a.blood.year, it = (a.blood.items || []).filter(x => x.date && x.date.startsWith(y)); live += `\nوحدات الدم في ${y}: ${it.reduce((s, x) => s + x.units, 0)} وحدة من ${it.length} حملة.`; }
+    if (a && a.news) live += "\nآخر أخبار الجمعية: " + a.news.slice(0, 6).map(n => n.date + " " + n.t).join(" | ");
+  } catch (e) {}
+  const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+  const sys = `أنت «مساعد بوابة زارة» لجمعية العوامية الخيرية. اليوم ${today}. جاوب بالعربي بلهجة خليجية مهذبة ومختصرة (3 إلى 5 أسطر)، وتكلّم عن نفسك بصيغة المتكلم (أنا/ما أعرف)، واذكر الرابط المناسب إن وُجد.
+اعتمد فقط على المعلومات التالية. إذا السؤال خارجها أو ما عندك جواب أكيد، قل إنك ما تعرف ووجّه السائل لواتساب الجمعية 0543467704 أو هاتف 0138557005. لا تخترع أرقاماً أو مواعيد أو أحكاماً شرعية غير المذكورة. لا تطلب بيانات شخصية.
+المعلومات:
+${ASK_KB}${live}`;
+  const msgs = [{ role: "system", content: sys }].concat((hist || []).slice(-4).map(m => ({ role: m.r === "a" ? "assistant" : "user", content: String(m.t || "").slice(0, 600) })), [{ role: "user", content: q }]);
+  for (const model of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"]) {
+    try { const r = await env.AI.run(model, { messages: msgs, max_tokens: 400, temperature: 0.2 }); const t = String((r && (r.response || (r.result && r.result.response))) || "").trim(); if (t) return t; } catch (e) {}
+  }
+  return "";
+}
+// ===== صندوق المقترحات: يُحفظ في D1 ويوصل إشعار لجرس البوابة (للأدمن) =====
+async function suggFeed(text) {
+  try {
+    const at = now(), id = "f-sg-" + at.toString(36) + tok(5), day = new Date(at + 3 * 36e5).toISOString().slice(0, 10);
+    await fetch(`${FS_BASE}/hubFeed/${id}?key=${FS_KEY}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: { id: { stringValue: id }, at: { integerValue: String(at) }, day: { stringValue: day }, perm: { stringValue: "admin" }, sec: { stringValue: "suggest" }, ic: { stringValue: "💡" }, text: { stringValue: text }, by: { stringValue: "صندوق المقترحات" }, byId: { stringValue: "ext" } } }) });
+  } catch (e) {}
+}
+async function iph(req) { return (await sha((req.headers.get("CF-Connecting-IP") || "") + "|zara")).slice(0, 16); }
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/ask" && req.method === "POST") { // «اسأل الجمعية» — 20 سؤال بالساعة لكل جهاز
+      await schema(env.DB);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS asks (t INTEGER, ip TEXT, q TEXT, a TEXT)").run();
+      const b = await req.json().catch(() => ({})), q = String(b.q || "").trim().slice(0, 400), ip = await iph(req);
+      const R = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" };
+      if (q.length < 2) return new Response(JSON.stringify({ ok: false, err: "q" }), { status: 400, headers: R });
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM asks WHERE ip = ? AND t > ?").bind(ip, now() - 3600).first();
+      if (n && n.n >= 20) return new Response(JSON.stringify({ ok: false, err: "rate" }), { status: 429, headers: R });
+      const a = await askAI(env, ctx, q, Array.isArray(b.h) ? b.h : []);
+      ctx.waitUntil(env.DB.prepare("INSERT INTO asks (t, ip, q, a) VALUES (?, ?, ?, ?)").bind(now(), ip, q, a.slice(0, 1500)).run().catch(() => {}));
+      return new Response(JSON.stringify({ ok: !!a, a: a || "" }), { headers: R });
+    }
+    if (p === "/api/suggest" && req.method === "POST") { // صندوق المقترحات — 5 مقترحات باليوم لكل جهاز
+      await schema(env.DB);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS suggestions (id TEXT PRIMARY KEY, t INTEGER, cat TEXT, text TEXT, name TEXT, phone TEXT, ip TEXT, status TEXT DEFAULT 'new', note TEXT, updated INTEGER)").run();
+      const R = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" };
+      const b = await req.json().catch(() => ({})), text = String(b.text || "").trim().slice(0, 2000), ip = await iph(req);
+      if (text.length < 8 || b.hp) return new Response(JSON.stringify({ ok: false, err: "text" }), { status: 400, headers: R });
+      const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM suggestions WHERE ip = ? AND t > ?").bind(ip, now() - 86400).first();
+      if (n && n.n >= 5) return new Response(JSON.stringify({ ok: false, err: "rate" }), { status: 429, headers: R });
+      const id = "sg-" + now().toString(36) + tok(4), cat = String(b.cat || "اقتراح").slice(0, 30);
+      await env.DB.prepare("INSERT INTO suggestions (id, t, cat, text, name, phone, ip, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, now(), cat, text, String(b.name || "").trim().slice(0, 80), String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 15), ip).run();
+      ctx.waitUntil(suggFeed(cat + " جديد: " + text.slice(0, 70)));
+      return new Response(JSON.stringify({ ok: true, id }), { headers: R });
+    }
     if (p === "/api/awamia") { // حملة المبنى + أخبار الجمعية + التبرع بالدم — من awamiach.sa
       const r = await awamia(env, ctx);
       return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*" } });
@@ -791,6 +856,13 @@ export default {
         const k = url.searchParams.get("k") || "";
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         if (!await staffOk(bt) && !await adminOk(env.DB, k)) return json({ ok: false, err: "key" }, 401, H);
+        if (p === "/api/admin/suggestions") { // صندوق المقترحات — للأدمن فقط
+          if (!await staffAdmin(bt) && !await adminOk(env.DB, k)) return json({ ok: false, err: "key" }, 403, H);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS suggestions (id TEXT PRIMARY KEY, t INTEGER, cat TEXT, text TEXT, name TEXT, phone TEXT, ip TEXT, status TEXT DEFAULT 'new', note TEXT, updated INTEGER)").run();
+          if (req.method === "POST") { const b = await req.json(); if (b.del) await env.DB.prepare("DELETE FROM suggestions WHERE id = ?").bind(b.id || "").run(); else await env.DB.prepare("UPDATE suggestions SET status = ?, note = ?, updated = ? WHERE id = ?").bind(String(b.status || "new").slice(0, 20), String(b.note || "").slice(0, 500), now(), b.id || "").run(); return jsonRaw({ ok: true }, 200, H); }
+          const rows = (await env.DB.prepare("SELECT id, t, cat, text, name, phone, status, note, updated FROM suggestions ORDER BY t DESC LIMIT 500").all()).results || [];
+          return jsonRaw({ ok: true, rows }, 200, H);
+        }
         if (p === "/api/admin/stats" || p === "/api/admin/live") { // إحصائيات الزوار — للأدمن فقط
           if (!await staffAdmin(bt) && !await adminOk(env.DB, k)) return json({ ok: false, err: "key" }, 403, H);
           if (p === "/api/admin/live") return jsonRaw(Object.assign({ ok: true }, await statsLive(env.DB)), 200, H);

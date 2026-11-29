@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>دليل الخدمات | بوابة زارة</title>
+<meta name="description" content="جاوب على سؤالين ونوصلك للخدمة المناسبة لك من خدمات جمعية العوامية الخيرية: إعانة، تبرع، كفالة، كفارات، مناسبات، تبرع بالدم." />
+<meta property="og:title" content="وش تحتاج من الجمعية؟" />
+<meta property="og:description" content="سؤالين ونوصلك للخدمة المناسبة من خدمات جمعية العوامية الخيرية." />
+<meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#E9E4F5" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --ink:#1E1B2E; --ink-2:#55506E; --ink-3:#8F8AA8; --lav:#6B5A8E; --lav-2:#8C7AB5; --lav-soft:#EFEBF8; --mint:#4B7071; --hair:rgba(30,27,46,.08); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F6F4FB; -webkit-font-smoothing:antialiased; min-height:100vh;}
+  a{color:inherit; text-decoration:none;}
+  body::before{content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(600px circle at 85% -5%, rgba(140,122,181,.25), transparent 60%), radial-gradient(500px circle at 0% 90%, rgba(75,112,113,.15), transparent 60%);}
+  .wrap{max-width:860px; margin:0 auto; padding:18px 18px 50px;}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.75); border:1px solid #fff; border-radius:999px;}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700;}
+  .brand img{width:32px; height:32px;}
+  .top a.back{font-size:13.5px; padding:8px 14px; border-radius:999px; background:var(--ink); color:#fff;}
+  .prog{display:flex; gap:6px; margin:36px 0 18px;}
+  .prog i{flex:1; height:5px; border-radius:999px; background:rgba(107,90,142,.15); transition:background .4s ease;}
+  .prog i.on{background:var(--lav);}
+  .q h1{font-size:clamp(28px, 4.6vw, 44px); font-weight:300; line-height:1.35; letter-spacing:-.4px; margin-bottom:6px;}
+  .q h1 b{font-weight:700; color:var(--lav);}
+  .q p.s{color:var(--ink-2); font-size:15px; margin-bottom:22px;}
+  .opts{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;}
+  .op{display:flex; align-items:center; gap:14px; text-align:start; border:1.5px solid transparent; background:#fff; border-radius:22px; padding:16px 18px; font:inherit; cursor:pointer; box-shadow:0 10px 26px rgba(30,27,46,.06); transition:transform .3s cubic-bezier(.22,.9,.24,1), border-color .25s ease;}
+  .op:hover{transform:translateY(-3px); border-color:rgba(107,90,142,.35);}
+  .op .ic{flex:none; width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:var(--lav-soft); color:var(--lav);}
+  .op .ic svg{width:24px; height:24px;}
+  .op b{display:block; font-size:16px; color:var(--ink);}
+  .op span{display:block; font-size:13px; color:var(--ink-2); margin-top:2px; line-height:1.6;}
+  .backq{margin-top:18px; border:none; background:none; font:inherit; font-size:14px; color:var(--lav); cursor:pointer;}
+  .res{background:#fff; border-radius:30px; padding:28px; box-shadow:0 24px 60px rgba(30,27,46,.1); animation:in .5s cubic-bezier(.22,.9,.24,1) both;}
+  @keyframes in{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;}}
+  .res small.k{display:inline-block; font-size:12.5px; font-weight:600; color:var(--lav); background:var(--lav-soft); border-radius:999px; padding:4px 12px; margin-bottom:12px;}
+  .res h2{font-size:clamp(24px, 3.6vw, 32px); font-weight:600; line-height:1.4; margin-bottom:10px;}
+  .res p{font-size:15.5px; line-height:2; color:var(--ink-2);}
+  .res ol{margin:14px 0 4px; padding-inline-start:20px; color:var(--ink-2); font-size:15px; line-height:2.1;}
+  .acts{display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;}
+  .acts a{display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:13px 20px; font-weight:600; font-size:15px;}
+  .acts .p{background:linear-gradient(140deg, var(--lav-2), var(--lav)); color:#fff; box-shadow:0 12px 28px rgba(107,90,142,.3);}
+  .acts .g{background:var(--lav-soft); color:var(--lav);}
+  .acts .w{background:#E8F6EE; color:#1F7A4A;}
+  .again{display:block; margin:18px auto 0; border:1px solid var(--hair); background:#fff; border-radius:999px; padding:10px 20px; font:inherit; font-size:14px; cursor:pointer;}
+  @media (max-width:640px){ .opts{grid-template-columns:1fr;} .op{padding:14px; border-radius:18px;} .res{padding:20px; border-radius:24px;} .acts a{flex:1; justify-content:center;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/"><img src="/assets/bawabat-zara-icon.png" alt="" />بوابة زارة</a><a class="back" href="/">الرئيسية</a></div>
+  <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+  <div id="stage"></div>
+</div>
+<script>
+(function(){
+  var P = "https://www.awamiach.sa/projects/", WA = "https://wa.me/966543467704";
+  var I = {
+    help: '<path d="M12 20.5s-7-4.3-7-9.7A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7 2.8c0 5.4-7 9.7-7 9.7z"/>',
+    give: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c0-2.2-1.6-4-3.5-4S6 6.3 6 7.8 7.6 9 9.5 9H12zM12 9c0-2.2 1.6-4 3.5-4S18 6.3 18 7.8 16.4 9 14.5 9H12z"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    occ: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    drop: '<path d="M12 3s-6 6.8-6 11a6 6 0 0 0 12 0c0-4.2-6-11-6-11z"/>',
+    idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    home: '<path d="M4 11l8-6 8 6v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z"/><path d="M10 21v-6h4v6"/>',
+    med: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    ring: '<circle cx="9" cy="13.5" r="5.5"/><circle cx="15" cy="13.5" r="5.5"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/>',
+    fam: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5.5 5-5.5s5 2.5 5 5.5M13.5 20c0-2.4 1.6-4.4 3.5-4.4s3.5 2 3.5 4.4"/>',
+    child: '<circle cx="12" cy="7" r="3.5"/><path d="M6 21c0-3.6 2.7-6.5 6-6.5s6 2.9 6 6.5"/>',
+    star: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+    build: '<path d="M4 21V9l8-5 8 5v12M9 21v-5h6v5M8 11h.01M12 11h.01M16 11h.01"/>'
+  };
+  var ico = function(k){ return '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (I[k] || I.star) + '</svg></span>'; };
+  var R = function(k, h, p, acts, steps){ return { r: 1, k: k, h: h, p: p, acts: acts, steps: steps }; };
+  var aid = function(what){ return R("طلب إعانة", "تقدر تطلب " + what + " من الجمعية", "الجمعية تستقبل طلبات الإعانة إلكترونياً من موقعها، وتدرسها لجنة المساعدات بسرية تامة.", [["p", "قدّم طلب إعانة ←", "https://www.awamiach.sa/help-request/"], ["w", "استفسر بالواتساب", WA]], ["سجّل حساب في موقع الجمعية (أو ادخل لو عندك حساب).", "افتح «طلب إعانة» وعبّي البيانات وارفق المستندات المطلوبة.", "تتواصل معك الجمعية بعد دراسة الطلب."]); };
+  var give = function(name, slug, p){ return R("تبرع", name, p, [["p", "تبرع الآن ←", P + encodeURI(slug) + "/"], ["g", "كل المشاريع", P]]); };
+  var Q = {
+    start: { h: 'وش <b>تحتاج</b> من الجمعية؟', s: "اختر الأقرب لك، ونوصلك للخدمة المناسبة بخطوة أو خطوتين.", o: [
+      ["help", "أحتاج مساعدة", "إعانة مالية، سكن، علاج، زواج…", "need"], ["give", "أبغى أتبرع", "صدقة، كفالة، أو مشروع", "donate"], ["moon", "علي كفارة أو فدية", "احسبها وادفعها", "kaff"],
+      ["occ", "أسجّل مناسبة", "تخرج، مولود، عقد قران، تهنئة", "occ"], ["drop", "أتبرع بالدم", "حملة كل اثنين مساءً", "blood"], ["idea", "عندي اقتراح أو ملاحظة", "صندوق المقترحات", "idea"] ] },
+    need: { h: 'وش نوع <b>المساعدة</b>؟', s: "كل الطلبات تُقدَّم بنفس الطريقة، بس نوضح لك اللي يخصك.", o: [
+      ["fam", "مساعدة معيشية أو مالية", "مصاريف، احتياجات أساسية", "n_money"], ["home", "سكن وإيجار", "دعم الإيجار", "n_home"], ["med", "علاج وصحة", "تكاليف علاج", "n_med"], ["ring", "زواج", "تيسير الزواج", "n_mar"], ["book", "تعليم ودراسة", "دعم الطلاب", "n_edu"], ["help", "حالة طارئة", "ظرف مفاجئ يحتاج تدخل سريع", "n_urg"] ] },
+    donate: { h: 'لمين تحب يوصل <b>تبرعك</b>؟', s: "كل الخيارات مشاريع معتمدة في موقع الجمعية.", o: [
+      ["build", "صدقة جارية تبقى", "المبنى الإداري — ألف في ألف", "d_build"], ["fam", "أسرة محتاجة", "كفالة أسرة", "d_fam"], ["child", "يتيم", "كفالة الأيتام", "d_orph"], ["book", "طالب", "كفالة طالب", "d_stu"],
+      ["ring", "شاب مقبل على الزواج", "تيسير الزواج", "d_mar"], ["med", "مريض", "الرعاية الصحية", "d_med"], ["home", "أسرة تحتاج سكن", "إيجار المساكن", "d_home"], ["moon", "عن روح متوفى", "صدقة ليلة الوحشة", "d_dead"], ["give", "صدقة عامة", "تفريج كربة · الجمعة · الطريق", "d_gen"] ] },
+    occ: { h: 'وش <b>المناسبة</b>؟', s: "التسجيل مجاني وبدون حساب، وتراجعه الجمعية وتنشره.", o: [
+      ["book", "تخرّج", "", "o_graduates"], ["child", "مولود", "", "o_births"], ["ring", "عقد قران", "", "o_marriages"], ["star", "تهنئة", "ترقية، تكريم، إنجاز…", "o_congrats"] ] },
+    n_money: aid("مساعدة معيشية أو مالية"), n_home: aid("دعم السكن والإيجار"), n_med: aid("دعم العلاج"), n_mar: aid("دعم تيسير الزواج"), n_edu: aid("دعم الدراسة"),
+    n_urg: R("حالة طارئة", "تواصل مع الجمعية مباشرة", "في الحالات الطارئة الأسرع إنك تتواصل مع الجمعية بنفسك، وبعدها تقدّم الطلب الإلكتروني لو طلبوا منك.", [["w", "واتساب الجمعية", WA], ["g", "اتصل 0138557005", "tel:+966138557005"], ["p", "طلب إعانة ←", "https://www.awamiach.sa/help-request/"]]),
+    d_build: R("صدقة جارية", "ألف مساهم.. لمستقبل الجمعية", "حملة «ألف في ألف» لاستكمال المبنى الإداري: السهم ألف ريال، ونصف السهم 500، وتقدر تشارك بأي مبلغ.", [["p", "تابع الحملة وساهم ←", "/mabna/"]]),
+    d_fam: give("كفالة أسرة", "كفالة-أسرة", "تبرعك يدعم أسرة من أسر الجمعية المستفيدة بشكل مستمر."),
+    d_orph: give("كفالة الأيتام", "كفالة-الأيتام", "تكفل يتيماً من أيتام الجمعية."),
+    d_stu: give("كفالة طالب", "كفالة-طالب", "تدعم طالباً من أبناء الأسر المستفيدة في دراسته."),
+    d_mar: give("تيسير الزواج", "تيسير-الزواج", "تساعد شاباً مقبلاً على الزواج من أبناء البلد."),
+    d_med: give("الرعاية الصحية", "الرعاية-الصحية", "تساهم في تكاليف علاج المرضى المحتاجين."),
+    d_home: give("إيجار المساكن", "ايجار-المساكن", "تساعد أسرة على دفع إيجار سكنها."),
+    d_dead: give("صدقة ليلة الوحشة", "صدقة-ليلة-الوحشة-عن-المتوفي", "صدقة عن روح المتوفى في ليلته الأولى، تبدأ من 30 ريال."),
+    d_gen: give("صدقات عامة (تفريج كربة)", "صدقات-عامة-تفريج-كربة-", "صدقة عامة توجهها الجمعية للأحوج. وفيه بعد «صدقة الجمعة» و«صدقة الطريق» في صفحة المشاريع."),
+    kaff: R("كفارات وفدية", "احسب كفارتك وادفعها", "حاسبة فيها الأنواع الأربعة بالمبالغ المعتمدة لدى الجمعية: الإفطار العمد، إفطار يوم القضاء، تأخير القضاء، وفدية المريض.", [["p", "افتح الحاسبة ←", "/kaffarat/"]]),
+    blood: R("التبرع بالدم", "حملة أسبوعية كل اثنين مساءً", "في مستشفى الأمير محمد بن فهد العام والأمراض الوراثية. خذ معك الهوية، ونم كويس وكل قبلها.", [["p", "الموعد الجاي وذكّرني ←", "/blood/"]]),
+    idea: R("مقترحات", "فكرتك تفرق", "اكتب اقتراحك أو ملاحظتك أو شكرك، وتوصل مباشرة لإدارة الجمعية. وللشكاوى الرسمية استخدم صفحة التواصل في موقع الجمعية.", [["p", "صندوق المقترحات ←", "/suggest/"], ["g", "التواصل الرسمي", "https://www.awamiach.sa/contact/"]])
+  };
+  ["graduates", "births", "marriages", "congrats"].forEach(function(c){ var L = { graduates: "التخرّج", births: "المولود", marriages: "عقد القران", congrats: "التهنئة" }[c]; Q["o_" + c] = R("تسجيل مناسبة", "سجّل " + L + " في دقائق", "نموذج واحد واضح من جوالك، وبعد الإرسال يوصلك رابط تتابع فيه حالة طلبك لين النشر.", [["p", "ابدأ التسجيل ←", "/bayanat/?cat=" + c]]); });
+  var cur = ["start"];
+  function show(id){
+    var q = Q[id], st = document.getElementById("stage"), bars = document.querySelectorAll(".prog i");
+    Array.prototype.forEach.call(bars, function(b, i){ b.classList.toggle("on", i <= (q.r ? 2 : cur.length - 1)); });
+    if(q.r){
+      st.innerHTML = '<div class="res"><small class="k">' + q.k + '</small><h2>' + q.h + '</h2><p>' + q.p + '</p>' + (q.steps ? '<ol>' + q.steps.map(function(s){ return '<li>' + s + '</li>'; }).join("") + '</ol>' : '') +
+        '<div class="acts">' + q.acts.map(function(a){ var ext = /^https?:|^tel:/.test(a[2]); return '<a class="' + a[0] + '" href="' + a[2] + '"' + (ext && !/^tel:/.test(a[2]) ? ' target="_blank" rel="noopener"' : '') + ' data-zt="دليل: ' + a[1].replace(/[←"]/g, "") + '">' + a[1] + '</a>'; }).join("") + '</div></div><button type="button" class="again" data-again>ابدأ من جديد</button>';
+      if(window.zt) zt("نتيجة الدليل", id);
+    } else {
+      st.innerHTML = '<div class="q"><h1>' + q.h + '</h1><p class="s">' + q.s + '</p><div class="opts">' + q.o.map(function(o){ return '<button type="button" class="op" data-go="' + o[3] + '">' + ico(o[0]) + '<div><b>' + o[1] + '</b>' + (o[2] ? '<span>' + o[2] + '</span>' : '') + '</div></button>'; }).join("") + '</div>' + (cur.length > 1 ? '<button type="button" class="backq" data-back>→ رجوع</button>' : '') + '</div>';
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.getElementById("stage").addEventListener("click", function(e){
+    var g = e.target.closest("[data-go]"); if(g){ var id = g.getAttribute("data-go"); cur.push(id); show(id); return; }
+    if(e.target.closest("[data-back]")){ cur.pop(); show(cur[cur.length - 1]); return; }
+    if(e.target.closest("[data-again]")){ cur = ["start"]; show("start"); }
+  });
+  show("start");
+})();
+</script>
+<script src="/assets/ask.js" defer></script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>حاسبة الكفارات والفدية | بوابة زارة</title>
+<meta name="description" content="احسب كفارة الإفطار أو فدية الصيام بالمبالغ المعتمدة لدى جمعية العوامية الخيرية، وادفعها مباشرة." />
+<meta property="og:title" content="حاسبة الكفارات والفدية" />
+<meta property="og:description" content="احسب كفارتك بالمبالغ المعتمدة لدى جمعية العوامية الخيرية وادفعها مباشرة." />
+<meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#2F3E5C" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --ink:#182033; --ink-2:#4C5670; --ink-3:#8790A6; --navy:#2F3E5C; --navy-2:#44577F; --moon:#F2D49B; --moon-2:#D9AE63; --soft:#EEF1F7; --hair:rgba(24,32,51,.08); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:#F6F7FB; -webkit-font-smoothing:antialiased;}
+  a{color:inherit; text-decoration:none;}
+  .hero{background:radial-gradient(500px circle at 15% 10%, rgba(242,212,155,.25), transparent 60%), linear-gradient(160deg, #26324C, #3A4D73); color:#fff; padding:18px 18px 120px; position:relative; overflow:hidden;}
+  .hero::after{content:""; position:absolute; width:150px; height:150px; border-radius:50%; top:70px; left:9%; box-shadow:-26px 10px 0 0 var(--moon); opacity:.9;}
+  .wrap{max-width:900px; margin:0 auto; position:relative; z-index:1;}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:999px;}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700;}
+  .brand img{width:32px; height:32px; background:#fff; border-radius:10px; padding:3px;}
+  .top a.back{font-size:13.5px; padding:8px 14px; border-radius:999px; background:#fff; color:var(--navy); font-weight:600;}
+  h1{font-size:clamp(32px, 5vw, 54px); font-weight:300; margin:44px 0 8px; letter-spacing:-.5px;}
+  h1 b{font-weight:700; color:var(--moon);}
+  .lead{font-size:16px; line-height:2; color:rgba(255,255,255,.8); max-width:52ch;}
+  .card{max-width:900px; margin:-90px auto 0; position:relative; z-index:2; background:#fff; border-radius:30px; box-shadow:0 30px 70px rgba(24,32,51,.14); padding:26px;}
+  .step{font-size:13px; font-weight:600; color:var(--moon-2); margin-bottom:10px;}
+  .types{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:22px;}
+  .ty{text-align:start; border:1.5px solid var(--hair); background:var(--soft); border-radius:20px; padding:14px 16px; font:inherit; cursor:pointer; transition:border-color .25s ease, background .25s ease, transform .25s ease;}
+  .ty b{display:block; font-size:15.5px; color:var(--ink);}
+  .ty span{display:block; font-size:12.5px; color:var(--ink-2); line-height:1.7; margin-top:3px;}
+  .ty em{display:inline-block; font-style:normal; margin-top:8px; font-size:12px; font-weight:600; color:var(--navy-2); background:#fff; border-radius:999px; padding:3px 10px;}
+  .ty.on{border-color:var(--navy); background:#fff; box-shadow:0 10px 24px rgba(47,62,92,.12);}
+  .row{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:stretch;}
+  .days{background:var(--soft); border-radius:22px; padding:18px;}
+  .days label{display:block; font-size:14px; font-weight:600; margin-bottom:10px;}
+  .stp{display:flex; align-items:center; gap:10px;}
+  .stp button{width:46px; height:46px; border-radius:50%; border:none; background:#fff; font-size:22px; cursor:pointer; box-shadow:0 4px 12px rgba(24,32,51,.08); color:var(--navy);}
+  .stp input{flex:1; min-width:0; text-align:center; font:inherit; font-size:30px; font-weight:600; border:none; background:transparent; color:var(--ink); -moz-appearance:textfield;}
+  .stp input::-webkit-inner-spin-button{-webkit-appearance:none;}
+  .q{display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;}
+  .q button{border:1px solid var(--hair); background:#fff; border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; cursor:pointer;}
+  .res{background:linear-gradient(150deg, #2F3E5C, #44577F); color:#fff; border-radius:22px; padding:18px 20px; display:flex; flex-direction:column; gap:6px;}
+  .res small{font-size:13px; opacity:.8;}
+  .res b{font-size:clamp(34px, 5vw, 46px); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1;}
+  .res b span{font-size:16px; font-weight:400; opacity:.8;}
+  .res p{font-size:13px; opacity:.85; line-height:1.8;}
+  .pay{margin-top:auto; display:inline-flex; justify-content:center; align-items:center; gap:8px; background:linear-gradient(120deg, var(--moon), var(--moon-2)); color:#2A1C0E; border-radius:999px; padding:13px 18px; font-weight:600; font-size:15px;}
+  .info{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:16px;}
+  .info div{border:1px solid var(--hair); border-radius:18px; padding:14px; font-size:13.5px; line-height:1.9; color:var(--ink-2);}
+  .info b{display:block; color:var(--ink); font-size:13px; margin-bottom:2px;}
+  .note{max-width:900px; margin:16px auto 40px; padding:0 18px; font-size:12.5px; color:var(--ink-3); line-height:1.9;}
+  @media (max-width:700px){ .card{margin:-90px 12px 0; padding:18px; border-radius:24px;} .types{grid-template-columns:1fr;} .row{grid-template-columns:1fr;} .info{grid-template-columns:1fr;} .hero::after{width:90px; height:90px; top:80px; left:6%;} }
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="top"><a class="brand" href="/"><img src="/assets/bawabat-zara-icon.png" alt="" />بوابة زارة</a><a class="back" href="/">الرئيسية</a></div>
+  <h1>حاسبة <b>الكفارات والفدية</b></h1>
+  <p class="lead">اختر نوع الكفارة وعدد الأيام، ونحسب لك المبلغ بالقيم المعتمدة لدى جمعية العوامية الخيرية — وتدفعها مباشرة لتصل لمستحقيها.</p>
+</div></div>
+<div class="card">
+  <div class="step">١ · نوع الكفارة</div>
+  <div class="types" id="types"></div>
+  <div class="step">٢ · عدد الأيام</div>
+  <div class="row">
+    <div class="days"><label for="d">كم يوم؟</label><div class="stp"><button type="button" data-d="-1" aria-label="ناقص">−</button><input id="d" type="number" inputmode="numeric" min="1" max="300" value="1" /><button type="button" data-d="1" aria-label="زائد">+</button></div><div class="q"><button type="button" data-v="1">يوم</button><button type="button" data-v="3">3 أيام</button><button type="button" data-v="7">أسبوع</button><button type="button" data-v="10">10</button><button type="button" data-v="30">شهر</button></div></div>
+    <div class="res"><small id="rt">المبلغ المطلوب</small><b id="amt">540 <span>ريال</span></b><p id="rd">—</p><a class="pay" id="pay" href="#" target="_blank" rel="noopener" data-zt="ادفع الكفارة">ادفعها الآن ←</a></div>
+  </div>
+  <div class="info" id="info"></div>
+</div>
+<p class="note">المبالغ والأحكام كما تنشرها جمعية العوامية الخيرية في صفحات مشاريع الكفارات، وقيمة السهم = قيمة اليوم الواحد. للاستفسار الشرعي ارجع لمرجعك، وللاستفسار عن الدفع تواصل مع الجمعية على 0505867801. عند الدفع اختر عدد الأسهم = عدد الأيام.</p>
+<script>
+(function(){
+  var P = "https://www.awamiach.sa/projects/";
+  var K = [
+    { k: "amd", t: "كفارة الإفطار العمد", s: "أفطرت يوماً من رمضان عمداً بدون عذر.", v: 540, hukm: "صيام شهرين متتابعين، أو إطعام ستين مسكيناً، أو عتق رقبة.", mal: "قيمة 60 كيلو أرز جيد = 540 ريال عن كل يوم.", qada: "نعم، يجب القضاء.", u: "كفارة-الإفطار-العمد-في-شهر-رمضان-المبارك" },
+    { k: "qd", t: "كفارة إفطار يوم القضاء", s: "أفطرت بعد الزوال في يوم قضاء واجب.", v: 90, hukm: "صيام ثلاثة أيام، أو إطعام عشرة مساكين.", mal: "قيمة 10 كيلو أرز جيد = 90 ريال عن كل يوم.", qada: "نعم، يجب القضاء.", u: "كفارة-إفطار-يوم-القضاء-الواجب-بعد-الزوال" },
+    { k: "ta", t: "فدية تأخير القضاء", s: "دخل رمضان التالي وما قضيت الأيام اللي عليك.", v: 9, hukm: "دفع قيمة مُدّ من الطعام عن كل يوم تأخير، مع القضاء.", mal: "قيمة كيلو أرز جيد = 9 ريالات عن كل يوم.", qada: "نعم، يجب القضاء.", u: "فدية-تأخير-قضاء-الصيام-الواجب" },
+    { k: "md", t: "فدية إفطار المريض", s: "أفطرت لمرض واستمر المرض حتى رمضان التالي.", v: 9, hukm: "دفع قيمة مُدّ من الطعام عن كل يوم، بدون قضاء.", mal: "قيمة كيلو أرز جيد = 9 ريالات عن كل يوم.", qada: "لا، لا يجب القضاء.", u: "فدية-إفطار-مريض" }
+  ];
+  var cur = K[0], inp = document.getElementById("d");
+  var num = function(n){ return Number(n).toLocaleString("en-US"); };
+  document.getElementById("types").innerHTML = K.map(function(x, i){ return '<button type="button" class="ty' + (i ? "" : " on") + '" data-k="' + x.k + '"><b>' + x.t + '</b><span>' + x.s + '</span><em>' + x.v + ' ريال لليوم</em></button>'; }).join("");
+  function calc(){
+    var d = Math.max(1, Math.min(300, parseInt(inp.value, 10) || 1)), total = d * cur.v;
+    document.getElementById("amt").innerHTML = num(total) + ' <span>ريال</span>';
+    document.getElementById("rt").textContent = cur.t + " · " + d + (d === 1 ? " يوم" : d === 2 ? " يومين" : d <= 10 ? " أيام" : " يوم");
+    document.getElementById("rd").textContent = d + " × " + cur.v + " ريال — عند الدفع اختر " + d + (d === 1 ? " سهم" : " أسهم");
+    document.getElementById("pay").href = P + encodeURI(cur.u) + "/";
+    document.getElementById("info").innerHTML = '<div><b>الحكم الشرعي</b>' + cur.hukm + '</div><div><b>المقابل المالي</b>' + cur.mal + '</div><div><b>القضاء</b>' + cur.qada + '</div>';
+  }
+  document.getElementById("types").addEventListener("click", function(e){ var b = e.target.closest("[data-k]"); if(!b) return; cur = K.filter(function(x){ return x.k === b.getAttribute("data-k"); })[0]; Array.prototype.forEach.call(this.children, function(c){ c.classList.toggle("on", c === b); }); calc(); });
+  document.querySelector(".stp").addEventListener("click", function(e){ var b = e.target.closest("[data-d]"); if(!b) return; inp.value = Math.max(1, Math.min(300, (parseInt(inp.value, 10) || 1) + +b.getAttribute("data-d"))); calc(); });
+  document.querySelector(".q").addEventListener("click", function(e){ var b = e.target.closest("[data-v]"); if(!b) return; inp.value = b.getAttribute("data-v"); calc(); });
+  inp.addEventListener("input", calc);
+  calc();
+})();
+</script>
+<script src="/assets/ask.js" defer></script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>

@@ -89,6 +89,7 @@
   fetch("https://zara-cv.murtada-ud.workers.dev/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){ all = j.album || j.posts || []; render(); }).catch(function(){ document.getElementById("grid").innerHTML = '<p class="sub">تعذّر تحميل المعرض، حاول بعد شوي.</p>'; });
 })();
 </script>
+<script src="/assets/ask.js" defer></script>
 <script src="/assets/zt.js" defer></script>
 </body>
 </html>
