@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>معرض الصور | بوابة زارة</title>
+<meta name="description" content="أحدث صور ومنشورات جمعية العوامية الخيرية — معرض يتحدّث تلقائياً من حساب الجمعية في الانستقرام." />
+<meta property="og:title" content="معرض جمعية العوامية الخيرية" />
+<meta property="og:description" content="أحدث صور ومنشورات الجمعية — يتحدّث تلقائياً." />
+<meta property="og:image" content="https://gzara.org/assets/bawabat-zara-og.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#141C1B" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --ink:#F1EEE9; --ink-2:rgba(241,238,233,.72); --ink-3:rgba(241,238,233,.5); --bg:#121716; --card:#1B2221; --tan:#E3B47A; --teal:#7FA8A6; --hair:rgba(255,255,255,.08); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased;}
+  a{color:inherit; text-decoration:none;}
+  body::before{content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(700px circle at 90% -10%, rgba(127,168,166,.18), transparent 60%), radial-gradient(600px circle at 0% 0%, rgba(227,180,122,.12), transparent 60%);}
+  .wrap{max-width:1240px; margin:0 auto; padding:18px 18px 50px;}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; background:rgba(255,255,255,.06); border:1px solid var(--hair); border-radius:999px; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700;}
+  .brand img{width:32px; height:32px; background:#fff; border-radius:10px; padding:3px;}
+  .top a.back{font-size:13.5px; padding:8px 14px; border-radius:999px; background:#fff; color:#121716; font-weight:600;}
+  h1{font-size:clamp(34px, 5.4vw, 62px); font-weight:300; letter-spacing:-1px; margin:38px 0 6px;}
+  h1 b{font-weight:700; background:linear-gradient(100deg, var(--teal), var(--tan)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{color:var(--ink-2); font-size:15px;}
+  .chips{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:22px 0 18px; padding-bottom:4px;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chips button{flex:none; border:1px solid var(--hair); background:rgba(255,255,255,.05); color:var(--ink-2); border-radius:999px; padding:8px 16px; font:inherit; font-size:13.5px; cursor:pointer;}
+  .chips button.on{background:var(--ink); color:#121716; border-color:var(--ink);}
+  .grid{columns:4 240px; column-gap:12px;}
+  .it{display:block; break-inside:avoid; margin-bottom:12px; position:relative; border-radius:18px; overflow:hidden; background:var(--card); cursor:zoom-in;}
+  .it img{display:block; width:100%; height:auto; transition:transform .6s cubic-bezier(.22,.9,.24,1), filter .4s ease;}
+  .it::after{content:""; position:absolute; inset:0; background:linear-gradient(transparent 55%, rgba(0,0,0,.55)); opacity:0; transition:opacity .4s ease;}
+  .it .ov{position:absolute; inset:auto 0 0 0; z-index:1; display:flex; justify-content:space-between; gap:8px; padding:10px 12px; font-size:12.5px; opacity:0; transform:translateY(6px); transition:opacity .4s ease, transform .4s ease;}
+  @media (hover:hover){ .it:hover img{transform:scale(1.04);} .it:hover::after, .it:hover .ov{opacity:1; transform:none;} }
+  .lb{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(8,10,10,.86); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
+  .lb[hidden]{display:none;}
+  .lb figure{max-width:min(980px, 100%); max-height:100%; display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, .7fr); background:var(--card); border-radius:24px; overflow:hidden;}
+  .lb img{display:block; width:100%; max-height:88vh; object-fit:contain; background:#0B0E0E;}
+  .lb figcaption{display:flex; flex-direction:column; gap:12px; padding:22px 20px; font-size:14.5px; line-height:1.9; color:var(--ink-2); overflow:auto; max-height:88vh;}
+  .lb figcaption b{color:var(--ink); font-size:13px;}
+  .lb figcaption a{margin-top:auto; display:inline-flex; justify-content:center; border-radius:999px; padding:11px 18px; background:var(--ink); color:#121716; font-weight:600;}
+  .lb .x, .lb .nav{position:fixed; z-index:51; width:44px; height:44px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:22px; cursor:pointer;}
+  .lb .x{top:16px; left:16px;}
+  .lb .nav{top:50%; margin-top:-22px;} .lb .prev{right:16px;} .lb .next{left:16px;}
+  .more{display:block; margin:18px auto 0; border:1px solid var(--hair); background:rgba(255,255,255,.06); color:var(--ink); border-radius:999px; padding:11px 22px; font:inherit; cursor:pointer;}
+  .foot{display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:40px; font-size:13px; color:var(--ink-3);}
+  @media (max-width:700px){ .grid{columns:2 140px; column-gap:8px;} .it{margin-bottom:8px; border-radius:14px;} .lb{padding:0; align-items:flex-end;} .lb figure{grid-template-columns:1fr; border-radius:22px 22px 0 0; max-height:94vh;} .lb img{max-height:62vh;} .lb figcaption{max-height:32vh; padding:16px;} .lb .nav{display:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/"><img src="/assets/bawabat-zara-icon.png" alt="" />بوابة زارة</a><a class="back" href="/">الرئيسية</a></div>
+  <h1>معرض <b>الجمعية</b></h1>
+  <p class="sub">أحدث صور ومنشورات جمعية العوامية الخيرية — يتحدّث تلقائياً من حساب الجمعية.</p>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+  <button type="button" class="more" id="more" hidden>عرض المزيد</button>
+  <div class="foot"><span>من حساب الجمعية في الانستقرام @awamiacharity</span><a href="/">بوابة زارة</a></div>
+</div>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true"><button type="button" class="x" aria-label="إغلاق">×</button><button type="button" class="nav prev" aria-label="السابق">›</button><button type="button" class="nav next" aria-label="التالي">‹</button><figure><img id="lbImg" alt="" referrerpolicy="no-referrer" /><figcaption id="lbCap"></figcaption></figure></div>
+<script>
+(function(){
+  var all = [], list = [], f = "", shown = 24, cur = -1;
+  var T = { "": "الكل", news: "أخبار وأنشطة", congrats: "تهاني", birth: "مواليد", marriage: "عقد قران", pride: "فخر عوام", condolence: "تعازي" };
+  var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var fmt = function(s){ return s ? new Date(s + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }) : ""; };
+  function render(){
+    list = all.filter(function(p){ return !f || (f === "news" ? !p.type : p.type === f); });
+    var have = { "": 1 }; all.forEach(function(p){ have[p.type || "news"] = 1; });
+    document.getElementById("chips").innerHTML = Object.keys(T).filter(function(k){ return have[k]; }).map(function(k){ return '<button type="button" data-f="' + k + '" class="' + (f === k ? "on" : "") + '">' + T[k] + '</button>'; }).join("");
+    document.getElementById("grid").innerHTML = list.slice(0, shown).map(function(p, i){ return '<a class="it" href="' + esc(p.link) + '" data-i="' + i + '"><img src="' + esc(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><div class="ov"><span>' + fmt(p.date) + '</span>' + (p.type === "condolence" ? "" : '<span>♥ ' + (p.likes || 0) + '</span>') + '</div></a>'; }).join("");
+    document.getElementById("more").hidden = list.length <= shown;
+  }
+  function open(i){ var p = list[i]; if(!p) return; cur = i; document.getElementById("lbImg").src = p.img;
+    document.getElementById("lbCap").innerHTML = '<b>' + fmt(p.date) + (p.type ? " · " + T[p.type] : "") + '</b>' + (p.cap ? '<p>' + esc(p.cap) + '</p>' : '') + '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">افتحه في الانستقرام</a>';
+    document.getElementById("lb").hidden = false; document.body.style.overflow = "hidden"; }
+  function close(){ document.getElementById("lb").hidden = true; document.body.style.overflow = ""; }
+  document.getElementById("chips").addEventListener("click", function(e){ var b = e.target.closest("[data-f]"); if(!b) return; f = b.getAttribute("data-f"); shown = 24; render(); });
+  document.getElementById("grid").addEventListener("click", function(e){ var a = e.target.closest(".it"); if(!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); open(+a.getAttribute("data-i")); });
+  document.getElementById("more").addEventListener("click", function(){ shown += 24; render(); });
+  document.getElementById("lb").addEventListener("click", function(e){ if(e.target.closest(".x") || e.target.id === "lb") close(); else if(e.target.closest(".prev")) open(Math.max(0, cur - 1)); else if(e.target.closest(".next")) open(Math.min(list.length - 1, cur + 1)); });
+  document.addEventListener("keydown", function(e){ if(document.getElementById("lb").hidden) return; if(e.key === "Escape") close(); if(e.key === "ArrowLeft") open(Math.min(list.length - 1, cur + 1)); if(e.key === "ArrowRight") open(Math.max(0, cur - 1)); });
+  fetch("https://zara-cv.murtada-ud.workers.dev/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){ all = j.album || j.posts || []; render(); }).catch(function(){ document.getElementById("grid").innerHTML = '<p class="sub">تعذّر تحميل المعرض، حاول بعد شوي.</p>'; });
+})();
+</script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>

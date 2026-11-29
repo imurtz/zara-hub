@@ -447,6 +447,40 @@ async function grads(env, ctx) {
   if (old) { ctx.waitUntil(run().catch(() => {})); return old; }
   return run().catch(e => ({ ok: false, err: String(e).slice(0, 120), grads: [] }));
 }
+// ===== بيانات من موقع الجمعية awamiach.sa: حملة المبنى الإداري + الأخبار + التبرع بالدم (تتحدّث كل ساعة) =====
+const AW = "https://www.awamiach.sa", AW_CAMP = "/projects/مبادرة-ألف-في-ألف-للصدقة-الجارية-للمبنى-الإداري/";
+const AR_MON = { "يناير": 1, "فبراير": 2, "مارس": 3, "ابريل": 4, "أبريل": 4, "مايو": 5, "يونيو": 6, "يوليو": 7, "اغسطس": 8, "أغسطس": 8, "سبتمبر": 9, "اكتوبر": 10, "أكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12 };
+function awDate(t) { const m = String(t).match(/(\d{1,2})\s+([\u0600-\u06FF]+)\s+(\d{4})/); if (!m || !AR_MON[m[2]]) return ""; return m[3] + "-" + String(AR_MON[m[2]]).padStart(2, "0") + "-" + m[1].padStart(2, "0"); }
+const awAbs = u => !u ? "" : /^https?:/.test(u) ? u : AW + "/" + u.replace(/^\//, "");
+async function awPage(n) {
+  const h = await (await fetch(AW + "/news/" + (n > 1 ? "?page=" + n : ""), { headers: { "User-Agent": "Mozilla/5.0 (compatible; gzara.org)" } })).text();
+  const out = [], re = /class=generic_block4 href="([^"]+)"[\s\S]*?url\('([^']*)'\)[\s\S]*?<h2>([^<]+)<\/h2>\s*<small>([^<]+)<\/small>/g; let m;
+  while ((m = re.exec(h))) out.push({ t: igUnesc(m[3]).trim(), url: awAbs(encodeURI(decodeURI(m[1]))), img: awAbs(m[2]), date: awDate(m[4]) });
+  return out;
+}
+async function awamiaFetch() {
+  const year = String(new Date().getFullYear());
+  const camp = await fetch(AW + encodeURI(AW_CAMP), { headers: { "User-Agent": "Mozilla/5.0 (compatible; gzara.org)" } }).then(r => r.text()).catch(() => "");
+  const cm = camp.match(/تم التبرع بـ\s*<span>([\d,]+)<\/span>\s*ريال من\s*<span>([\d,]+)<\/span>/), ci = camp.match(/og:image" content="([^"]+)"/);
+  let news = [];
+  for (let p = 1; p <= 16; p += 4) {
+    const batch = await Promise.all([p, p + 1, p + 2, p + 3].map(n => awPage(n).catch(() => [])));
+    batch.forEach(b => { news = news.concat(b); });
+    const last = news[news.length - 1]; if (!last || (last.date && last.date.slice(0, 4) < year)) break;
+  }
+  const seen = {}; news = news.filter(n => n.url && !seen[n.url] && (seen[n.url] = 1));
+  const blood = news.filter(n => /(\d+)\s*(?:وحدة|وحدات)\s*دم/.test(n.t)).map(n => ({ t: n.t, url: n.url, img: n.img, date: n.date, units: +n.t.match(/(\d+)\s*(?:وحدة|وحدات)\s*دم/)[1] }));
+  const building = news.filter(n => /المبنى الإداري|مبناها الإداري|مبنى الجمعية/.test(n.t)).slice(0, 12);
+  return { ok: true, t: Date.now(), campaign: cm ? { raised: +cm[1].replace(/,/g, ""), target: +cm[2].replace(/,/g, ""), img: ci ? ci[1] : "", url: AW + encodeURI(AW_CAMP) } : null,
+    news: news.filter(n => !/وفاة|رحمة الله|انتقل إلى/.test(n.t)).slice(0, 12), blood: { year, items: blood.slice(0, 60) }, building };
+}
+async function awamia(env, ctx) {
+  let old = null; try { const r = await env.DB.prepare("SELECT v FROM meta WHERE k = 'awamia'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
+  const run = () => awamiaFetch().then(async n => { if (n.news.length) await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('awamia', ?)").bind(JSON.stringify(n)).run(); return n; });
+  if (old && Date.now() - old.t < 3600e3) return old;
+  if (old) { ctx.waitUntil(run().catch(() => {})); return old; }
+  return run().catch(e => ({ ok: false, err: String(e).slice(0, 120) }));
+}
 async function igToken(env, db) {
   // مفاتيح IGAA تنتهي بعد 60 يوماً: نجدّدها أسبوعياً ونحفظ الجديد في D1 — مفاتيح EAA (مستخدم النظام) لا تنتهي
   let tok = env.IG_TOKEN || "";
@@ -469,7 +503,7 @@ async function igFeedFetch(env, db) {
   const j = await (await fetch(base + "?fields=" + fields + "&limit=60&access_token=" + encodeURIComponent(tok))).json();
   if (!j.data) return { ok: false, err: (j.error && (j.error.code + " " + j.error.message)) || "api" };
   const all = j.data.map(m => { const cap = String(m.caption || ""); return { c: (String(m.permalink || "").match(/\/(?:p|reel|tv)\/([^/]+)/) || [])[1] || m.id, link: m.permalink, ok: true, full: true, img: m.media_type === "VIDEO" ? (m.thumbnail_url || "") : (m.media_url || ""), likes: m.like_count == null ? null : m.like_count, comments: m.comments_count == null ? null : m.comments_count, date: String(m.timestamp || "").slice(0, 10), ts: Date.parse(m.timestamp || "") || 0, type: igType(cap), cap: cap.replace(/#[^\s#]+/g, "").replace(/[\u2068\u2069\u200e\u200f]/g, "").replace(/\s+/g, " ").trim().slice(0, 600) }; }).filter(p => p.img);
-  const seen = {}; return { ok: true, t: Date.now(), posts: all.filter(p => p.type && !seen[p.c] && (seen[p.c] = 1)).slice(0, 24), total: all.length };
+  const seen = {}; return { ok: true, t: Date.now(), posts: all.filter(p => p.type && !seen[p.c] && (seen[p.c] = 1)).slice(0, 24), album: all.map(p => ({ c: p.c, link: p.link, img: p.img, date: p.date, likes: p.likes, comments: p.comments, type: p.type, cap: p.cap.slice(0, 300) })), total: all.length };
 }
 async function igFeed(env, db, ctx, force) {
   let old = null; try { const r = await db.prepare("SELECT v FROM meta WHERE k = 'igfeed'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
@@ -485,6 +519,10 @@ export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/awamia") { // حملة المبنى + أخبار الجمعية + التبرع بالدم — من awamiach.sa
+      const r = await awamia(env, ctx);
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*" } });
+    }
     if (p === "/api/grads") { // ألبوم الخريجين — يتحدّث كل 6 ساعات
       const r = await grads(env, ctx);
       return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=1800", "Access-Control-Allow-Origin": "*" } });

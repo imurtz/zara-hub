@@ -84,6 +84,41 @@
   @keyframes filmPulse{0%,100%{opacity:1;} 50%{opacity:.45;}}
 
 
+
+  /* ===== من الجمعية: حملة المبنى · التبرع بالدم · المعرض · آخر الأخبار ===== */
+  .jm{margin:0 0 70px;}
+  .jm-head{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px;}
+  .jm-head h2{font-size:clamp(24px, 3vw, 34px); font-weight:300;}
+  .jm-head h2 strong{font-weight:700;}
+  .jm-grid{display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:14px;}
+  .jm-c{position:relative; overflow:hidden; display:flex; flex-direction:column; gap:10px; min-height:250px; padding:22px; border-radius:28px; transition:transform .5s var(--ease), box-shadow .5s var(--ease);}
+  @media (hover:hover){ .jm-c:hover{transform:translateY(-4px);} }
+  .jm-c small{font-size:12.5px; opacity:.8;}
+  .jm-c h3{font-size:20px; font-weight:600; line-height:1.5;}
+  .jm-c .go{margin-top:auto; font-size:13.5px; font-weight:600;}
+  .jm-camp{background:radial-gradient(500px circle at 100% 0%, rgba(227,180,122,.25), transparent 60%), #1A2B2B; color:#fff;}
+  .jm-camp b.big{font-size:34px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1;}
+  .jm-camp b.big span{font-size:14px; font-weight:400; opacity:.7;}
+  .jm-bar{height:9px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;}
+  .jm-bar i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg, #C98F5B, #E3B47A); transition:width 1.4s var(--ease);}
+  .jm-camp .go{color:#E3B47A;}
+  .jm-blood{background:linear-gradient(150deg, #FBEDEE, #F6D7DA); color:#5A1F29;}
+  .jm-blood b.big{font-size:40px; font-weight:600; color:#A8384A; line-height:1;}
+  .jm-blood svg.dr{position:absolute; width:120px; height:150px; inset-inline-end:-18px; bottom:-14px; color:rgba(200,80,94,.18);}
+  .jm-blood .go{color:#8E2F3D;}
+  .jm-album{background:#141C1B; color:#fff; padding:0;}
+  .jm-album .ph{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:repeat(2, minmax(0, 1fr)); gap:3px; position:absolute; inset:0;}
+  .jm-album .ph img{width:100%; height:100%; object-fit:cover; display:block; opacity:.85;}
+  .jm-album .tx{position:relative; z-index:1; margin-top:auto; padding:22px; background:linear-gradient(transparent, rgba(10,14,14,.85) 45%); display:flex; flex-direction:column; gap:4px;}
+  .jm-album .go{color:#E3B47A;}
+  .jm-news{display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:14px 2px 6px;}
+  .jm-news::-webkit-scrollbar{display:none;}
+  .jm-n{flex:none; width:260px; scroll-snap-align:start; display:flex; gap:10px; align-items:center; background:#fff; border:1px solid var(--hair); border-radius:18px; padding:8px; box-shadow:var(--shadow-sm);}
+  .jm-n img{width:74px; height:60px; border-radius:12px; object-fit:cover; flex:none; background:var(--teal-soft);}
+  .jm-n p{font-size:13px; line-height:1.6; font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .jm-n small{font-size:11.5px; color:var(--ink-3);}
+  @media (max-width:860px){ .jm-grid{grid-template-columns:1fr 1fr;} .jm-camp{grid-column:span 2;} .jm-c{min-height:210px; padding:18px; border-radius:24px;} .jm-blood b.big{font-size:32px;} }
+  @media (max-width:520px){ .jm-grid{grid-template-columns:1fr;} .jm-camp{grid-column:auto;} .jm-album{min-height:220px;} .jm-n{width:230px;} }
   /* ===== أثرنا بالأرقام ===== */
   .impact{margin:10px 0 70px; padding:30px; border-radius:32px; background:linear-gradient(135deg, #324C4B 0%, #4B7071 60%, #6E8F8B 100%); color:#fff; box-shadow:var(--shadow-md); position:relative; overflow:hidden;}
   .impact[hidden]{display:none;}
@@ -591,6 +626,34 @@
     </div>
   </section>
 
+  <section class="jm" id="jm" aria-label="من الجمعية">
+    <div class="jm-head"><h2>من <strong>الجمعية</strong></h2></div>
+    <div class="jm-grid">
+      <a class="jm-c jm-camp" href="/mabna/" data-zt="بطاقة المبنى"><small>حملة «ألف في ألف» · المبنى الإداري</small><h3>ألف مساهم.. لمستقبل الجمعية</h3><b class="big" id="jmRaised">—<span> ريال</span></b><div class="jm-bar"><i id="jmBar"></i></div><small id="jmPct">—</small><span class="go">تابع الحملة وساهم ←</span></a>
+      <a class="jm-c jm-blood" href="/blood/" data-zt="بطاقة الدم"><svg class="dr" viewBox="0 0 200 256" aria-hidden="true"><path fill="currentColor" d="M100 6C100 6 14 104 14 160a86 86 0 0 0 172 0C186 104 100 6 100 6z"/></svg><small>التبرع بالدم · كل اثنين مساءً</small><b class="big" id="jmUnits">—</b><h3 id="jmUnitsLbl">وحدة دم جمعها أهل العوامية</h3><span class="go">موعد الحملة الجاية ←</span></a>
+      <a class="jm-c jm-album" href="/album/" data-zt="بطاقة المعرض"><div class="ph" id="jmPh"></div><div class="tx"><small>معرض الجمعية</small><h3>أحدث الصور والمنشورات</h3><span class="go">افتح المعرض ←</span></div></a>
+    </div>
+    <div class="jm-news" id="jmNews"></div>
+  </section>
+  <script>
+  // «من الجمعية»: بيانات حية من موقع الجمعية (المبنى، الدم، الأخبار) ومن الانستقرام (المعرض) — عبر zara-cv
+  (function(){
+    var e = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var W = "https://zara-cv.murtada-ud.workers.dev";
+    fetch(W + "/api/awamia").then(function(r){ return r.json(); }).then(function(j){
+      var c = j.campaign;
+      if(c && c.target){ var pct = c.raised / c.target * 100; document.getElementById("jmRaised").innerHTML = Number(c.raised).toLocaleString("en-US") + '<span> ريال من مليون</span>'; document.getElementById("jmPct").textContent = pct.toFixed(1) + "% · " + Math.floor(c.raised / 1000) + " سهم من 1,000"; setTimeout(function(){ document.getElementById("jmBar").style.width = Math.min(100, pct).toFixed(1) + "%"; }, 120); }
+      var b = j.blood || {}, y = b.year, t = (b.items || []).filter(function(x){ return x.date && x.date.slice(0, 4) === y; }).reduce(function(a, x){ return a + x.units; }, 0);
+      if(t){ document.getElementById("jmUnits").textContent = t.toLocaleString("en-US"); document.getElementById("jmUnitsLbl").textContent = "وحدة دم جمعها أهل العوامية في " + y; }
+      document.getElementById("jmNews").innerHTML = (j.news || []).slice(0, 8).map(function(n){ return '<a class="jm-n" href="' + e(n.url) + '" target="_blank" rel="noopener" data-zt="خبر من الجمعية"><img src="' + e(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><div><p>' + e(n.t) + '</p><small>' + (n.date ? new Date(n.date + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : "") + '</small></div></a>'; }).join("");
+    }).catch(function(){});
+    fetch(W + "/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){
+      var a = (j.album || []).filter(function(p){ return !p.type; }); if(a.length < 4) a = j.album || [];
+      document.getElementById("jmPh").innerHTML = a.slice(0, 4).map(function(p){ return '<img src="' + e(p.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" />'; }).join("");
+    }).catch(function(){});
+  })();
+  </script>
+
   <section class="impact" id="impact" hidden aria-label="أثرنا بالأرقام">
     <h2>أثرنا <strong>بالأرقام</strong></h2>
     <div class="impact-grid">
@@ -634,6 +697,9 @@
     <div class="foot-brand"><img src="/assets/logo.png" alt="شعار جمعية العوامية الخيرية" /><span>صُنع بحب من قبل جمعية العوامية الخيرية</span></div>
     <div class="foot-links">
       <a href="/week/">مناسبات هالأسبوع</a>
+      <a href="/mabna/">حملة المبنى</a>
+      <a href="/blood/">التبرع بالدم</a>
+      <a href="/album/">المعرض</a>
       <a href="/policy/">سياسة النشر</a>
       <a href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">التبرعات</a>
       <a href="/Login/">دخول الموظفين</a>

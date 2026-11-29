@@ -16,6 +16,8 @@
   ],
   "shortcuts": [
     { "name": "سجّل مناسبتك", "url": "/bayanat/?src=app" },
-    { "name": "مناسبات هالأسبوع", "url": "/week/?src=app" }
+    { "name": "مناسبات هالأسبوع", "url": "/week/?src=app" },
+    { "name": "التبرع بالدم", "url": "/blood/?src=app" },
+    { "name": "حملة المبنى", "url": "/mabna/?src=app" }
   ]
 }
