@@ -203,7 +203,11 @@
   .lead{font-size:clamp(15.5px, 1.5vw, 18px); color:var(--ink-2); line-height:2; max-width:46ch; margin-bottom:32px;}
   .hero-actions{display:flex; gap:12px; flex-wrap:wrap;}
   .hero-actions--top{margin-top:22px;}
-  .hero-actions--top + .film{margin-top:18px;}
+  .hero-actions--top + .film, .my-req + .film{margin-top:18px;}
+  .my-req{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .my-req[hidden]{display:none;}
+  .my-req a{display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:500; color:var(--teal-deep); background:rgba(255,255,255,.85); border:1px solid rgba(75,112,113,.22); border-radius:999px; padding:7px 14px;}
+  .my-req a i{width:7px; height:7px; border-radius:50%; background:var(--tan); box-shadow:0 0 0 3px rgba(184,141,102,.2);}
   .hero-note{display:flex; align-items:center; gap:10px; margin-top:30px; font-size:13px; color:var(--ink-3);}
   .hero-note img{height:22px; width:auto; opacity:.9;}
 
@@ -393,6 +397,21 @@
         </a>
         <a class="btn btn--ghost" href="#how">كيف تعمل؟</a>
   </div>
+  <div class="my-req" id="myReq" hidden></div>
+  <script>
+  // «تابع طلبك»: يظهر فقط لمن سجّل مناسبة من هذا الجهاز (الطلبات محفوظة في المتصفح عند التسجيل)
+  (function(){
+    try{
+      var L = { graduates: "تخرّج", births: "مولود", marriages: "عقد قران", congrats: "تهنئة", deaths: "خبر وفاة" };
+      var m = (JSON.parse(localStorage.getItem("zaraMyRequests") || "[]") || []).filter(function(x){ return x && x.id && Date.now() - (x.t || 0) < 60 * 864e5; }).slice(0, 3);
+      if(!m.length) return;
+      var e = function(t){ return String(t || "").replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+      var box = document.getElementById("myReq");
+      box.innerHTML = m.map(function(x){ return '<a href="/bayanat/?track=' + encodeURIComponent(x.id) + '" data-zt="تابع طلبك"><i></i>تابع طلبك: ' + e(L[x.cat] || "مناسبة") + (x.name ? " — " + e(String(x.name).split(" ").slice(0, 2).join(" ")) : "") + '</a>'; }).join("");
+      box.hidden = false;
+    }catch(err){}
+  })();
+  </script>
   <div class="film" id="homeFilm">
     <video id="homeFilmVideo" autoplay muted loop playsinline preload="metadata" aria-label="فيديو تعريفي — جمعية العوامية الخيرية"></video>
     <script>
@@ -599,7 +618,7 @@
       <div class="impact-it"><b data-imp="marriages">—</b><span>عقد قران</span></div>
       <div class="impact-it"><b data-imp="graduates">—</b><span>خريج وخريجة</span></div>
     </div>
-    <div class="impact-links"><a href="/week/">مناسبات هالأسبوع ←</a></div>
+    <div class="impact-links"><a href="/week/">مناسبات هالأسبوع ←</a><a class="ghost" href="/grads/">ألبوم الخريجين</a></div>
   </section>
   <script>
   // أثرنا بالأرقام: من عدّادات المناسبات في الصفحة نفسها
@@ -634,6 +653,7 @@
     <div class="foot-brand"><img src="/assets/logo.png" alt="شعار جمعية العوامية الخيرية" /><span>صُنع بحب من قبل جمعية العوامية الخيرية</span></div>
     <div class="foot-links">
       <a href="/week/">مناسبات هالأسبوع</a>
+      <a href="/grads/">ألبوم الخريجين</a>
       <a href="/policy/">سياسة النشر</a>
       <a href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">التبرعات</a>
       <a href="/en/" lang="en">English</a>

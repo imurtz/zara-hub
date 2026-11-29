@@ -423,6 +423,30 @@ async function ticker(env, ctx, force) {
   const n = await run().catch(e => ({ ok: false, err: String(e).slice(0, 120), items: [] }));
   return n.items.length ? n : (old || n);
 }
+// ===== ألبوم الخريجين: الخريجون اللي حالتهم «تم النشر» فقط — بدون جوال ولا بريد ولا صور =====
+async function gradsFetch() {
+  const pub = await (await fetch(FS_BASE + "/eventsMeta/publish?key=" + FS_KEY)).json();
+  const st = {}; Object.keys((pub && pub.fields) || {}).forEach(k => { st[k] = fsVal(pub.fields[k]); });
+  const fl = ["fullName", "gender", "university", "specialization", "degree", "honor", "country", "gregorianYear"];
+  const q = { structuredQuery: { from: [{ collectionId: "events" }], where: { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: "graduates" } } }, select: { fields: fl.map(f => ({ fieldPath: f })) } } };
+  const rows = await (await fetch(FS_BASE + ":runQuery?key=" + FS_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) })).json();
+  const out = [];
+  for (const r of rows || []) {
+    const d = r.document; if (!d) continue; if (st[d.name.split("/").pop()] !== "published") continue;
+    const g = k => String(fsVal(d.fields[k]) || "").replace(/\s+/g, " ").trim();
+    if (!g("fullName")) continue;
+    out.push({ n: g("fullName"), f: /أنث|انث/.test(g("gender")) ? 1 : 0, u: g("university"), s: g("specialization"), d: g("degree"), h: /شرف/.test(g("honor")) ? g("honor") : "", c: g("country"), y: g("gregorianYear") });
+  }
+  out.sort((a, b) => a.n.localeCompare(b.n, "ar"));
+  return { ok: true, t: Date.now(), grads: out };
+}
+async function grads(env, ctx) {
+  let old = null; try { const r = await env.DB.prepare("SELECT v FROM meta WHERE k = 'grads'").first(); if (r) old = JSON.parse(r.v); } catch (e) {}
+  const run = () => gradsFetch().then(async n => { if (n.grads.length) await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('grads', ?)").bind(JSON.stringify(n)).run(); return n; });
+  if (old && Date.now() - old.t < 6 * 3600e3) return old;
+  if (old) { ctx.waitUntil(run().catch(() => {})); return old; }
+  return run().catch(e => ({ ok: false, err: String(e).slice(0, 120), grads: [] }));
+}
 async function igToken(env, db) {
   // مفاتيح IGAA تنتهي بعد 60 يوماً: نجدّدها أسبوعياً ونحفظ الجديد في D1 — مفاتيح EAA (مستخدم النظام) لا تنتهي
   let tok = env.IG_TOKEN || "";
@@ -461,6 +485,10 @@ export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (p === "/api/grads") { // ألبوم الخريجين — يتحدّث كل 6 ساعات
+      const r = await grads(env, ctx);
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=1800", "Access-Control-Allow-Origin": "*" } });
+    }
     if (p === "/api/week") { // «مناسبات هالأسبوع»: كل المنشور خلال آخر 7 أيام
       const r = await ticker(env, ctx, false), from = Date.now() - 7 * 864e5;
       const items = (r.items || []).filter(x => x.at > from);
