@@ -4299,6 +4299,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
     });
     var today = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+    // المتابعة: طلبات غير ملغاة لم تحجز شهراً على النظام
+    var pend = spUI.reqs.filter(function(r){ return r.status !== "cancelled" && spUI.taken[String(r.month)] !== r.id; });
+    var box = '<span class="cb"><i></i>مؤكد</span><span class="cb"><i></i>غير مؤكد</span>';
+    var fu = pend.map(function(r, i){
+      return '<div class="fr"><span class="n">' + (i + 1) + '</span><div class="who"><b>' + spEsc(r.org) + '</b><small>' + spEsc(r.monthName || SP_MONTHS[r.month - 1]) + (r.phone ? ' · <span dir="ltr">' + spEsc(r.phone) + '</span>' : '') + '</small></div><div class="nt"><span>ملاحظات</span></div><div class="cbs">' + box + '</div></div>';
+    }).join("");
+    if(!pend.length) for(var j = 0; j < 6; j++) fu += '<div class="fr"><span class="n">' + (j + 1) + '</span><div class="who blank"></div><div class="nt"><span>ملاحظات</span></div><div class="cbs">' + box + '</div></div>';
     var css = '@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}' +
       'html,body{background:#E9ECEB;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#22302F;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.pg{width:210mm;height:297mm;margin:0 auto;background:#FBFAF7;position:relative;overflow:hidden;padding:13mm 13mm 0;display:flex;flex-direction:column}' +
@@ -4327,6 +4334,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '.st.ok{color:#3d7a5a}.st.ok i{background:#3d7a5a;border-color:#3d7a5a}' +
       '.lgd{display:flex;gap:6mm;font-size:10.5px;color:#6B7775;padding:0 0 3mm}.lgd i{display:inline-block;width:3.4mm;height:3.4mm;border-radius:1mm;vertical-align:-.5mm;margin-left:1.6mm}' +
       '.ft{border-top:1px solid #E3DDD2;padding:3.4mm 0 7mm;display:flex;justify-content:space-between;font-size:10.5px;color:#7C8684}' +
+      '.pg2{break-before:page}.pg2 .gr{display:none}' +
+      '.fu{flex:1;display:flex;flex-direction:column;gap:3mm;margin-top:6mm}' +
+      '.fu h2{font-size:17px;font-weight:700;color:#324C4B}.fu p{font-size:11.5px;color:#6B7775;margin:-1.5mm 0 1mm}' +
+      '.fr{display:grid;grid-template-columns:7mm 52mm 1fr auto;align-items:end;gap:4mm;background:#fff;border:1px solid #DCE3E2;border-radius:3.5mm;padding:3.6mm 4.5mm}' +
+      '.fr .n{font-size:15px;font-weight:700;color:#B88D66;align-self:center}' +
+      '.who b{display:block;font-size:13px;font-weight:600;color:#22302F}.who small{display:block;font-size:10.5px;color:#7C8684;margin-top:.6mm}' +
+      '.who.blank{border-bottom:1px dotted #B5BFBD;height:8mm}' +
+      '.nt{border-bottom:1px dotted #B5BFBD;height:8mm;position:relative}.nt span{position:absolute;top:0;right:0;font-size:9px;color:#A3ACAA}' +
+      '.cbs{display:flex;gap:4mm;align-self:center}.cb{display:flex;align-items:center;gap:1.4mm;font-size:10.5px;color:#5F6B69;white-space:nowrap}' +
+      '.cb i{width:4mm;height:4mm;border:1.3px solid #8A9391;border-radius:.9mm;background:#fff}' +
       '.bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}.bar button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:#324C4B;color:#fff;cursor:pointer}' +
       '@media print{html,body{background:#FBFAF7}.bar{display:none}.pg{margin:0}}';
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رعاة التقويم الميلادي ' + spUI.year + '</title>' +
@@ -4336,6 +4353,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="sm"><div><b>' + nTaken + '</b><span>شهر محجوز</span></div><div><b>' + (12 - nTaken) + '</b><span>شهر متاح للرعاية</span></div><div><b>' + nConf + '</b><span>رعاية مؤكدة</span></div></div>' +
       '<div class="gr">' + cells + '</div>' +
       '<div class="lgd"><span><i style="background:#fff;border:1px solid #C9D3D1"></i>محجوز</span><span><i style="background:#F3EDE3;border:1.2px dashed #D3BC9F"></i>متاح للرعاية</span></div>' +
+      '<div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><span>صدر في ' + today + '</span></div></div>' +
+      '<div class="pg pg2"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>متابعة الطلبات</h1><p>الجهات التي لم يُحجز لها شهر على النظام بعد</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
+      '<div class="fu">' + fu + '</div>' +
       '<div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><span>صدر في ' + today + '</span></div></div>' +
       '<script>(function(){var im=[].slice.call(document.images),n=im.length,go=function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){print()},300)})};if(!n)return go();im.forEach(function(i){if(i.complete)--n||go();else i.onload=i.onerror=function(){--n||go()}})})();<\/script></body></html>';
     w.document.open(); w.document.write(html); w.document.close();
