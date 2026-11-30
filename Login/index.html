@@ -4208,7 +4208,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="sp-acts"><a class="sp-btn ghost" href="/sponsor/" target="_blank" rel="noopener">فتح صفحة التسجيل ↗</a>' +
       '<button type="button" class="sp-btn ghost" data-sp="copy">نسخ رابط التسجيل</button>' +
       '<button type="button" class="sp-btn ghost" data-sp="copypay" title="صفحة بيانات التحويل — تُرسل للجهة بعد تأكيد الرعاية">نسخ رابط التحويل</button>' +
-      '<button type="button" class="sp-btn" data-sp="excel"' + (spUI.reqs.length ? "" : " disabled") + '>تصدير Excel</button></div></div>';
+      '<button type="button" class="sp-btn" data-sp="pdf">تقرير PDF</button></div></div>';
     if(spUI.err) h += '<div class="sp-err">تعذّر تحميل الطلبات (' + spEsc(spUI.err) + ')</div>';
     h += '<div class="sp-stats"><div><b>' + spUI.reqs.length + '</b><span>كل الطلبات</span></div><div><b>' + nTaken + '</b><span>أشهر محجوزة</span></div><div><b>' + (12 - nTaken) + '</b><span>أشهر متاحة</span></div><div><b>' + live.filter(function(r){ return r.status === "confirmed"; }).length + '</b><span>رعاية مؤكدة</span></div></div>';
     // شبكة الأشهر
@@ -4278,17 +4278,63 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var upd = {}; upd["taken." + mk] = firebase.firestore.FieldValue.delete();
     spMetaRef().update(upd).then(function(){ showToast("صار الشهر متاحاً"); }).catch(function(){ showToast("تعذّر الحفظ"); });
   }
-  function spExcel(){
-    if(!window.XLSX){ showToast("مكتبة Excel لم تُحمَّل بعد — حاول بعد لحظات"); return; }
-    var rows = spUI.reqs.map(function(r, i){ return {
-      "م": i + 1, "الشهر": r.monthName || SP_MONTHS[r.month - 1], "رقم الشهر": r.month, "الأشهر الهجرية": SP_HIJRI[r.month - 1], "اسم الجهة": r.org, "الجوال": r.phone,
-      "الحالة": spSt(r.status).l, "رابط الشعار": r.logoUrl, "اسم ملف الشعار": r.logoName || "", "رابط الإيصال": r.receiptUrl || "", "غرض التحويل": r.purpose || "", "تاريخ الطلب": r.createdAt ? new Date(r.createdAt).toLocaleString("en-GB") : ""
-    }; });
-    var ws = window.XLSX.utils.json_to_sheet(rows); ws["!cols"] = [{ wch: 4 }, { wch: 10 }, { wch: 8 }, { wch: 36 }, { wch: 13 }, { wch: 11 }, { wch: 60 }, { wch: 24 }, { wch: 20 }];
-    ws["!views"] = [{ RTL: true }];
-    var wb = window.XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-    window.XLSX.utils.book_append_sheet(wb, ws, "طلبات الرعاية");
-    window.XLSX.writeFile(wb, "رعاة-التقويم-" + spUI.year + ".xlsx");
+  // تقرير PDF: صفحة A4 بهوية الجمعية — الأشهر المحجوزة بشعار الجهة، والمتاحة بإطار فارغ؛ تُطبع/تُحفظ PDF من نافذة الطباعة
+  function spPdf(){
+    var w = window.open("", "_blank");
+    if(!w){ showToast("اسمح بالنوافذ المنبثقة لفتح التقرير"); return; }
+    var byId = {}; spUI.reqs.forEach(function(r){ byId[r.id] = r; });
+    var nTaken = 0, nConf = 0, cells = "";
+    SP_MONTHS.forEach(function(m, i){
+      var k = String(i + 1), rid = spUI.taken[k], r = rid ? byId[rid] : null;
+      var head = '<div class="mh"><span class="no">' + (i < 9 ? "0" : "") + k + '</span><div><b>' + m + '</b><small>' + SP_HIJRI[i] + '</small></div></div>';
+      if(rid){
+        nTaken++; if(r && r.status === "confirmed") nConf++;
+        var lg = !r ? '<span class="ph">—</span>' : r.logoType === "application/pdf" ? '<span class="ph">شعار بصيغة PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="">';
+        var st = r ? spSt(r.status) : null;
+        cells += '<div class="mo on">' + head + '<div class="lg">' + lg + '</div><div class="org">' + spEsc(r ? r.org : "محجوز") + '</div>' +
+          (st ? '<span class="st" style="--c:' + st.c + '">' + st.l + '</span>' : '') + '</div>';
+      } else {
+        cells += '<div class="mo free">' + head + '<div class="lg"><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span></div><div class="org">متاح للرعاية</div></div>';
+      }
+    });
+    var today = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+    var css = '@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}' +
+      'html,body{background:#E9ECEB;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#22302F;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pg{width:210mm;height:297mm;margin:0 auto;background:#FBFAF7;position:relative;overflow:hidden;padding:13mm 13mm 0;display:flex;flex-direction:column}' +
+      '.pg::before{content:"";position:absolute;inset:0 0 auto;height:4.5mm;background:linear-gradient(90deg,#B88D66,#D9B48F 40%,#4B7071 40%,#324C4B)}' +
+      '.hd{display:flex;align-items:center;justify-content:space-between;gap:10mm;padding-bottom:6mm;border-bottom:1px solid #E3DDD2}' +
+      '.hd img{height:17mm}.hd .k{font-size:11px;color:#B88D66;font-weight:600;letter-spacing:.2px}' +
+      '.hd h1{font-size:27px;font-weight:700;color:#324C4B;line-height:1.25;margin-top:2px}.hd p{font-size:12px;color:#6B7775;margin-top:3px}' +
+      '.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:6mm 0 6mm}' +
+      '.sm div{background:#fff;border:1px solid #E6E2DA;border-radius:4mm;padding:3.4mm 5mm;display:flex;align-items:baseline;gap:3mm}' +
+      '.sm b{font-size:26px;font-weight:700;color:#324C4B;line-height:1}.sm span{font-size:12.5px;color:#5F6B69}' +
+      '.sm div:nth-child(2) b{color:#B88D66}' +
+      '.gr{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:4mm;padding-bottom:4mm}' +
+      '.mo{border-radius:4.5mm;padding:3.6mm 4mm 3.4mm;display:flex;flex-direction:column;position:relative;min-height:0}' +
+      '.mo.on{background:#fff;border:1px solid #DCE3E2}' +
+      '.mo.free{background:#F6F1E8;border:1.4px dashed #D3BC9F}' +
+      '.mh{display:flex;align-items:center;gap:2.6mm}.mh .no{font-size:20px;font-weight:700;color:#D9B48F;line-height:1;min-width:8mm}' +
+      '.mo.on .mh .no{color:#4B7071}.mh b{display:block;font-size:14.5px;font-weight:700;color:#22302F}.mh small{display:block;font-size:9.5px;color:#8A9391;margin-top:.4mm}' +
+      '.lg{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:2.5mm 1mm}' +
+      '.lg img{max-width:100%;max-height:22mm;object-fit:contain}' +
+      '.ph{font-size:10.5px;color:#8A9391;border:1px solid #E1E6E5;border-radius:2mm;padding:2mm 3mm}' +
+      '.slot{width:12mm;height:12mm;border-radius:50%;border:1.4px dashed #C9A985;color:#B88D66;display:flex;align-items:center;justify-content:center}' +
+      '.org{font-size:12.5px;font-weight:600;text-align:center;line-height:1.35;color:#324C4B}.mo.free .org{color:#A07A57;font-weight:500}' +
+      '.st{position:absolute;top:3.6mm;left:4mm;font-size:9px;font-weight:600;color:var(--c);border:1px solid var(--c);border-radius:99px;padding:.6mm 2.4mm;background:#fff}' +
+      '.lgd{display:flex;gap:6mm;font-size:10.5px;color:#6B7775;padding:0 0 3mm}.lgd i{display:inline-block;width:3.4mm;height:3.4mm;border-radius:1mm;vertical-align:-.5mm;margin-left:1.6mm}' +
+      '.ft{border-top:1px solid #E3DDD2;padding:3.4mm 0 7mm;display:flex;justify-content:space-between;font-size:10.5px;color:#7C8684}' +
+      '.bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}.bar button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:#324C4B;color:#fff;cursor:pointer}' +
+      '@media print{html,body{background:#FBFAF7}.bar{display:none}.pg{margin:0}}';
+    var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رعاة التقويم الميلادي ' + spUI.year + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"><style>' + css + '</style></head><body>' +
+      '<div class="bar"><button onclick="print()">حفظ PDF / طباعة</button></div>' +
+      '<div class="pg"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>رعاة التقويم الميلادي ' + spUI.year + '</h1><p>الأشهر المحجوزة وشعارات الجهات الراعية، والأشهر المتاحة للرعاية</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
+      '<div class="sm"><div><b>' + nTaken + '</b><span>شهر محجوز</span></div><div><b>' + (12 - nTaken) + '</b><span>شهر متاح للرعاية</span></div><div><b>' + nConf + '</b><span>رعاية مؤكدة</span></div></div>' +
+      '<div class="gr">' + cells + '</div>' +
+      '<div class="lgd"><span><i style="background:#fff;border:1px solid #C9D3D1"></i>محجوز</span><span><i style="background:#F3EDE3;border:1.2px dashed #D3BC9F"></i>متاح للرعاية</span></div>' +
+      '<div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><span>صدر في ' + today + '</span></div></div>' +
+      '<script>(function(){var im=[].slice.call(document.images),n=im.length,go=function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){print()},300)})};if(!n)return go();im.forEach(function(i){if(i.complete)--n||go();else i.onload=i.onerror=function(){--n||go()}})})();<\/script></body></html>';
+    w.document.open(); w.document.write(html); w.document.close();
   }
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("#spRoot [data-sp]");
@@ -4296,7 +4342,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var a = b.getAttribute("data-sp");
     if(a === "copy"){ copyToClipboard("https://gzara.org/sponsor/"); showToast("نُسخ رابط صفحة التسجيل"); }
     else if(a === "copypay"){ copyToClipboard("https://gzara.org/sponsor/?pay=1"); showToast("نُسخ رابط صفحة التحويل"); }
-    else if(a === "excel") spExcel();
+    else if(a === "pdf") spPdf();
     else if(a === "del" && can("sponsor.edit")) spDelete(b.getAttribute("data-id"));
     else if(a === "free" && can("sponsor.edit")) spFree(+b.getAttribute("data-m"));
   });
