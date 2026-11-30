@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>بوابة زارة — البوابة</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1C2D2C" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@200;300;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{ --night:#1C2D2C; --teal:#324C4B; --sand:#D9B48F; --cream:#F3EFE8; --ink:#141C1B; --ease:cubic-bezier(.22,.9,.24,1); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Noto Kufi Arabic', system-ui, sans-serif; color:var(--ink); background:var(--night); transition:background-color .8s ease, color .8s ease; -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  a{color:inherit; text-decoration:none;}
+  :focus-visible{outline:2px solid var(--sand); outline-offset:3px;}
+  .wrap{max-width:1240px; margin:0 auto; padding:0 32px;}
+  .top{position:fixed; top:0; inset-inline:0; z-index:40; display:flex; justify-content:space-between; align-items:center; padding:18px 28px; color:#fff; transition:color .6s ease, background .6s ease;}
+  .top.light{color:var(--ink); background:rgba(243,239,232,.8); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);}
+  .top a.b{display:flex; align-items:center; gap:10px; font-weight:500; font-size:16px;}
+  .top a.b span{width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center;}
+  .top a.b img{width:26px; height:27px;}
+  .top nav{display:flex; gap:20px; font-size:14px;}
+  .top nav a{opacity:.8;} .top nav a:hover{opacity:1;}
+
+  /* ===== ١ البوابة تنفتح ===== */
+  .gate{position:relative; height:200vh;}
+  .gate .stage{position:sticky; top:0; height:100vh; height:100svh; overflow:hidden;}
+  .door{position:absolute; top:0; bottom:0; width:50%; z-index:3; background:var(--night); display:flex; align-items:center; will-change:transform;
+    background-image:repeating-linear-gradient(90deg, rgba(217,180,143,.07) 0 1px, transparent 1px 64px), repeating-linear-gradient(0deg, rgba(217,180,143,.07) 0 1px, transparent 1px 64px);}
+  .door.r{right:0; justify-content:flex-end; padding-left:clamp(40px, 6vw, 90px); border-left:1px solid rgba(217,180,143,.25);}
+  .door.l{left:0; justify-content:flex-start; padding-right:clamp(40px, 6vw, 90px); border-right:1px solid rgba(217,180,143,.25);}
+  .door .half{font-weight:800; font-size:clamp(40px, 9vw, 150px); color:var(--sand); line-height:1; white-space:nowrap;}
+  .knob{position:absolute; top:50%; width:14px; height:70px; border-radius:999px; background:var(--sand); margin-top:-35px;}
+  .door.r .knob{left:8px;} .door.l .knob{right:8px;}
+  .hint{position:absolute; bottom:30px; inset-inline:0; text-align:center; z-index:4; color:rgba(255,255,255,.75); font-size:13px; transition:opacity .4s ease;}
+  .behind{position:absolute; inset:0; z-index:1; background:var(--cream); display:flex; align-items:center; will-change:transform;}
+  .behind h1{font-weight:200; font-size:clamp(46px, 8vw, 118px); line-height:1.15; letter-spacing:-2px;}
+  .behind h1 b{font-weight:800; color:var(--teal);}
+  .behind p{font-size:clamp(17px, 1.7vw, 21px); line-height:2; color:#4C5654; max-width:30em; margin-top:22px;}
+  .btn{display:inline-flex; align-items:center; gap:10px; min-height:56px; padding:0 30px; border-radius:999px; font-size:16px; font-weight:500; transition:transform .35s var(--ease);}
+  .btn:hover{transform:translateY(-3px);}
+  .btn.d{background:var(--teal); color:#fff;}
+  .btn.o{border:1px solid currentColor;}
+  .acts{display:flex; gap:12px; flex-wrap:wrap; margin-top:30px;}
+
+  /* ===== أقسام بستارة تنكشف وكلمات تطلع ===== */
+  .sec{position:relative; padding:140px 0;}
+  .reveal{clip-path:inset(0 0 0 100%); transition:clip-path 1.2s var(--ease);}
+  .reveal.in{clip-path:inset(0 0 0 0);}
+  .words .w{display:inline-block; opacity:0; transform:translateY(40px) rotate(4deg); transition:opacity .7s var(--ease), transform .9s var(--ease);}
+  .words.in .w{opacity:1; transform:none;}
+  .k{font-size:13px; letter-spacing:3px; color:var(--sand);}
+  h2{font-weight:200; font-size:clamp(36px, 5.2vw, 76px); line-height:1.2; letter-spacing:-1px; margin:14px 0 50px;}
+  h2 b{font-weight:800;}
+
+  /* الأنواع: أبواب صغيرة تنفتح عند المرور */
+  .doors{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px;}
+  .dr{position:relative; height:320px; border-radius:160px 160px 26px 26px; overflow:hidden; background:var(--teal); color:#fff; display:flex; flex-direction:column; justify-content:flex-end; padding:26px; isolation:isolate;}
+  .dr::before, .dr::after{content:""; position:absolute; top:0; bottom:0; width:50%; background:#2A403F; z-index:2; transition:transform .8s var(--ease);
+    background-image:repeating-linear-gradient(0deg, rgba(217,180,143,.12) 0 1px, transparent 1px 22px);}
+  .dr::before{right:0; border-left:1px solid rgba(217,180,143,.3);} .dr::after{left:0;}
+  .dr:hover::before, .dr:focus-visible::before{transform:translateX(100%);}
+  .dr:hover::after, .dr:focus-visible::after{transform:translateX(-100%);}
+  .dr .lab{position:absolute; inset:auto 0 22px; text-align:center; z-index:3; font-size:22px; font-weight:500; transition:opacity .4s ease;}
+  .dr:hover .lab, .dr:focus-visible .lab{opacity:0;}
+  .dr .in{position:relative; z-index:1;}
+  .dr .in b{display:block; font-size:54px; font-weight:200; line-height:1; color:var(--sand); font-variant-numeric:tabular-nums;}
+  .dr .in span{font-size:20px; font-weight:500;}
+  .dr .in small{display:block; font-size:13px; opacity:.75; margin-top:6px;}
+
+  /* الخطوات: خط يرتسم مع النزول */
+  .steps{position:relative; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:30px; padding-top:60px;}
+  .path{position:absolute; top:28px; inset-inline:0; height:60px; width:100%; overflow:visible;}
+  .path path{fill:none; stroke:var(--sand); stroke-width:2.5; stroke-linecap:round;}
+  .st{position:relative; padding-top:30px;}
+  .st i{position:absolute; top:-14px; right:0; width:28px; height:28px; border-radius:50%; background:var(--cream); border:2.5px solid var(--sand); transition:background .4s ease, transform .4s var(--ease);}
+  .st.on i{background:var(--sand); transform:scale(1.15);}
+  .st b{display:block; font-size:15px; color:var(--sand); margin-bottom:6px;}
+  .st h3{font-size:24px; font-weight:500; margin-bottom:8px;}
+  .st p{font-size:16px; line-height:1.9; opacity:.75;}
+
+  /* المعرض: دوّار ثلاثي الأبعاد مع النزول */
+  .ring{position:relative; height:280vh;}
+  .ring .stage{position:sticky; top:0; height:100vh; height:100svh; display:flex; flex-direction:column; justify-content:center; overflow:hidden;}
+  .ring .stage h2{text-align:center; margin-bottom:20px;}
+  .orbit{position:relative; height:min(56vh, 520px); perspective:1400px;}
+  .orbit .c{position:absolute; top:0; left:50%; width:min(30vh, 290px); aspect-ratio:4 / 5; margin-left:calc(min(30vh, 290px) / -2); border-radius:22px; overflow:hidden; background:#E6EEED; box-shadow:0 30px 60px rgba(0,0,0,.25); transition:opacity .3s ease; will-change:transform;}
+  .orbit .c img{width:100%; height:100%; object-fit:cover; display:block;}
+  .orbit .c span{position:absolute; bottom:10px; right:10px; background:rgba(255,255,255,.92); color:var(--ink); font-size:12px; padding:4px 10px; border-radius:999px;}
+
+  /* الأرقام والجمعية */
+  .stats{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0;}
+  .stat{padding:30px 22px; border-right:1px solid rgba(20,28,27,.15);}
+  .stat:first-child{border-right:none;}
+  .stat b{display:block; font-size:clamp(40px, 5vw, 72px); font-weight:200; line-height:1; font-variant-numeric:tabular-nums;}
+  .stat span{font-size:15px; opacity:.7;}
+  .asso{display:grid; grid-template-columns:1.2fr 1fr; gap:18px; margin-top:60px;}
+  .camp{background:#1A2B2B; color:#fff; border-radius:30px; padding:34px; display:flex; flex-direction:column; gap:12px; min-height:300px; position:relative; overflow:hidden;}
+  .camp small{color:#E3B47A; font-size:13px;}
+  .camp b.t{font-size:26px; font-weight:500;}
+  .camp b.m{margin-top:auto; font-size:clamp(36px, 4vw, 54px); font-weight:800; font-variant-numeric:tabular-nums;}
+  .camp b.m span{font-size:15px; font-weight:300; opacity:.7;}
+  .camp .ln{height:8px; border-radius:999px; background:rgba(255,255,255,.14); overflow:hidden;}
+  .camp .ln i{display:block; height:100%; width:0; background:#E3B47A; border-radius:999px; transition:width 1.6s var(--ease);}
+  .blood{background:#FBEDEE; color:#5A1F29; border-radius:30px; padding:34px; display:flex; flex-direction:column; gap:10px; min-height:300px;}
+  .blood small{color:#8E2F3D; font-size:13px;}
+  .blood b.m{margin-top:auto; font-size:clamp(70px, 8vw, 110px); font-weight:800; color:#A8384A; line-height:1;}
+  .tl{display:flex; gap:10px; flex-wrap:wrap; margin-top:26px;}
+  .tl a{border:1px solid currentColor; border-radius:999px; padding:11px 18px; font-size:14px; opacity:.85;}
+  .tl a:hover{opacity:1;}
+
+  .end{min-height:100vh; display:flex; align-items:center; text-align:center; color:#fff;}
+  .end h2{margin:0 0 30px; font-size:clamp(44px, 8vw, 120px);}
+  .end h2 b{color:var(--sand);}
+  .end .btn{background:var(--sand); color:#2A1D10; min-height:62px; font-size:18px;}
+  .foot{display:flex; justify-content:center; gap:18px; flex-wrap:wrap; margin-top:60px; font-size:13px; opacity:.7;}
+
+  @media (max-width:900px){
+    .wrap{padding:0 20px;}
+    .top nav{display:none;}
+    .doors{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+    .dr{height:230px; border-radius:120px 120px 22px 22px; padding:18px;} .dr .in b{font-size:40px;}
+    .steps{grid-template-columns:1fr; gap:44px;} .path{display:none;}
+    .stats{grid-template-columns:repeat(2, minmax(0, 1fr));} .stat{border-right:none; border-top:1px solid rgba(20,28,27,.15);}
+    .asso{grid-template-columns:1fr;}
+    .sec{padding:100px 0;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .reveal{clip-path:none;} .words .w{opacity:1; transform:none;}
+  }
+</style>
+</head>
+<body>
+<header class="top" id="top"><a class="b" href="/v4/"><span><img src="/assets/bawabat-zara-icon.png" alt="" /></span>بوابة زارة</a><nav aria-label="القائمة"><a href="#cats">المناسبات</a><a href="#how">كيف تعمل</a><a href="#asso">الجمعية</a><a href="/Login/">الموظفين</a></nav></header>
+
+<section class="gate" id="gate" data-bg="#1C2D2C">
+  <div class="stage">
+    <div class="behind" id="behind"><div class="wrap">
+      <h1>ادخل..<br>وسجّل <b>فرحتك</b></h1>
+      <p>بوابة زارة من جمعية العوامية الخيرية: وثّق تخرّجك، مولودك، عقد قرانك أو تهنئتك في دقائق، وتنشرها الجمعية باسمكم.</p>
+      <div class="acts"><a class="btn d" href="/bayanat/">سجّل مناسبتك ←</a><a class="btn o" href="#cats">تصفّح</a></div>
+    </div></div>
+    <div class="door r" id="dr"><span class="half" aria-hidden="true">بوابة</span><i class="knob" aria-hidden="true"></i></div>
+    <div class="door l" id="dl"><span class="half" aria-hidden="true">زارة</span><i class="knob" aria-hidden="true"></i></div>
+    <div class="hint" id="hint">انزل لتنفتح البوابة ↓</div>
+  </div>
+</section>
+
+<section class="sec" id="cats" data-bg="#F3EFE8" style="background:#F3EFE8;">
+  <div class="wrap">
+    <span class="k">المناسبات</span>
+    <h2 class="words">كل باب <b>فرحة</b> — اختر بابك</h2>
+    <div class="doors">
+      <a class="dr" href="/bayanat/?cat=graduates"><span class="lab">تخرّج</span><div class="in"><b data-n="graduates">—</b><span>تخرّج</span><small>سجّل الآن ←</small></div></a>
+      <a class="dr" href="/bayanat/?cat=births"><span class="lab">مولود</span><div class="in"><b data-n="births">—</b><span>مولود</span><small>سجّل الآن ←</small></div></a>
+      <a class="dr" href="/bayanat/?cat=marriages"><span class="lab">عقد قران</span><div class="in"><b data-n="marriages">—</b><span>عقد قران</span><small>سجّل الآن ←</small></div></a>
+      <a class="dr" href="/bayanat/?cat=congrats"><span class="lab">تهنئة</span><div class="in"><b data-n="congrats">—</b><span>تهنئة</span><small>سجّل الآن ←</small></div></a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how" data-bg="#324C4B" style="background:#324C4B; border-radius:48px 48px 0 0;">
+  <div class="wrap" style="color:#fff;">
+    <span class="k">كيف تعمل</span>
+    <h2 class="words">ثلاث خطوات <b>وتنتهي</b></h2>
+    <div class="steps" id="steps">
+      <svg class="path" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path id="pp" d="M1000 14 C 820 70, 700 -20, 500 14 S 180 70, 0 14"/></svg>
+      <div class="st"><i></i><b>٠١</b><h3>اختر المناسبة</h3><p>تخرّج، مولود، عقد قران أو تهنئة.</p></div>
+      <div class="st"><i></i><b>٠٢</b><h3>عبّئ البيانات</h3><p>نموذج واحد من جوالك، بدون حساب.</p></div>
+      <div class="st"><i></i><b>٠٣</b><h3>تنشرها الجمعية</h3><p>وتتابع طلبك برابط لين النشر.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ring" id="ring" data-bg="#F3EFE8" style="background:#F3EFE8; border-radius:48px 48px 0 0; margin-top:-48px;">
+  <div class="stage">
+    <div class="wrap"><h2 class="words">آخر <b>الفرح</b></h2></div>
+    <div class="orbit" id="orbit"></div>
+  </div>
+</section>
+
+<section class="sec" id="asso" data-bg="#F3EFE8" style="background:#F3EFE8;">
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><b id="tot">—</b><span>مناسبة موثّقة</span></div>
+      <div class="stat"><b data-n="graduates">—</b><span>خريج وخريجة</span></div>
+      <div class="stat"><b data-n="births">—</b><span>مولود</span></div>
+      <div class="stat"><b data-n="marriages">—</b><span>عقد قران</span></div>
+    </div>
+    <div class="asso">
+      <a class="camp reveal" href="/mabna/"><small>حملة «ألف في ألف» · المبنى الإداري</small><b class="t">ألف مساهم.. لمستقبل الجمعية</b><b class="m" id="raised">—</b><span class="ln"><i id="ln"></i></span></a>
+      <a class="blood reveal" href="/blood/"><small>التبرع بالدم · كل اثنين مساءً</small><b class="m" id="units">—</b><b id="unitsL" style="font-weight:500; font-size:20px;">وحدة دم هالسنة</b></a>
+    </div>
+    <div class="tl"><a href="/guide/">دليل الخدمات</a><a href="/kaffarat/">حاسبة الكفارات</a><a href="/suggest/">صندوق المقترحات</a><a href="/album/">المعرض</a></div>
+  </div>
+</section>
+
+<section class="end" id="end" data-bg="#1C2D2C" style="background:#1C2D2C; border-radius:48px 48px 0 0;">
+  <div class="wrap">
+    <h2 class="words">البوابة <b>مفتوحة</b> لفرحتك</h2>
+    <a class="btn" href="/bayanat/">سجّل مناسبتك الآن ←</a>
+    <div class="foot"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><a href="/">الواجهة الحالية</a><a href="/policy/">سياسة النشر</a><a href="/Login/">دخول الموظفين</a></div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var W = "https://zara-cv.murtada-ud.workers.dev", KEY = "AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var fmt = function(n){ return Math.round(n).toLocaleString("en-US"); };
+  var clamp = function(v){ return Math.max(0, Math.min(1, v)); };
+
+  // كلمات العناوين تطلع وحدة وحدة
+  Array.prototype.forEach.call(document.querySelectorAll(".words"), function(h){
+    var i = 0; (function walk(n){ Array.prototype.slice.call(n.childNodes).forEach(function(c){ if(c.nodeType === 3){ var f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(function(t){ if(!t) return; if(/^\s+$/.test(t)){ f.appendChild(document.createTextNode(t)); return; } var s = document.createElement("span"); s.className = "w"; s.style.transitionDelay = (i++ * 70) + "ms"; s.textContent = t; f.appendChild(s); }); c.parentNode.replaceChild(f, c); } else if(c.nodeType === 1 && c.tagName !== "BR") walk(c); }); })(h);
+  });
+  var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); if(e.target.id === "ln" || e.target.querySelector && e.target.querySelector("#ln")){ var l = document.getElementById("ln"); if(l.dataset.w) l.style.width = l.dataset.w + "%"; } } }); }, { threshold: .25 });
+  Array.prototype.forEach.call(document.querySelectorAll(".words, .reveal"), function(el){ io.observe(el); });
+
+  // البيانات
+  function counts(){
+    var c = {}; try{ c = JSON.parse(localStorage.getItem("zaraHomeCounts") || "{}") || {}; }catch(e){}
+    if(c.n && c.t && Date.now() - c.t < 3600000) return Promise.resolve(c.n);
+    var FS = "https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents:runAggregationQuery?key=" + KEY;
+    var agg = function(fs){ return fetch(FS, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: "events" }], where: fs.length > 1 ? { compositeFilter: { op: "AND", filters: fs } } : fs[0] }, aggregations: [{ alias: "n", count: {} }] } }) }).then(function(r){ return r.json(); }).then(function(d){ var v = d && d[0] && d[0].result && d[0].result.aggregateFields && d[0].result.aggregateFields.n; return v ? +v.integerValue : 0; }); };
+    var out = {};
+    return Promise.all(["graduates", "births", "marriages", "congrats", "deaths"].map(function(k){ var f = { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: k } } }; return Promise.all([agg([f]), agg([f, { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "pending" } } }])]).then(function(r){ out[k] = Math.max(0, r[0] - r[1]); }); })).then(function(){ try{ localStorage.setItem("zaraHomeCounts", JSON.stringify({ t: Date.now(), n: out })); }catch(e){} return out; });
+  }
+  counts().then(function(n){ var t = 0; Object.keys(n).forEach(function(k){ t += +n[k] || 0; }); Array.prototype.forEach.call(document.querySelectorAll("[data-n]"), function(el){ el.textContent = fmt(n[el.getAttribute("data-n")] || 0); }); document.getElementById("tot").textContent = fmt(t); }).catch(function(){});
+  var T = { congrats: "تهنئة", birth: "مولود", marriage: "عقد قران", condolence: "تعزية", pride: "فخر عوام", grad: "تخرّج" };
+  var cards = [];
+  fetch(W + "/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){
+    var ps = (j.posts || []).slice(0, 10), o = document.getElementById("orbit");
+    o.innerHTML = ps.map(function(p){ return '<a class="c" href="' + esc(p.link) + '" target="_blank" rel="noopener"><img src="' + esc(p.img) + '" alt="منشور ' + esc(T[p.type] || "") + '" loading="lazy" referrerpolicy="no-referrer" /><span>' + esc(T[p.type] || "مناسبة") + '</span></a>'; }).join("");
+    cards = Array.prototype.slice.call(o.children); tick();
+  }).catch(function(){});
+  fetch(W + "/api/awamia").then(function(r){ return r.json(); }).then(function(j){
+    var c = j.campaign; if(c){ document.getElementById("raised").innerHTML = fmt(c.raised) + ' <span>ريال من مليون</span>'; var l = document.getElementById("ln"); l.dataset.w = (c.raised / c.target * 100).toFixed(1); if(document.querySelector(".camp.in")) l.style.width = l.dataset.w + "%"; }
+    var b = j.blood || {}, t = (b.items || []).filter(function(x){ return x.date && x.date.slice(0, 4) === b.year; }).reduce(function(s, x){ return s + x.units; }, 0);
+    if(t){ document.getElementById("units").textContent = fmt(t); document.getElementById("unitsL").textContent = "وحدة دم في " + b.year; }
+  }).catch(function(){});
+  new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var l = document.getElementById("ln"); if(l.dataset.w) l.style.width = l.dataset.w + "%"; } }); }, { threshold: .4 }).observe(document.querySelector(".camp"));
+
+  // الحركة مع النزول
+  var gate = document.getElementById("gate"), dr = document.getElementById("dr"), dl = document.getElementById("dl"), behind = document.getElementById("behind"), hint = document.getElementById("hint");
+  var steps = document.getElementById("steps"), pp = document.getElementById("pp"), sts = steps.querySelectorAll(".st"), ring = document.getElementById("ring"), top = document.getElementById("top");
+  var secs = document.querySelectorAll("[data-bg]"), L = pp.getTotalLength(); pp.style.strokeDasharray = L; pp.style.strokeDashoffset = L;
+  var ticking = false;
+  function tick(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
+  function frame(){
+    ticking = false; var vh = innerHeight;
+    // البوابة: الضلفتان تنفتحان والمحتوى يكبر
+    var g = reduce ? 1 : clamp(-gate.getBoundingClientRect().top / (gate.offsetHeight - vh) * 1.15);
+    var e = 1 - Math.pow(1 - g, 3);
+    dr.style.transform = "translateX(" + (e * 101) + "%)"; dl.style.transform = "translateX(" + (-e * 101) + "%)";
+    behind.style.transform = "scale(" + (0.86 + e * 0.14) + ")"; hint.style.opacity = 1 - g * 3;
+    // لون الخلفية حسب القسم الظاهر
+    var cur = secs[0]; Array.prototype.forEach.call(secs, function(s){ if(s.getBoundingClientRect().top < vh * .5) cur = s; });
+    document.body.style.backgroundColor = cur.getAttribute("data-bg");
+    var light = cur.getAttribute("data-bg") === "#F3EFE8" || (cur === gate && g > .6);
+    top.classList.toggle("light", light);
+    // الخط يرتسم بين الخطوات
+    var sr = steps.getBoundingClientRect(), sp = reduce ? 1 : clamp((vh * .85 - sr.top) / (vh * .6));
+    pp.style.strokeDashoffset = L * (1 - sp);
+    Array.prototype.forEach.call(sts, function(s, i){ s.classList.toggle("on", sp > i * .45); });
+    // الدوّار: المنشورات تدور حول محور مع النزول
+    if(cards.length){
+      var rr = ring.getBoundingClientRect(), rp = clamp(-rr.top / (ring.offsetHeight - vh)), n = cards.length, R = Math.min(innerWidth * .42, 560);
+      cards.forEach(function(c, i){
+        var a = (i / n) * Math.PI * 2 - rp * Math.PI * 2 * (1 - 1 / n), x = Math.sin(a) * R, z = Math.cos(a) * R - R;
+        c.style.transform = "translateX(" + x + "px) translateZ(" + z + "px) rotateY(" + (a * 180 / Math.PI) + "deg)";
+        c.style.zIndex = Math.round(1000 + z); c.style.opacity = z < -R * 1.4 ? .35 : 1;
+      });
+    }
+  }
+  addEventListener("scroll", tick, { passive: true }); addEventListener("resize", tick); tick();
+})();
+</script>
+<script src="/assets/ask.js?v=2" defer></script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>
