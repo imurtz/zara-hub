@@ -139,7 +139,7 @@
 
 <section class="gate" id="gate" data-bg="#1C2D2C">
   <div class="stage">
-    <div class="behind" id="behind"><div class="wrap">
+    <div class="behind" id="behind"><div data-fx="float" aria-hidden="true"></div><div class="wrap" style="position:relative; z-index:2;">
       <h1>ادخل..<br>وسجّل <b>فرحتك</b></h1>
       <p>بوابة زارة من جمعية العوامية الخيرية: وثّق تخرّجك، مولودك، عقد قرانك أو تهنئتك في دقائق، وتنشرها الجمعية باسمكم.</p>
       <div class="acts"><a class="btn d" href="/bayanat/">سجّل مناسبتك ←</a><a class="btn o" href="#cats">تصفّح</a></div>
@@ -176,12 +176,16 @@
   </div>
 </section>
 
+<section data-fx="river" data-cap="فرح أهل العوامية.. صورة بعد صورة" style="background:#F3EFE8;" aria-hidden="true"></section>
+
 <section class="ring" id="ring" data-bg="#F3EFE8" style="background:#F3EFE8; border-radius:48px 48px 0 0; margin-top:-48px;">
   <div class="stage">
     <div class="wrap"><h2 class="words">آخر <b>الفرح</b></h2></div>
     <div class="orbit" id="orbit"></div>
   </div>
 </section>
+
+<section data-fx="grow" data-title="فرح أهلنا" data-sub="نوثّقه سنة بعد سنة" style="background:#F3EFE8;" aria-hidden="true"></section>
 
 <section class="sec" id="asso" data-bg="#F3EFE8" style="background:#F3EFE8;">
   <div class="wrap">
@@ -281,6 +285,7 @@
   addEventListener("scroll", tick, { passive: true }); addEventListener("resize", tick); tick();
 })();
 </script>
+<script src="/assets/zfx.js?v=1" defer></script>
 <script src="/assets/ask.js?v=2" defer></script>
 <script src="/assets/zt.js" defer></script>
 </body>

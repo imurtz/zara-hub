@@ -31,7 +31,7 @@
   /* الألواح المتراكبة: كل قسم يثبت، واللي بعده يطلع فوقه، والسابق يصغر ويغمق */
   .panel{position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; border-radius:0; will-change:transform;}
   .panel .shade{position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:5;}
-  .inner{position:relative; height:100%; max-width:1280px; margin:0 auto; padding:110px 32px 60px; display:flex; flex-direction:column; justify-content:center;}
+  .inner{position:relative; z-index:2; height:100%; max-width:1280px; margin:0 auto; padding:110px 32px 60px; display:flex; flex-direction:column; justify-content:center;}
 
   /* ١ الافتتاحية */
   .p1{background:var(--cream);}
@@ -150,6 +150,7 @@
 <main id="stack">
   <section class="panel p1" data-name="البداية">
     <div class="orb" aria-hidden="true"></div>
+    <div data-fx="float" aria-hidden="true"></div>
     <div class="inner">
       <h1><span><i>كل فرحة</i></span><span><i>في العوامية</i></span><span><i>لها مكان.</i></span></h1>
       <p>بوابة زارة من جمعية العوامية الخيرية: وثّق تخرّجك، مولودك، عقد قرانك أو تهنئتك في دقائق، وتنشرها الجمعية باسمكم.</p>
@@ -174,12 +175,16 @@
   </section>
 </main>
 
+<section data-fx="river" data-cap="كل صورة هنا.. فرحة عائلة من العوامية" style="background:#F3EFE8;" aria-hidden="true"></section>
+
 <section class="hz" id="hz" data-name="آخر الفرح">
   <div class="stick">
     <div class="head"><h2>آخر <b>الفرح</b></h2><span class="count" id="hzc">من حساب الجمعية</span></div>
     <div class="track" id="track"></div>
   </div>
 </section>
+
+<section data-fx="grow" data-title="فرح أهلنا" data-sub="نوثّقه سنة بعد سنة — وهذي الأرقام" style="background:#F3EFE8;" aria-hidden="true"></section>
 
 <main id="stack2">
   <section class="panel p4" id="p4" data-name="الأرقام">
@@ -293,6 +298,7 @@
   addEventListener("scroll", tick, { passive: true }); addEventListener("resize", tick); tick();
 })();
 </script>
+<script src="/assets/zfx.js?v=1" defer></script>
 <script src="/assets/ask.js?v=2" defer></script>
 <script src="/assets/zt.js" defer></script>
 </body>
