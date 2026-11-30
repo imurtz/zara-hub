@@ -4294,7 +4294,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var lg = !r ? '<span class="ph">—</span>' : r.logoType === "application/pdf" ? '<span class="ph">شعار بصيغة PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="">';
         cells += '<div class="mo on">' + head + '<div class="lg">' + lg + '</div><div class="org">' + spEsc(r ? r.org : "محجوز") + '</div>' +
           (r && r.phone ? '<div class="ph2" dir="ltr">' + spEsc(r.phone) + '</div>' : '') +
-          '<span class="st' + (ok ? ' ok' : '') + '"><i>' + (ok ? tick : '') + '</i>' + (ok ? 'مؤكد نهائي' : 'غير مؤكد') + '</span></div>';
+          '<div class="st"><span' + (ok ? ' class="ok"' : '') + '><i>' + (ok ? tick : '') + '</i>مؤكد</span><span' + (ok ? '' : ' class="fw"') + '><i>' + (ok ? '' : tick) + '</i>يحتاج متابعة للتأكيد</span></div></div>';
       } else {
         freeIdx.push(i);
         cells += '<div class="mo free">' + head + '<div class="lg"><span class="slot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span></div><div class="org">متاح للرعاية</div></div>';
@@ -4313,10 +4313,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '.hd{display:flex;align-items:center;justify-content:space-between;gap:10mm;padding-bottom:4mm;border-bottom:1px solid #E3DDD2}' +
       '.hd img{height:14mm}.hd .k{font-size:10.5px;color:#B88D66;font-weight:600}' +
       '.hd h1{font-size:23px;font-weight:700;color:#324C4B;line-height:1.25;margin-top:1px}.hd p{font-size:11px;color:#6B7775;margin-top:2px}' +
-      '.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:4mm 0}' +
+      '.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:3.4mm 0}' +
       '.sm div{background:#fff;border:1px solid #E6E2DA;border-radius:3mm;padding:2.4mm 4mm;display:flex;align-items:baseline;gap:2.5mm}' +
       '.sm b{font-size:20px;font-weight:700;color:#324C4B;line-height:1}.sm span{font-size:11.5px;color:#5F6B69}.sm div:nth-child(2) b{color:#B88D66}' +
-      '.gr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:2.8mm;min-height:0}' +
+      '.gr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,minmax(36mm,1fr));gap:2.8mm;min-height:0}' +
       '.mo{border-radius:3.5mm;padding:2.8mm 3mm 2.6mm;display:flex;flex-direction:column;position:relative;min-height:0}' +
       '.mo.on{background:#fff;border:1px solid #DCE3E2}.mo.free{background:#F6F1E8;border:1.3px dashed #D3BC9F}' +
       '.mh{display:flex;align-items:center;gap:2mm}.mh .no{font-size:16px;font-weight:700;color:#D9B48F;line-height:1}' +
@@ -4326,16 +4326,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '.slot{width:9mm;height:9mm;border-radius:50%;border:1.3px dashed #C9A985;color:#B88D66;display:flex;align-items:center;justify-content:center}' +
       '.org{font-size:10.5px;font-weight:600;text-align:center;line-height:1.3;color:#324C4B;flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mo.free .org{color:#A07A57;font-weight:500}' +
       '.ph2{font-size:9.5px;color:#6B7775;text-align:center;margin-top:.4mm}' +
-      '.st{position:absolute;bottom:2.6mm;left:3mm;display:none}' +
-      '.mo.on{padding-bottom:7mm}.mo.on .st{display:flex;align-items:center;gap:1.2mm;font-size:8.5px;font-weight:600;color:#8A9391;left:50%;transform:translateX(-50%);white-space:nowrap}' +
-      '.st i{width:3.2mm;height:3.2mm;border:1.2px solid #B5BFBD;border-radius:.8mm;display:flex;align-items:center;justify-content:center;background:#fff}' +
-      '.st.ok{color:#3d7a5a}.st.ok i{background:#3d7a5a;border-color:#3d7a5a}' +
-      '.fu{margin-top:4mm;border:1px solid #DCE3E2;background:#fff;border-radius:3.5mm;padding:3mm 4mm 3.4mm}' +
+      '.st{display:none}' +
+      '.mo.on{padding-bottom:7mm}.mo.on .st{position:absolute;bottom:2.4mm;left:2mm;right:2mm;display:flex;justify-content:center;gap:2.4mm;font-size:7.6px;font-weight:600;color:#9AA3A2;white-space:nowrap}' +
+      '.st span{display:flex;align-items:center;gap:1mm}' +
+      '.st i{width:3.1mm;height:3.1mm;border:1.1px solid #B5BFBD;border-radius:.8mm;display:flex;align-items:center;justify-content:center;background:#fff;flex:none}' +
+      '.st .ok{color:#3d7a5a}.st .ok i{background:#3d7a5a;border-color:#3d7a5a}' +
+      '.st .fw{color:#A0703F}.st .fw i{background:#B88D66;border-color:#B88D66}' +
+      '.many .gr{grid-template-rows:repeat(3,minmax(30mm,1fr))}' +
+      '.fu{flex:none;margin-top:3mm;border:1px solid #DCE3E2;background:#fff;border-radius:3.5mm;padding:2.4mm 4mm 2.6mm}' +
       '.fu h2{font-size:13.5px;font-weight:700;color:#324C4B;margin-bottom:1.6mm}.fu h2 small{font-size:10px;font-weight:500;color:#8A9391;margin-right:2mm}' +
       '.fl{display:flex;flex-direction:column}' +
-      '.fr{display:grid;grid-template-columns:30mm 52mm 1fr 33mm;align-items:end;gap:4mm;padding:1.5mm 0;border-bottom:1px solid #F0EEEA}' +
+      '.fr{display:grid;grid-template-columns:30mm 52mm 1fr 33mm;align-items:end;gap:4mm;padding:.7mm 0;border-bottom:1px solid #F0EEEA}' +
       '.fr.th{align-items:center;padding:0 0 1.2mm;border-bottom:1px solid #DCE3E2;font-size:9px;font-weight:600;color:#8A9391}' +
-      '.who b{display:block;font-size:11.5px;font-weight:700;color:#22302F}.who small{display:block;font-size:7.5px;color:#8A9391;white-space:nowrap}' +
+      '.who b{display:block;font-size:11px;line-height:1.25;font-weight:700;color:#22302F}.who small{display:block;font-size:7.5px;color:#8A9391;white-space:nowrap}' +
       '.nt{border-bottom:1px dotted #A9B3B1;height:5mm}' +
       '.cbs{display:flex;gap:2.6mm}.cb{display:flex;align-items:center;gap:1mm;font-size:9px;color:#5F6B69;white-space:nowrap}' +
       '.cb i{width:3.4mm;height:3.4mm;border:1.2px solid #8A9391;border-radius:.8mm;background:#fff}' +
@@ -4345,7 +4348,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رعاة التقويم الميلادي ' + spUI.year + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"><style>' + css + '</style></head><body>' +
       '<div class="bar"><button onclick="print()">حفظ PDF / طباعة</button></div>' +
-      '<div class="pg"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>رعاة التقويم الميلادي ' + spUI.year + '</h1><p>الأشهر المحجوزة وشعارات الجهات الراعية، والأشهر المتاحة للرعاية</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
+      '<div class="pg' + (freeIdx.length > 10 ? ' many' : '') + '"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>رعاة التقويم الميلادي ' + spUI.year + '</h1><p>الأشهر المحجوزة وشعارات الجهات الراعية، والأشهر المتاحة للرعاية</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
       '<div class="sm"><div><b>' + nTaken + '</b><span>شهر محجوز</span></div><div><b>' + (12 - nTaken) + '</b><span>شهر متاح للرعاية</span></div><div><b>' + nConf + '</b><span>رعاية مؤكدة</span></div></div>' +
       '<div class="gr">' + cells + '</div>' +
       (fu ? '<div class="fu"><h2>رعاة محتملون<small>للأشهر التي لم تُحدَّد رعايتها بعد</small></h2><div class="fl"><div class="fr th"><span>الشهر</span><span>اسم الراعي المحتمل</span><span>ملاحظات</span><span>الحالة</span></div>' + fu + '</div></div>' : '') +
