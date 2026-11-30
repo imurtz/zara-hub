@@ -4186,6 +4186,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   var SP_STATUS = [
     { k: "new", l: "جديد", c: "#b8906e" },
     { k: "contacted", l: "تم التواصل", c: "#4f7fa8" },
+    { k: "follow", l: "يحتاج متابعة للتأكيد", c: "#c27c3a" },
     { k: "confirmed", l: "مؤكد", c: "#3d7a5a" },
     { k: "cancelled", l: "ملغى", c: "#9aa3a2" }
   ];
@@ -4227,7 +4228,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var st = spSt(r.status), img = r.logoType === "application/pdf" ? '<span class="sp-pdf">PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="" loading="lazy">';
         h += '<div class="sp-mo taken"><div class="sp-mo-h"><span>' + k + ' · ' + m + '<small>' + SP_HIJRI[i] + '</small></span><i style="background:' + st.c + '">' + st.l + '</i></div><a class="sp-mo-logo" href="' + spEsc(r.logoUrl) + '" target="_blank" rel="noopener">' + img + '</a><b>' + spEsc(r.org) + '</b>' + (r.phone ? '<small class="sp-mo-ph" dir="ltr">' + spEsc(r.phone) + '</small>' : '') +
           '<div class="sp-cf">' + [["confirmed", "مؤكد"], ["follow", "يحتاج متابعة للتأكيد"]].map(function(o){
-            var on = o[0] === "confirmed" ? r.status === "confirmed" : r.status !== "confirmed";
+            var on = r.status === o[0];
             return '<button type="button" class="sp-cb' + (on ? ' on ' + o[0] : '') + '"' + (edit ? ' data-sp="cf" data-v="' + o[0] + '" data-id="' + r.id + '"' : ' disabled') + '><i></i>' + o[1] + '</button>';
           }).join("") + '</div></div>';
       } else if(rid){
@@ -4302,11 +4303,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var head = '<div class="mh"><span class="no">' + (i < 9 ? "0" : "") + k + '</span><div><b>' + m + '</b><small>' + SP_HIJRI[i] + '</small></div></div>';
       if(rid){
         nTaken++;
-        var ok = r && r.status === "confirmed"; if(ok) nConf++;
+        var ok = r && r.status === "confirmed", fw = r && r.status === "follow"; if(ok) nConf++;
         var lg = !r ? '<span class="ph">—</span>' : r.logoType === "application/pdf" ? '<span class="ph">شعار بصيغة PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="">';
         cells += '<div class="mo on">' + head + '<div class="lg">' + lg + '</div><div class="org">' + spEsc(r ? r.org : "محجوز") + '</div>' +
           (r && r.phone ? '<div class="ph2" dir="ltr">' + spEsc(r.phone) + '</div>' : '') +
-          '<div class="st"><span' + (ok ? ' class="ok"' : '') + '><i>' + (ok ? tick : '') + '</i>مؤكد</span><span' + (ok ? '' : ' class="fw"') + '><i>' + (ok ? '' : tick) + '</i>يحتاج متابعة للتأكيد</span></div></div>';
+          '<div class="st"><span' + (ok ? ' class="ok"' : '') + '><i>' + (ok ? tick : '') + '</i>مؤكد</span><span' + (fw ? ' class="fw"' : '') + '><i>' + (fw ? tick : '') + '</i>يحتاج متابعة للتأكيد</span></div></div>';
       } else {
         freeIdx.push(i);
         cells += '<div class="mo free">' + head + '<div class="lg"><span class="slot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span></div><div class="org">متاح للرعاية</div></div>';
@@ -4379,8 +4380,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(a === "free" && can("sponsor.edit")) spFree(+b.getAttribute("data-m"));
     else if(a === "cf" && can("sponsor.edit")){
       var r = spUI.reqs.find(function(x){ return x.id === b.getAttribute("data-id"); }); if(!r) return;
-      var v = b.getAttribute("data-v") === "confirmed" ? "confirmed" : "contacted";
-      if((r.status === "confirmed") !== (v === "confirmed")) spSetStatus(r.id, v);
+      var v = b.getAttribute("data-v") === "confirmed" ? "confirmed" : "follow";
+      if(r.status !== v) spSetStatus(r.id, v);
     }
   });
   document.addEventListener("change", function(e){
