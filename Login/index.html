@@ -4283,67 +4283,63 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var w = window.open("", "_blank");
     if(!w){ showToast("اسمح بالنوافذ المنبثقة لفتح التقرير"); return; }
     var byId = {}; spUI.reqs.forEach(function(r){ byId[r.id] = r; });
-    var nTaken = 0, nConf = 0, cells = "";
+    var nTaken = 0, nConf = 0, cells = "", freeIdx = [];
+    var tick = '<svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>';
     SP_MONTHS.forEach(function(m, i){
       var k = String(i + 1), rid = spUI.taken[k], r = rid ? byId[rid] : null;
       var head = '<div class="mh"><span class="no">' + (i < 9 ? "0" : "") + k + '</span><div><b>' + m + '</b><small>' + SP_HIJRI[i] + '</small></div></div>';
       if(rid){
-        nTaken++; if(r && r.status === "confirmed") nConf++;
+        nTaken++;
+        var ok = r && r.status === "confirmed"; if(ok) nConf++;
         var lg = !r ? '<span class="ph">—</span>' : r.logoType === "application/pdf" ? '<span class="ph">شعار بصيغة PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="">';
-        var ok = r && r.status === "confirmed";
         cells += '<div class="mo on">' + head + '<div class="lg">' + lg + '</div><div class="org">' + spEsc(r ? r.org : "محجوز") + '</div>' +
           (r && r.phone ? '<div class="ph2" dir="ltr">' + spEsc(r.phone) + '</div>' : '') +
-          '<span class="st' + (ok ? ' ok' : '') + '"><i>' + (ok ? '<svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>' : '') + '</i>' + (ok ? 'مؤكد نهائي' : 'غير مؤكد') + '</span></div>';
+          '<span class="st' + (ok ? ' ok' : '') + '"><i>' + (ok ? tick : '') + '</i>' + (ok ? 'مؤكد نهائي' : 'غير مؤكد') + '</span></div>';
       } else {
-        cells += '<div class="mo free">' + head + '<div class="lg"><span class="slot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span></div><div class="org">متاح للرعاية</div></div>';
+        freeIdx.push(i);
+        cells += '<div class="mo free">' + head + '<div class="lg"><span class="slot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span></div><div class="org">متاح للرعاية</div></div>';
       }
     });
-    var today = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" });
-    // المتابعة: طلبات غير ملغاة لم تحجز شهراً على النظام
-    var pend = spUI.reqs.filter(function(r){ return r.status !== "cancelled" && spUI.taken[String(r.month)] !== r.id; });
+    // المتابعة: الأشهر التي لم تُحدَّد رعايتها بعد — تلقائياً من الشبكة
     var box = '<span class="cb"><i></i>مؤكد</span><span class="cb"><i></i>غير مؤكد</span>';
-    var fu = pend.map(function(r, i){
-      return '<div class="fr"><span class="n">' + (i + 1) + '</span><div class="who"><b>' + spEsc(r.org) + '</b><small>' + spEsc(r.monthName || SP_MONTHS[r.month - 1]) + (r.phone ? ' · <span dir="ltr">' + spEsc(r.phone) + '</span>' : '') + '</small></div><div class="nt"><span>ملاحظات</span></div><div class="cbs">' + box + '</div></div>';
+    var fu = freeIdx.map(function(i){
+      return '<div class="fr"><div class="who"><b>' + SP_MONTHS[i] + '</b><small>' + SP_HIJRI[i] + '</small></div><div class="nt"></div><div class="nt"></div><div class="cbs">' + box + '</div></div>';
     }).join("");
-    if(!pend.length) for(var j = 0; j < 6; j++) fu += '<div class="fr"><span class="n">' + (j + 1) + '</span><div class="who blank"></div><div class="nt"><span>ملاحظات</span></div><div class="cbs">' + box + '</div></div>';
+    var today = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" });
     var css = '@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}' +
       'html,body{background:#E9ECEB;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#22302F;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.pg{width:210mm;height:297mm;margin:0 auto;background:#FBFAF7;position:relative;overflow:hidden;padding:13mm 13mm 0;display:flex;flex-direction:column}' +
-      '.pg::before{content:"";position:absolute;inset:0 0 auto;height:4.5mm;background:linear-gradient(90deg,#B88D66,#D9B48F 40%,#4B7071 40%,#324C4B)}' +
-      '.hd{display:flex;align-items:center;justify-content:space-between;gap:10mm;padding-bottom:6mm;border-bottom:1px solid #E3DDD2}' +
-      '.hd img{height:17mm}.hd .k{font-size:11px;color:#B88D66;font-weight:600;letter-spacing:.2px}' +
-      '.hd h1{font-size:27px;font-weight:700;color:#324C4B;line-height:1.25;margin-top:2px}.hd p{font-size:12px;color:#6B7775;margin-top:3px}' +
-      '.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:6mm 0 6mm}' +
-      '.sm div{background:#fff;border:1px solid #E6E2DA;border-radius:4mm;padding:3.4mm 5mm;display:flex;align-items:baseline;gap:3mm}' +
-      '.sm b{font-size:26px;font-weight:700;color:#324C4B;line-height:1}.sm span{font-size:12.5px;color:#5F6B69}' +
-      '.sm div:nth-child(2) b{color:#B88D66}' +
-      '.gr{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:4mm;padding-bottom:4mm}' +
-      '.mo{border-radius:4.5mm;padding:3.6mm 4mm 3.4mm;display:flex;flex-direction:column;position:relative;min-height:0}' +
-      '.mo.on{background:#fff;border:1px solid #DCE3E2}' +
-      '.mo.free{background:#F6F1E8;border:1.4px dashed #D3BC9F}' +
-      '.mh{display:flex;align-items:center;gap:2.6mm}.mh .no{font-size:20px;font-weight:700;color:#D9B48F;line-height:1;min-width:8mm}' +
-      '.mo.on .mh .no{color:#4B7071}.mh b{display:block;font-size:14.5px;font-weight:700;color:#22302F}.mh small{display:block;font-size:9.5px;color:#8A9391;margin-top:.4mm}' +
-      '.lg{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:2.5mm 1mm}' +
-      '.lg img{max-width:100%;max-height:22mm;object-fit:contain}' +
-      '.ph{font-size:10.5px;color:#8A9391;border:1px solid #E1E6E5;border-radius:2mm;padding:2mm 3mm}' +
-      '.slot{width:12mm;height:12mm;border-radius:50%;border:1.4px dashed #C9A985;color:#B88D66;display:flex;align-items:center;justify-content:center}' +
-      '.org{font-size:12.5px;font-weight:600;text-align:center;line-height:1.35;color:#324C4B}.mo.free .org{color:#A07A57;font-weight:500}' +
-      '.ph2{font-size:11px;color:#6B7775;text-align:center;margin-top:.6mm;letter-spacing:.3px}' +
-      '.st{position:absolute;top:3.4mm;left:4mm;display:flex;align-items:center;gap:1.4mm;font-size:9.5px;font-weight:600;color:#8A9391}' +
-      '.st i{width:3.6mm;height:3.6mm;border:1.3px solid #B5BFBD;border-radius:.9mm;display:flex;align-items:center;justify-content:center;background:#fff}' +
+      '.pg{width:210mm;height:297mm;margin:0 auto;background:#FBFAF7;position:relative;overflow:hidden;padding:11mm 12mm 0;display:flex;flex-direction:column}' +
+      '.pg::before{content:"";position:absolute;inset:0 0 auto;height:4mm;background:linear-gradient(90deg,#B88D66,#D9B48F 40%,#4B7071 40%,#324C4B)}' +
+      '.hd{display:flex;align-items:center;justify-content:space-between;gap:10mm;padding-bottom:4mm;border-bottom:1px solid #E3DDD2}' +
+      '.hd img{height:14mm}.hd .k{font-size:10.5px;color:#B88D66;font-weight:600}' +
+      '.hd h1{font-size:23px;font-weight:700;color:#324C4B;line-height:1.25;margin-top:1px}.hd p{font-size:11px;color:#6B7775;margin-top:2px}' +
+      '.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:4mm 0}' +
+      '.sm div{background:#fff;border:1px solid #E6E2DA;border-radius:3mm;padding:2.4mm 4mm;display:flex;align-items:baseline;gap:2.5mm}' +
+      '.sm b{font-size:20px;font-weight:700;color:#324C4B;line-height:1}.sm span{font-size:11.5px;color:#5F6B69}.sm div:nth-child(2) b{color:#B88D66}' +
+      '.gr{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:2.8mm;min-height:0}' +
+      '.mo{border-radius:3.5mm;padding:2.8mm 3mm 2.6mm;display:flex;flex-direction:column;position:relative;min-height:0}' +
+      '.mo.on{background:#fff;border:1px solid #DCE3E2}.mo.free{background:#F6F1E8;border:1.3px dashed #D3BC9F}' +
+      '.mh{display:flex;align-items:center;gap:2mm}.mh .no{font-size:16px;font-weight:700;color:#D9B48F;line-height:1}' +
+      '.mo.on .mh .no{color:#4B7071}.mh b{display:block;font-size:12.5px;font-weight:700;color:#22302F}.mh small{display:block;font-size:8px;color:#8A9391;margin-top:.3mm}' +
+      '.lg{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:1.6mm 0;overflow:hidden}.lg img{max-width:100%;max-height:min(15mm,100%);height:auto;object-fit:contain}' +
+      '.ph{font-size:9.5px;color:#8A9391;border:1px solid #E1E6E5;border-radius:2mm;padding:1.4mm 2.4mm}' +
+      '.slot{width:9mm;height:9mm;border-radius:50%;border:1.3px dashed #C9A985;color:#B88D66;display:flex;align-items:center;justify-content:center}' +
+      '.org{font-size:10.5px;font-weight:600;text-align:center;line-height:1.3;color:#324C4B;flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mo.free .org{color:#A07A57;font-weight:500}' +
+      '.ph2{font-size:9.5px;color:#6B7775;text-align:center;margin-top:.4mm}' +
+      '.st{position:absolute;bottom:2.6mm;left:3mm;display:none}' +
+      '.mo.on{padding-bottom:7mm}.mo.on .st{display:flex;align-items:center;gap:1.2mm;font-size:8.5px;font-weight:600;color:#8A9391;left:50%;transform:translateX(-50%);white-space:nowrap}' +
+      '.st i{width:3.2mm;height:3.2mm;border:1.2px solid #B5BFBD;border-radius:.8mm;display:flex;align-items:center;justify-content:center;background:#fff}' +
       '.st.ok{color:#3d7a5a}.st.ok i{background:#3d7a5a;border-color:#3d7a5a}' +
-      '.lgd{display:flex;gap:6mm;font-size:10.5px;color:#6B7775;padding:0 0 3mm}.lgd i{display:inline-block;width:3.4mm;height:3.4mm;border-radius:1mm;vertical-align:-.5mm;margin-left:1.6mm}' +
-      '.ft{border-top:1px solid #E3DDD2;padding:3.4mm 0 7mm;display:flex;justify-content:space-between;font-size:10.5px;color:#7C8684}' +
-      '.pg2{break-before:page}.pg2 .gr{display:none}' +
-      '.fu{flex:1;display:flex;flex-direction:column;gap:3mm;margin-top:6mm}' +
-      '.fu h2{font-size:17px;font-weight:700;color:#324C4B}.fu p{font-size:11.5px;color:#6B7775;margin:-1.5mm 0 1mm}' +
-      '.fr{display:grid;grid-template-columns:7mm 52mm 1fr auto;align-items:end;gap:4mm;background:#fff;border:1px solid #DCE3E2;border-radius:3.5mm;padding:3.6mm 4.5mm}' +
-      '.fr .n{font-size:15px;font-weight:700;color:#B88D66;align-self:center}' +
-      '.who b{display:block;font-size:13px;font-weight:600;color:#22302F}.who small{display:block;font-size:10.5px;color:#7C8684;margin-top:.6mm}' +
-      '.who.blank{border-bottom:1px dotted #B5BFBD;height:8mm}' +
-      '.nt{border-bottom:1px dotted #B5BFBD;height:8mm;position:relative}.nt span{position:absolute;top:0;right:0;font-size:9px;color:#A3ACAA}' +
-      '.cbs{display:flex;gap:4mm;align-self:center}.cb{display:flex;align-items:center;gap:1.4mm;font-size:10.5px;color:#5F6B69;white-space:nowrap}' +
-      '.cb i{width:4mm;height:4mm;border:1.3px solid #8A9391;border-radius:.9mm;background:#fff}' +
+      '.fu{margin-top:4mm;border:1px solid #DCE3E2;background:#fff;border-radius:3.5mm;padding:3mm 4mm 3.4mm}' +
+      '.fu h2{font-size:13.5px;font-weight:700;color:#324C4B;margin-bottom:1.6mm}.fu h2 small{font-size:10px;font-weight:500;color:#8A9391;margin-right:2mm}' +
+      '.fl{display:flex;flex-direction:column}' +
+      '.fr{display:grid;grid-template-columns:30mm 52mm 1fr 33mm;align-items:end;gap:4mm;padding:1.5mm 0;border-bottom:1px solid #F0EEEA}' +
+      '.fr.th{align-items:center;padding:0 0 1.2mm;border-bottom:1px solid #DCE3E2;font-size:9px;font-weight:600;color:#8A9391}' +
+      '.who b{display:block;font-size:11.5px;font-weight:700;color:#22302F}.who small{display:block;font-size:7.5px;color:#8A9391;white-space:nowrap}' +
+      '.nt{border-bottom:1px dotted #A9B3B1;height:5mm}' +
+      '.cbs{display:flex;gap:2.6mm}.cb{display:flex;align-items:center;gap:1mm;font-size:9px;color:#5F6B69;white-space:nowrap}' +
+      '.cb i{width:3.4mm;height:3.4mm;border:1.2px solid #8A9391;border-radius:.8mm;background:#fff}' +
+      '.ft{margin-top:3mm;border-top:1px solid #E3DDD2;padding:2.6mm 0 6mm;display:flex;justify-content:space-between;font-size:9.5px;color:#7C8684}' +
       '.bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}.bar button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:10px;padding:9px 16px;background:#324C4B;color:#fff;cursor:pointer}' +
       '@media print{html,body{background:#FBFAF7}.bar{display:none}.pg{margin:0}}';
     var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رعاة التقويم الميلادي ' + spUI.year + '</title>' +
@@ -4352,10 +4348,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="pg"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>رعاة التقويم الميلادي ' + spUI.year + '</h1><p>الأشهر المحجوزة وشعارات الجهات الراعية، والأشهر المتاحة للرعاية</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
       '<div class="sm"><div><b>' + nTaken + '</b><span>شهر محجوز</span></div><div><b>' + (12 - nTaken) + '</b><span>شهر متاح للرعاية</span></div><div><b>' + nConf + '</b><span>رعاية مؤكدة</span></div></div>' +
       '<div class="gr">' + cells + '</div>' +
-      '<div class="lgd"><span><i style="background:#fff;border:1px solid #C9D3D1"></i>محجوز</span><span><i style="background:#F3EDE3;border:1.2px dashed #D3BC9F"></i>متاح للرعاية</span></div>' +
-      '<div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><span>صدر في ' + today + '</span></div></div>' +
-      '<div class="pg pg2"><div class="hd"><div><span class="k">تقرير الرعاية · بوابة زارة</span><h1>متابعة الطلبات</h1><p>الجهات التي لم يُحجز لها شهر على النظام بعد</p></div><img src="' + location.origin + '/assets/logo.png" alt="جمعية العوامية الخيرية"></div>' +
-      '<div class="fu">' + fu + '</div>' +
+      (fu ? '<div class="fu"><h2>رعاة محتملون<small>للأشهر التي لم تُحدَّد رعايتها بعد</small></h2><div class="fl"><div class="fr th"><span>الشهر</span><span>اسم الراعي المحتمل</span><span>ملاحظات</span><span>الحالة</span></div>' + fu + '</div></div>' : '') +
       '<div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><span>صدر في ' + today + '</span></div></div>' +
       '<script>(function(){var im=[].slice.call(document.images),n=im.length,go=function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){print()},300)})};if(!n)return go();im.forEach(function(i){if(i.complete)--n||go();else i.onload=i.onerror=function(){--n||go()}})})();<\/script></body></html>';
     w.document.open(); w.document.write(html); w.document.close();
