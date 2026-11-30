@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>بوابة زارة — قصة فرحة</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#141C1B" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preload" as="image" href="/assets/story/grad.webp" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@200;300;400;600;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --ink:#141C1B; --cream:#F3EFE8; --teal:#324C4B; --sand:#D9B48F; --gold:#E3B47A; --ease:cubic-bezier(.22,.9,.24,1); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Alexandria', system-ui, sans-serif; color:var(--ink); background:var(--ink); -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  a{color:inherit; text-decoration:none;}
+  :focus-visible{outline:2px solid var(--sand); outline-offset:3px;}
+  .wrap{max-width:1240px; margin:0 auto; padding:0 32px;}
+
+  .bar{position:fixed; top:0; inset-inline:0; z-index:50; display:flex; justify-content:space-between; align-items:center; padding:18px 28px; color:#fff; transition:background .4s ease, color .4s ease;}
+  .bar.solid{background:rgba(243,239,232,.88); color:var(--ink); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
+  .bar .b{display:flex; align-items:center; gap:10px; font-weight:600; font-size:17px;}
+  .bar .b span{width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center;}
+  .bar .b img{width:26px; height:27px;}
+  .bar .go{font-size:14px; border:1px solid currentColor; border-radius:999px; padding:9px 18px;}
+
+  /* ===== القصة: مسرح ثابت والصور تتبدّل بمسح من اليمين ===== */
+  .story{position:relative; height:520vh;}
+  .stage{position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; background:#000;}
+  .shot{position:absolute; inset:0; will-change:clip-path, transform;}
+  .shot img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; will-change:transform;}
+  .shot::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(10,14,14,.15) 0%, rgba(10,14,14,0) 40%, rgba(10,14,14,.55) 100%), linear-gradient(0deg, rgba(10,14,14,.75) 0%, rgba(10,14,14,0) 45%);}
+  .s1 img{object-position:58% 35%;} .s2 img{object-position:42% 35%;} .s3 img{object-position:52% 40%;} .s4 img{object-position:55% 45%;}
+  .intro{position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; padding:0 6vw; color:#fff; pointer-events:none; will-change:opacity, transform;}
+  .intro::before{content:""; position:absolute; inset:-80px 0; z-index:-1; background:linear-gradient(270deg, rgba(10,14,14,.62) 0%, rgba(10,14,14,.35) 55%, rgba(10,14,14,.1) 100%);}
+  @media (max-width:820px){ .intro::before{background:rgba(10,14,14,.5);} }
+  .intro h1{font-weight:200; font-size:clamp(46px, 8.5vw, 128px); line-height:1.1; letter-spacing:-2px; text-shadow:0 4px 40px rgba(0,0,0,.35);}
+  .intro h1 b{font-weight:800; color:var(--sand);}
+  .intro p{font-size:clamp(17px, 1.7vw, 22px); margin-top:20px; max-width:28em; line-height:1.9; opacity:.9;}
+  .intro .hint{margin-top:34px; font-size:13px; opacity:.75; display:flex; align-items:center; gap:10px;}
+  .intro .hint i{width:1px; height:36px; background:linear-gradient(#fff, transparent); animation:drip 1.8s ease-in-out infinite; transform-origin:top;}
+  @keyframes drip{0%{transform:scaleY(0);} 50%{transform:scaleY(1);} 100%{opacity:0;}}
+  .cap{position:absolute; z-index:6; inset-inline-start:6vw; bottom:16vh; max-width:min(560px, 86vw); color:#fff; opacity:0; will-change:opacity, transform;}
+  .cap small{display:inline-block; font-size:13px; letter-spacing:2px; color:var(--sand); border:1px solid rgba(217,180,143,.5); border-radius:999px; padding:5px 14px;}
+  .cap h2{font-weight:800; font-size:clamp(40px, 6vw, 86px); line-height:1.1; margin:14px 0 10px; letter-spacing:-1px; text-shadow:0 4px 30px rgba(0,0,0,.35);}
+  .cap p{font-size:clamp(16px, 1.5vw, 20px); line-height:1.9; opacity:.92;}
+  .cap a{pointer-events:auto; display:inline-flex; align-items:center; gap:8px; margin-top:18px; background:#fff; color:var(--ink); border-radius:999px; padding:13px 24px; font-weight:600; font-size:15px; transition:transform .3s var(--ease);}
+  .cap a:hover{transform:translateY(-2px);}
+  .line{position:absolute; z-index:7; bottom:5vh; inset-inline:6vw; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); color:rgba(255,255,255,.6); font-size:13px;}
+  .line::before{content:""; position:absolute; top:6px; inset-inline:0; height:1px; background:rgba(255,255,255,.25);}
+  .line .fill{position:absolute; top:6px; right:0; height:1px; width:0; background:var(--sand); box-shadow:0 0 8px rgba(217,180,143,.7);}
+  .line span{position:relative; padding-top:20px; transition:color .4s ease;}
+  .line span::before{content:""; position:absolute; top:1px; right:0; width:11px; height:11px; border-radius:50%; background:#000; border:1.5px solid rgba(255,255,255,.5); transition:background .4s ease, border-color .4s ease;}
+  .line span.on{color:#fff;} .line span.on::before{background:var(--sand); border-color:var(--sand);}
+
+  /* ===== التعزية: من الجمعية، خارج القصة ===== */
+  .cond{position:relative; min-height:100vh; display:flex; align-items:center; background:#060807; color:#EDE6DA; overflow:hidden;}
+  .cond img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:20% 50%; opacity:0; transform:scale(1.06); transition:opacity 1.6s ease, transform 2.4s var(--ease);}
+  .cond.in img{opacity:1; transform:none;}
+  .cond .tx{position:relative; z-index:2; margin-inline-start:auto; margin-inline-end:0; width:min(560px, 100%); padding:0 6vw 0 0; opacity:0; transform:translateY(24px); transition:opacity 1.4s .4s ease, transform 1.4s .4s var(--ease);}
+  .cond.in .tx{opacity:1; transform:none;}
+  .cond .verse{font-family:Amiri, serif; font-size:clamp(30px, 4vw, 54px); color:var(--gold); line-height:1.6;}
+  .cond h2{font-weight:300; font-size:clamp(22px, 2.4vw, 32px); margin:18px 0 10px; line-height:1.6;}
+  .cond p{font-size:16px; line-height:2; opacity:.7;}
+  .cond a{display:inline-flex; margin-top:22px; border:1px solid rgba(227,180,122,.5); color:var(--gold); border-radius:999px; padding:11px 22px; font-size:14px;}
+
+  /* ===== بعد القصة ===== */
+  .after{background:var(--cream); border-radius:44px 44px 0 0; margin-top:-44px; position:relative; z-index:3; padding:90px 0 40px;}
+  .k{font-size:13px; letter-spacing:2px; color:#8F6A45;}
+  .after h2{font-weight:300; font-size:clamp(32px, 4.4vw, 60px); line-height:1.2; margin:10px 0 36px;}
+  .after h2 b{font-weight:800; color:var(--teal);}
+  .nums{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px;}
+  .num{background:#fff; border-radius:26px; padding:24px;}
+  .num b{display:block; font-size:clamp(34px, 4vw, 54px); font-weight:200; line-height:1; color:var(--teal); font-variant-numeric:tabular-nums;}
+  .num span{font-size:15px; color:#5B6663;}
+  .num.main{background:var(--teal);} .num.main b{color:#fff; font-weight:600;} .num.main span{color:rgba(255,255,255,.8);}
+  .posts{display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:4px 2px 14px;}
+  .posts::-webkit-scrollbar{display:none;}
+  .post{flex:none; width:clamp(200px, 20vw, 270px); scroll-snap-align:start; background:#fff; border-radius:22px; overflow:hidden; transition:transform .4s var(--ease);}
+  .post:hover{transform:translateY(-4px);}
+  .post img{display:block; width:100%; aspect-ratio:4 / 5; object-fit:cover; background:#E6EEED;}
+  .post div{display:flex; justify-content:space-between; padding:11px 14px; font-size:14px;}
+  .post span{color:#5B6663;}
+  .asso{display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:14px;}
+  .ac{border-radius:28px; padding:26px; min-height:230px; display:flex; flex-direction:column; gap:10px; transition:transform .4s var(--ease);}
+  .ac:hover{transform:translateY(-4px);}
+  .ac small{font-size:13px;}
+  .camp{background:#1A2B2B; color:#fff;} .camp small{color:var(--gold);}
+  .camp b.m{margin-top:auto; font-size:clamp(32px, 3.4vw, 46px); font-weight:800; font-variant-numeric:tabular-nums;}
+  .camp b.m span{font-size:14px; font-weight:300; opacity:.7;}
+  .camp .ln{height:7px; border-radius:999px; background:rgba(255,255,255,.14); overflow:hidden;} .camp .ln i{display:block; height:100%; width:0; background:var(--gold); border-radius:999px; transition:width 1.4s var(--ease);}
+  .blood{background:#FBEDEE; color:#5A1F29;} .blood small{color:#8E2F3D;}
+  .blood b.m{margin-top:auto; font-size:clamp(54px, 6vw, 84px); font-weight:800; color:#A8384A; line-height:1;}
+  .tools{background:#fff;} .tools small{color:#5B6663;}
+  .tools a{font-size:19px; font-weight:600; display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid rgba(20,28,27,.08);}
+  .cta{margin-top:70px; background:var(--teal); color:#fff; border-radius:36px; padding:56px 40px; text-align:center;}
+  .cta h2{color:#fff; margin:0 0 24px;} .cta h2 b{color:var(--sand);}
+  .cta a{display:inline-flex; background:#fff; color:var(--teal); border-radius:999px; padding:16px 32px; font-weight:600; font-size:17px;}
+  footer{display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:30px 0 10px; font-size:13px; color:#5B6663;}
+  footer nav{display:flex; gap:16px; flex-wrap:wrap;} footer a{color:var(--teal);}
+  .sec{margin-top:70px;}
+
+  @media (max-width:820px){
+    .wrap{padding:0 18px;}
+    .bar{padding:14px 16px;}
+    .cap{bottom:14vh; inset-inline:6vw;}
+    .line{font-size:11px; bottom:4vh;}
+    .shot::after{background:linear-gradient(0deg, rgba(10,14,14,.85) 0%, rgba(10,14,14,.1) 60%);}
+    .cond{align-items:flex-end; padding-bottom:10vh;} .cond img{object-position:18% 50%; opacity:.0;} .cond.in img{opacity:.55;}
+    .cond .tx{padding:0 6vw;}
+    .nums{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+    .asso{grid-template-columns:1fr;}
+    .cta{padding:40px 22px;}
+  }
+  @media (prefers-reduced-motion: reduce){ .cond img, .cond .tx{transition:none;} }
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><a class="b" href="/v5/"><span><img src="/assets/bawabat-zara-icon.png" alt="" /></span>بوابة زارة</a><a class="go" href="/bayanat/">سجّل مناسبتك</a></header>
+
+<section class="story" id="story" aria-label="قصة فرحة">
+  <div class="stage">
+    <div class="shot s1"><img src="/assets/story/grad.webp" alt="شاب يحتفل بتخرّجه مع أبيه" /></div>
+    <div class="shot s2"><img src="/assets/story/work.webp" alt="الشاب نفسه يستلم درع تكريم في عمله" /></div>
+    <div class="shot s3"><img src="/assets/story/marriage.webp" alt="الشاب نفسه يوقّع عقد قرانه بحضور أبيه والشيخ" /></div>
+    <div class="shot s4"><img src="/assets/story/baby.webp" alt="الشاب نفسه يحمل مولوده وأبوه يلمس الحفيد" /></div>
+
+    <div class="intro" id="intro">
+      <h1>كل فرحة<br>في العوامية<br><b>لها مكان.</b></h1>
+      <p>هذي قصة فرحة.. يمكن تكون قصتك. بوابة زارة من جمعية العوامية الخيرية توثّق مناسباتكم وتنشرها باسمكم.</p>
+      <span class="hint"><i></i>انزل وتابع القصة</span>
+    </div>
+
+    <div class="cap"><small>الفصل الأول</small><h2>البداية.. تخرّج</h2><p>سنين تعب، وأبوك أول من يفرح. سجّل تخرّجك وتنشره الجمعية باسمك.</p><a href="/bayanat/?cat=graduates">سجّل تخرّجك ←</a></div>
+    <div class="cap"><small>الفصل الثاني</small><h2>أول نجاح</h2><p>ترقية، تكريم أو إنجاز.. الفرحة تستاهل تنقال للكل.</p><a href="/bayanat/?cat=congrats">سجّل تهنئة ←</a></div>
+    <div class="cap"><small>الفصل الثالث</small><h2>نصف الدين</h2><p>عقد القران.. فرحة العائلة كلها، والأب جنبك مثل ما كان يوم تخرّجك.</p><a href="/bayanat/?cat=marriages">سجّل عقد قرانك ←</a></div>
+    <div class="cap"><small>الفصل الرابع</small><h2>وتكبر الفرحة</h2><p>قدوم مولود.. والجد اللي فرح بتخرّجك، يفرح اليوم بحفيده.</p><a href="/bayanat/?cat=births">سجّل مولودك ←</a></div>
+
+    <div class="line" id="line" aria-hidden="true"><i class="fill" id="fill"></i><span>التخرّج</span><span>أول نجاح</span><span>عقد القران</span><span>المولود</span></div>
+  </div>
+</section>
+
+<section class="cond" id="cond" aria-label="تعزية ومواساة">
+  <img src="/assets/story/condolence.webp" alt="" loading="lazy" />
+  <div class="tx">
+    <div class="verse">إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ</div>
+    <h2>وفي الحزن.. تشارك جمعية العوامية الخيرية أهلها مصابهم</h2>
+    <p>تنشر الجمعية التعازي والمواساة لأهالي العوامية والشخصيات والجهات، بعد تأكيد الخبر من العائلة أو الجهات الرسمية.</p>
+    <a href="https://www.awamiach.sa/pages/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D8%A7%D9%84%D9%88%D9%81%D9%8A%D8%A7%D8%AA/" target="_blank" rel="noopener">أخبار الوفيات</a>
+  </div>
+</section>
+
+<div class="after" id="after">
+  <div class="wrap">
+    <span class="k">بالأرقام</span>
+    <h2>فرح <b>أهلنا</b> موثّق</h2>
+    <div class="nums">
+      <div class="num main"><b id="tot">—</b><span>مناسبة موثّقة</span></div>
+      <div class="num"><b data-n="graduates">—</b><span>خريج وخريجة</span></div>
+      <div class="num"><b data-n="births">—</b><span>مولود</span></div>
+      <div class="num"><b data-n="marriages">—</b><span>عقد قران</span></div>
+    </div>
+
+    <div class="sec">
+      <span class="k">من حساب الجمعية</span>
+      <h2>آخر <b>الفرح</b></h2>
+      <div class="posts" id="posts"></div>
+    </div>
+
+    <div class="sec">
+      <span class="k">من الجمعية</span>
+      <h2>وفي <b>الجمعية</b> بعد</h2>
+      <div class="asso">
+        <a class="ac camp" href="/mabna/"><small>حملة «ألف في ألف» · المبنى الإداري</small><b style="font-size:24px; font-weight:600;">ألف مساهم.. لمستقبل الجمعية</b><b class="m" id="raised">—</b><span class="ln"><i id="ln"></i></span></a>
+        <a class="ac blood" href="/blood/"><small>التبرع بالدم · كل اثنين مساءً</small><b class="m" id="units">—</b><b id="unitsL" style="font-weight:400; font-size:18px;">وحدة دم هالسنة</b></a>
+        <div class="ac tools"><small>أدوات</small><a href="/guide/">دليل الخدمات <span aria-hidden="true">←</span></a><a href="/kaffarat/">حاسبة الكفارات <span aria-hidden="true">←</span></a><a href="/suggest/">صندوق المقترحات <span aria-hidden="true">←</span></a></div>
+      </div>
+    </div>
+
+    <div class="cta"><h2>فرحتك <b>الجاية</b> نوثّقها معك</h2><a href="/bayanat/">سجّل مناسبتك الآن ←</a></div>
+    <footer><span>جمعية العوامية الخيرية للخدمات الاجتماعية</span><nav aria-label="روابط"><a href="/">الواجهة الحالية</a><a href="/album/">المعرض</a><a href="/policy/">سياسة النشر</a><a href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">التبرعات</a><a href="/Login/">دخول الموظفين</a></nav></footer>
+  </div>
+</div>
+
+<script>
+(function(){
+  var W = "https://zara-cv.murtada-ud.workers.dev", KEY = "AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var clamp = function(v){ return Math.max(0, Math.min(1, v)); };
+  var fmt = function(n){ return Math.round(n).toLocaleString("en-US"); };
+  var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+
+  // ===== القصة =====
+  var story = document.getElementById("story"), shots = story.querySelectorAll(".shot"), caps = story.querySelectorAll(".cap"), intro = document.getElementById("intro");
+  var fill = document.getElementById("fill"), dots = document.querySelectorAll("#line span"), bar = document.getElementById("bar"), after = document.getElementById("after");
+  var ticking = false;
+  function tick(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
+  function frame(){
+    ticking = false; var vh = innerHeight;
+    var r = story.getBoundingClientRect(), p = clamp(-r.top / (story.offsetHeight - vh));
+    var c = p * 4.6 - 0.45;   // ‎-0.45..0 = الافتتاحية، ثم 0..4 الفصول الأربعة
+    // الافتتاحية تتلاشى وتطلع لفوق
+    var io = reduce ? (c < 0 ? 1 : 0) : clamp(-c / 0.3);
+    intro.style.opacity = io; intro.style.transform = "translateY(" + (-(1 - io) * 60) + "px)";
+    Array.prototype.forEach.call(shots, function(s, i){
+      // كل صورة تدخل بمسح من اليمين لليسار فوق اللي قبلها، وتقرّب ببطء وهي ظاهرة
+      var w = i === 0 ? 1 : clamp((c - i + 0.18) / 0.36), e = 1 - Math.pow(1 - w, 3);
+      s.style.clipPath = i === 0 ? "none" : "inset(0 0 0 " + ((1 - e) * 100) + "%)";
+      var local = clamp(c - i + 0.2), z = reduce ? 1 : 1.14 - local * 0.12;
+      s.querySelector("img").style.transform = "scale(" + z + ")";
+    });
+    Array.prototype.forEach.call(caps, function(cp, i){
+      var a = reduce ? (c >= i - 0.1 && c < i + 0.85 ? 1 : 0) : clamp(Math.min((c - i + 0.02) / 0.16, (i + 0.86 - c) / 0.16));
+      cp.style.opacity = a; cp.style.transform = "translateY(" + ((1 - a) * 30) + "px)"; cp.style.pointerEvents = a > .5 ? "auto" : "none";
+    });
+    var lp = clamp(c / 3.7); fill.style.width = (lp * 100) + "%";
+    Array.prototype.forEach.call(dots, function(d, i){ d.classList.toggle("on", c >= i - 0.1); });
+    bar.classList.toggle("solid", after.getBoundingClientRect().top < 70);
+  }
+  addEventListener("scroll", tick, { passive: true }); addEventListener("resize", tick); tick();
+
+  // التعزية تظهر بهدوء لما توصلها
+  new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add("in"); }); }, { threshold: .3 }).observe(document.getElementById("cond"));
+
+  // ===== البيانات الحية =====
+  (function(){
+    var cc = {}; try{ cc = JSON.parse(localStorage.getItem("zaraHomeCounts") || "{}") || {}; }catch(e){}
+    var done = function(n){ var t = 0; Object.keys(n).forEach(function(k){ t += +n[k] || 0; }); Array.prototype.forEach.call(document.querySelectorAll("[data-n]"), function(el){ el.textContent = "+" + fmt(n[el.getAttribute("data-n")] || 0); }); document.getElementById("tot").textContent = "+" + fmt(t); };
+    if(cc.n && cc.t && Date.now() - cc.t < 3600000) return done(cc.n);
+    var FS = "https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents:runAggregationQuery?key=" + KEY;
+    var agg = function(fs){ return fetch(FS, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: "events" }], where: fs.length > 1 ? { compositeFilter: { op: "AND", filters: fs } } : fs[0] }, aggregations: [{ alias: "n", count: {} }] } }) }).then(function(r){ return r.json(); }).then(function(d){ var v = d && d[0] && d[0].result && d[0].result.aggregateFields && d[0].result.aggregateFields.n; return v ? +v.integerValue : 0; }); };
+    var out = {};
+    Promise.all(["graduates", "births", "marriages", "congrats", "deaths"].map(function(k){ var f = { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: k } } }; return Promise.all([agg([f]), agg([f, { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "pending" } } }])]).then(function(r){ out[k] = Math.max(0, r[0] - r[1]); }); })).then(function(){ try{ localStorage.setItem("zaraHomeCounts", JSON.stringify({ t: Date.now(), n: out })); }catch(e){} done(out); }).catch(function(){});
+  })();
+  var T = { congrats: "تهنئة", birth: "مولود", marriage: "عقد قران", condolence: "تعزية", pride: "فخر عوام", grad: "تخرّج" };
+  fetch(W + "/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){
+    document.getElementById("posts").innerHTML = (j.posts || []).slice(0, 10).map(function(p){ var calm = p.type === "condolence"; return '<a class="post" href="' + esc(p.link) + '" target="_blank" rel="noopener"><img src="' + esc(p.img) + '" alt="منشور ' + esc(T[p.type] || "") + '" loading="lazy" referrerpolicy="no-referrer"' + (calm ? ' style="filter:saturate(.7)"' : '') + ' /><div><b>' + esc(T[p.type] || "مناسبة") + '</b><span>' + (calm ? "رحمهم الله" : "♥ " + (p.likes || 0)) + '</span></div></a>'; }).join("");
+  }).catch(function(){});
+  fetch(W + "/api/awamia").then(function(r){ return r.json(); }).then(function(j){
+    var c = j.campaign; if(c){ document.getElementById("raised").innerHTML = fmt(c.raised) + ' <span>ريال من مليون</span>'; var l = document.getElementById("ln"); new IntersectionObserver(function(es){ if(es[0].isIntersecting) l.style.width = (c.raised / c.target * 100).toFixed(1) + "%"; }, { threshold: .4 }).observe(l); }
+    var b = j.blood || {}, t = (b.items || []).filter(function(x){ return x.date && x.date.slice(0, 4) === b.year; }).reduce(function(s, x){ return s + x.units; }, 0);
+    if(t){ document.getElementById("units").textContent = fmt(t); document.getElementById("unitsL").textContent = "وحدة دم في " + b.year; }
+  }).catch(function(){});
+})();
+</script>
+<script src="/assets/ask.js?v=2" defer></script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>
