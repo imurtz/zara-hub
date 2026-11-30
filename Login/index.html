@@ -1130,6 +1130,14 @@
 #spRoot .sp-head h2{font-size:22px;margin:0 0 4px}
 #spRoot .sp-head p{margin:0;color:var(--sp-s);font-size:13.5px}
 #spRoot .sp-acts{display:flex;gap:8px;flex-wrap:wrap}
+#spRoot .sp-mo-ph{display:block;font-size:12px;color:#6B7775;margin-top:2px}
+#spRoot .sp-cf{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+#spRoot .sp-cb{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:#8A9391;cursor:pointer}
+#spRoot .sp-cb:disabled{cursor:default}
+#spRoot .sp-cb i{width:15px;height:15px;border:1.5px solid #B5BFBD;border-radius:4px;background:#fff;display:inline-flex;align-items:center;justify-content:center}
+#spRoot .sp-cb.on i::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+#spRoot .sp-cb.on.confirmed{color:#3d7a5a}#spRoot .sp-cb.on.confirmed i{background:#3d7a5a;border-color:#3d7a5a}
+#spRoot .sp-cb.on.follow{color:#A0703F}#spRoot .sp-cb.on.follow i{background:#B88D66;border-color:#B88D66}
 #spRoot .sp-btn{border:0;background:var(--sp-t);color:#fff;border-radius:12px;padding:9px 16px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 #spRoot .sp-btn.ghost{background:#fff;color:var(--sp-t);border:1px solid var(--sp-l)}
 #spRoot .sp-btn:disabled{opacity:.5;cursor:default}
@@ -4217,7 +4225,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var k = String(i + 1), rid = spUI.taken[k], r = rid ? byId[rid] : null;
       if(r){
         var st = spSt(r.status), img = r.logoType === "application/pdf" ? '<span class="sp-pdf">PDF</span>' : '<img src="' + spEsc(r.logoUrl) + '" alt="" loading="lazy">';
-        h += '<div class="sp-mo taken"><div class="sp-mo-h"><span>' + k + ' · ' + m + '<small>' + SP_HIJRI[i] + '</small></span><i style="background:' + st.c + '">' + st.l + '</i></div><a class="sp-mo-logo" href="' + spEsc(r.logoUrl) + '" target="_blank" rel="noopener">' + img + '</a><b>' + spEsc(r.org) + '</b></div>';
+        h += '<div class="sp-mo taken"><div class="sp-mo-h"><span>' + k + ' · ' + m + '<small>' + SP_HIJRI[i] + '</small></span><i style="background:' + st.c + '">' + st.l + '</i></div><a class="sp-mo-logo" href="' + spEsc(r.logoUrl) + '" target="_blank" rel="noopener">' + img + '</a><b>' + spEsc(r.org) + '</b>' + (r.phone ? '<small class="sp-mo-ph" dir="ltr">' + spEsc(r.phone) + '</small>' : '') +
+          '<div class="sp-cf">' + [["confirmed", "مؤكد"], ["follow", "يحتاج متابعة للتأكيد"]].map(function(o){
+            var on = o[0] === "confirmed" ? r.status === "confirmed" : r.status !== "confirmed";
+            return '<button type="button" class="sp-cb' + (on ? ' on ' + o[0] : '') + '"' + (edit ? ' data-sp="cf" data-v="' + o[0] + '" data-id="' + r.id + '"' : ' disabled') + '><i></i>' + o[1] + '</button>';
+          }).join("") + '</div></div>';
       } else if(rid){
         h += '<div class="sp-mo taken"><div class="sp-mo-h"><span>' + k + ' · ' + m + '<small>' + SP_HIJRI[i] + '</small></span></div><b class="sp-muted">محجوز (طلب غير موجود)</b>' + (edit ? '<button type="button" class="sp-mini" data-sp="free" data-m="' + k + '">تحرير الشهر</button>' : "") + '</div>';
       } else {
@@ -4365,6 +4377,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(a === "pdf") spPdf();
     else if(a === "del" && can("sponsor.edit")) spDelete(b.getAttribute("data-id"));
     else if(a === "free" && can("sponsor.edit")) spFree(+b.getAttribute("data-m"));
+    else if(a === "cf" && can("sponsor.edit")){
+      var r = spUI.reqs.find(function(x){ return x.id === b.getAttribute("data-id"); }); if(!r) return;
+      var v = b.getAttribute("data-v") === "confirmed" ? "confirmed" : "contacted";
+      if((r.status === "confirmed") !== (v === "confirmed")) spSetStatus(r.id, v);
+    }
   });
   document.addEventListener("change", function(e){
     var el = e.target; if(!el.closest || !el.closest("#spRoot")) return;
