@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>بوابة زارة — نموذج تجريبي</title>
+<meta name="robots" content="noindex" />
+<meta name="description" content="بوابة زارة: سجّل مناسبتك وتنشرها جمعية العوامية الخيرية باسمكم." />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#243A39" />
+<link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --dark:#243A39; --teal:#324C4B; --teal-soft:#E6EEED; --accent:#D9B48F; --ink:#141C1B; --ink-2:#5B6663; --bg:#F2F4F3; --hair:rgba(20,28,27,.08); --ease:cubic-bezier(.22,.9,.24,1); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Readex Pro', system-ui, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+  .wrap{max-width:1280px; margin:0 auto; padding:0 32px;}
+
+  /* ===== الواجهة ===== */
+  .hero{background:var(--dark); color:#fff; border-radius:0 0 48px 48px; padding:20px 0 64px; position:relative; overflow:hidden;}
+  .hero::before{content:""; position:absolute; width:520px; height:520px; border-radius:50%; background:radial-gradient(circle, rgba(217,180,143,.18), transparent 70%); top:-160px; left:-120px; pointer-events:none;}
+  .top{display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; position:relative; z-index:2;}
+  .brand{display:flex; align-items:center; gap:12px; font-weight:600; font-size:20px;}
+  .brand span{width:48px; height:48px; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center;}
+  .brand img{width:34px; height:35px; object-fit:contain;}
+  .nav{display:flex; gap:4px; flex-wrap:wrap; background:rgba(255,255,255,.08); border-radius:999px; padding:6px;}
+  .nav a{padding:10px 18px; border-radius:999px; font-size:15px; color:rgba(255,255,255,.8); transition:background .25s ease, color .25s ease;}
+  .nav a:hover{background:rgba(255,255,255,.1); color:#fff;}
+  .nav a.on{background:rgba(255,255,255,.14); color:#fff;}
+  .hgrid{display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:32px; align-items:center; margin-top:56px; position:relative; z-index:2;}
+  .pill{align-self:flex-start; display:inline-flex; font-size:14px; color:var(--accent); border:1px solid rgba(217,180,143,.4); border-radius:999px; padding:6px 16px;}
+  .hl{display:flex; flex-direction:column; gap:22px;}
+  .hl h1{font-size:clamp(46px, 6.2vw, 78px); font-weight:700; line-height:1.15; letter-spacing:-1.5px;}
+  .hl h1 em{font-style:normal; color:var(--accent);}
+  .hl p{font-size:20px; line-height:1.9; color:rgba(255,255,255,.78); max-width:30em;}
+  .cats{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-top:8px;}
+  .cat{display:flex; align-items:center; gap:14px; background:#fff; color:var(--ink); border-radius:24px; padding:18px 20px; transition:transform .4s var(--ease), box-shadow .4s var(--ease);}
+  .cat:hover{transform:translateY(-4px); box-shadow:0 18px 40px rgba(0,0,0,.25);}
+  .cat svg{flex:none; width:48px; height:48px; background:var(--teal-soft); border-radius:15px; padding:10px; color:var(--teal);}
+  .cat b{display:block; font-size:20px; font-weight:600;}
+  .cat small{display:block; font-size:14px; color:var(--ink-2);}
+  .cat i{margin-inline-start:auto; font-style:normal; color:var(--teal); font-size:20px; transition:transform .4s var(--ease);}
+  .cat:hover i{transform:translateX(-4px);}
+  .stack{position:relative; height:520px;}
+  .stack img{position:absolute; aspect-ratio:4 / 5; object-fit:cover; border-radius:26px; box-shadow:0 30px 60px rgba(0,0,0,.35); background:#2e4746; transition:transform .6s var(--ease);}
+  .stack .s1{top:60px; right:0; width:56%; transform:rotate(6deg);}
+  .stack .s2{top:10px; left:4%; width:62%; transform:rotate(-5deg);}
+  .stack:hover .s1{transform:rotate(9deg) translateX(10px);}
+  .stack:hover .s2{transform:rotate(-8deg) translateX(-10px);}
+  .badge{position:absolute; bottom:24px; right:10%; background:#fff; color:var(--ink); border-radius:20px; padding:14px 18px; box-shadow:0 20px 40px rgba(0,0,0,.25); display:flex; align-items:center; gap:12px; font-size:15px;}
+  .badge i{width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px rgba(217,180,143,.3);}
+  .badge[hidden]{display:none;}
+
+  /* ===== الأرقام ===== */
+  .nums{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; margin-top:56px;}
+  .num{background:#fff; border-radius:28px; padding:26px; display:flex; flex-direction:column; gap:4px;}
+  .num b{font-size:clamp(36px, 4vw, 52px); font-weight:700; line-height:1; color:var(--teal); font-variant-numeric:tabular-nums;}
+  .num span{font-size:16px; color:var(--ink-2);}
+  .num.main{background:var(--accent);}
+  .num.main b, .num.main span{color:#2A1D10;}
+
+  /* ===== آخر المناسبات ===== */
+  .sec{margin-top:64px;}
+  .sec-h{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:22px;}
+  .sec-h h2{font-size:clamp(28px, 3.2vw, 40px); font-weight:600;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap;}
+  .chips button{font-size:15px; border:none; border-radius:999px; padding:10px 18px; min-height:44px; background:#fff; color:var(--ink); cursor:pointer; transition:background .25s ease;}
+  .chips button.on{background:var(--ink); color:#fff;}
+  .posts{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px;}
+  .post{background:#fff; border-radius:28px; overflow:hidden; transition:transform .4s var(--ease), box-shadow .4s var(--ease); display:block;}
+  .post:hover{transform:translateY(-4px); box-shadow:0 18px 40px rgba(20,28,27,.12);}
+  .post img{width:100%; aspect-ratio:4 / 5; object-fit:cover; display:block; background:var(--teal-soft);}
+  .post.calm img{filter:saturate(.75);}
+  .post div{padding:14px 18px; display:flex; justify-content:space-between; gap:8px; font-size:15px;}
+  .post b{font-weight:600;}
+  .post span{color:var(--ink-2);}
+  .empty{background:#fff; border-radius:28px; padding:30px; color:var(--ink-2); grid-column:1 / -1;}
+
+  /* ===== الخطوات ===== */
+  .steps{background:#fff; border-radius:36px; padding:40px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:24px;}
+  .step{display:flex; gap:16px; align-items:flex-start;}
+  .step b{flex:none; width:52px; height:52px; border-radius:50%; background:var(--teal); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px;}
+  .step:last-child b{background:var(--accent); color:#2A1D10;}
+  .step h3{font-size:21px; font-weight:600; margin-bottom:6px;}
+  .step p{font-size:16px; line-height:1.8; color:var(--ink-2);}
+  .steps-cta{grid-column:1 / -1; display:flex; justify-content:center; padding-top:8px;}
+  .btn{display:inline-flex; align-items:center; gap:10px; border-radius:999px; padding:15px 28px; min-height:52px; font-weight:600; font-size:16px; background:var(--teal); color:#fff; transition:transform .3s var(--ease);}
+  .btn:hover{transform:translateY(-2px);}
+
+  /* ===== من الجمعية ===== */
+  .asso{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px;}
+  .ac{border-radius:32px; padding:28px; display:flex; flex-direction:column; gap:12px; min-height:260px; transition:transform .4s var(--ease);}
+  .ac:hover{transform:translateY(-4px);}
+  .ac small{font-size:14px;}
+  .ac-camp{background:#1A2B2B; color:#fff;}
+  .ac-camp small{color:#E3B47A;}
+  .ac-camp .big{font-size:40px; font-weight:700; margin-top:auto; font-variant-numeric:tabular-nums;}
+  .ac-camp .big span{font-size:15px; font-weight:400; color:rgba(255,255,255,.7);}
+  .bar{height:8px; border-radius:999px; background:rgba(255,255,255,.14); overflow:hidden;}
+  .bar i{display:block; width:0; height:100%; border-radius:999px; background:#E3B47A; transition:width 1.4s var(--ease);}
+  .ac-blood{background:#FBEDEE; color:#5A1F29;}
+  .ac-blood small{color:#8E2F3D;}
+  .ac-blood .big{font-size:64px; font-weight:700; color:#A8384A; line-height:1; margin-top:auto;}
+  .ac-blood b:last-child{font-size:20px; font-weight:500;}
+  .ac-tools{background:#fff;}
+  .ac-tools small{color:var(--ink-2);}
+  .ac-tools a{font-size:21px; font-weight:600; display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--hair);}
+  .ac-tools a:hover{color:var(--teal);}
+  .ac-tools button{margin-top:auto; align-self:flex-start; border:none; background:none; font-size:15px; color:var(--teal); cursor:pointer; padding:8px 0; min-height:44px;}
+
+  footer{margin-top:64px; padding:28px 0 44px; border-top:1px solid var(--hair); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--ink-2);}
+  footer nav{display:flex; gap:18px; flex-wrap:wrap;}
+  footer a{color:var(--teal);}
+
+  @media (max-width:900px){
+    .hgrid{grid-template-columns:1fr; margin-top:36px;}
+    .stack{height:380px; max-width:420px; margin:0 auto; width:100%;}
+    .nums{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+    .posts{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+    .post{border-radius:20px;} .post div{padding:10px 12px; font-size:13.5px;}
+    .steps{grid-template-columns:1fr; padding:26px;}
+    .asso{grid-template-columns:1fr;}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 16px;}
+    .hero{border-radius:0 0 32px 32px; padding-bottom:44px;}
+    .nav{display:none;}
+    .cats{grid-template-columns:1fr 1fr; gap:8px;}
+    .cat{padding:14px; gap:10px; border-radius:20px;} .cat svg{width:40px; height:40px; padding:8px;} .cat b{font-size:17px;} .cat i{display:none;}
+    .hl p{font-size:17px;}
+    .stack{height:320px;}
+    .num{padding:18px; border-radius:22px;}
+    .chips{overflow-x:auto; flex-wrap:nowrap; width:100%;}
+    .chips button{flex:none;}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="/v2/"><span><img src="/assets/bawabat-zara-icon.png" alt="" /></span>بوابة زارة</a>
+      <nav class="nav" aria-label="القائمة الرئيسية">
+        <a class="on" href="#cats">المناسبات</a>
+        <a href="#how">كيف تعمل</a>
+        <a href="#asso">الجمعية</a>
+        <a href="/Login/">الموظفين</a>
+      </nav>
+    </div>
+    <div class="hgrid">
+      <div class="hl">
+        <span class="pill">خدمة مجانية من جمعية العوامية الخيرية</span>
+        <h1>وش <em>مناسبتك</em>؟</h1>
+        <p>اختر نوعها، عبّئ بياناتها في دقائق، وتنشرها الجمعية باسمكم. بدون حساب ولا تطبيق.</p>
+        <div class="cats" id="cats">
+          <a class="cat" href="/bayanat/?cat=graduates" data-zt="v2 تخرج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z"/><path d="M6.5 11.6V16c1.6 1.5 3.5 2.2 5.5 2.2s3.9-.7 5.5-2.2v-4.4"/></svg><span><b>تخرّج</b><small data-n="graduates">موثّقة</small></span><i aria-hidden="true">←</i></a>
+          <a class="cat" href="/bayanat/?cat=births" data-zt="v2 مولود"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 10h.01M15 10h.01"/></svg><span><b>مولود</b><small data-n="births">موثّقة</small></span><i aria-hidden="true">←</i></a>
+          <a class="cat" href="/bayanat/?cat=marriages" data-zt="v2 عقد قران"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="13.5" r="5.5"/><circle cx="15" cy="13.5" r="5.5"/></svg><span><b>عقد قران</b><small data-n="marriages">موثّقة</small></span><i aria-hidden="true">←</i></a>
+          <a class="cat" href="/bayanat/?cat=congrats" data-zt="v2 تهنئة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/></svg><span><b>تهنئة</b><small data-n="congrats">موثّقة</small></span><i aria-hidden="true">←</i></a>
+        </div>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <img class="s1" id="h1" alt="" referrerpolicy="no-referrer" />
+        <img class="s2" id="h2" alt="" referrerpolicy="no-referrer" />
+        <div class="badge" id="hb" hidden><i></i><span id="hbt"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="nums" aria-label="الأرقام">
+    <div class="num main"><b id="tot">—</b><span>مناسبة موثّقة</span></div>
+    <div class="num"><b data-big="graduates">—</b><span>خريج وخريجة</span></div>
+    <div class="num"><b data-big="births">—</b><span>مولود</span></div>
+    <div class="num"><b data-big="marriages">—</b><span>عقد قران</span></div>
+  </section>
+
+  <section class="sec" aria-label="آخر المناسبات">
+    <div class="sec-h"><h2>آخر المناسبات</h2><div class="chips" id="chips" role="tablist" aria-label="نوع المناسبة"></div></div>
+    <div class="posts" id="posts"><div class="empty">جارٍ التحميل…</div></div>
+  </section>
+
+  <section class="sec" id="how" aria-label="كيف تعمل">
+    <div class="steps">
+      <div class="step"><b>١</b><div><h3>اختر المناسبة</h3><p>تخرّج، مولود، عقد قران أو تهنئة.</p></div></div>
+      <div class="step"><b>٢</b><div><h3>عبّئ البيانات</h3><p>نموذج واحد من جوالك في دقائق.</p></div></div>
+      <div class="step"><b>٣</b><div><h3>تنشرها الجمعية</h3><p>وتتابع طلبك برابط لين النشر.</p></div></div>
+      <div class="steps-cta"><a class="btn" href="/bayanat/" data-zt="v2 سجل مناسبتك">سجّل مناسبتك ←</a></div>
+    </div>
+  </section>
+
+  <section class="sec" id="asso" aria-label="من الجمعية">
+    <div class="sec-h"><h2>من الجمعية</h2></div>
+    <div class="asso">
+      <a class="ac ac-camp" href="/mabna/" data-zt="v2 المبنى"><small>حملة «ألف في ألف»</small><b style="font-size:26px; font-weight:600;">ألف مساهم.. لمستقبل الجمعية</b><b class="big" id="raised">—</b><span class="bar"><i id="bar"></i></span></a>
+      <a class="ac ac-blood" href="/blood/" data-zt="v2 الدم"><small>التبرع بالدم · كل اثنين مساءً</small><b class="big" id="units">—</b><b id="unitsLbl">وحدة دم هالسنة</b></a>
+      <div class="ac ac-tools"><small>أدوات</small><a href="/guide/">دليل الخدمات <span aria-hidden="true">←</span></a><a href="/kaffarat/">حاسبة الكفارات <span aria-hidden="true">←</span></a><a href="/suggest/">صندوق المقترحات <span aria-hidden="true">←</span></a><button type="button" id="askBtn">اسأل الجمعية ←</button></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>جمعية العوامية الخيرية للخدمات الاجتماعية</span>
+    <nav aria-label="روابط"><a href="/">الواجهة الحالية</a><a href="/week/">مناسبات الأسبوع</a><a href="/album/">المعرض</a><a href="/policy/">سياسة النشر</a><a href="https://www.awamiach.sa/projects/" target="_blank" rel="noopener">التبرعات</a><a href="/Login/">دخول الموظفين</a></nav>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var W = "https://zara-cv.murtada-ud.workers.dev", KEY = "AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8";
+  var FS = "https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents:runAggregationQuery?key=" + KEY;
+  var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var ar = function(n){ return Number(n).toLocaleString("ar-SA"); };
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function count(el, to, plus){ if(!el) return; if(reduce){ el.textContent = (plus ? "+" : "") + ar(to); return; } var t0 = null; var f = function(ts){ if(!t0) t0 = ts; var p = Math.min(1, (ts - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (plus ? "+" : "") + ar(Math.round(to * e)); if(p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+  // الأعداد: نفس منطق الرئيسية (المعتمد = الكل − قيد المراجعة)، مع ذاكرة ساعة مشتركة
+  var CATS = ["graduates", "births", "marriages", "congrats", "deaths"], got = {}, cache = {};
+  try{ cache = JSON.parse(localStorage.getItem("zaraHomeCounts") || "{}") || {}; }catch(e){}
+  function agg(filters){ return fetch(FS, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: "events" }], where: filters.length > 1 ? { compositeFilter: { op: "AND", filters: filters } } : filters[0] }, aggregations: [{ alias: "n", count: {} }] } }) }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ var v = d && d[0] && d[0].result && d[0].result.aggregateFields && d[0].result.aggregateFields.n; return v ? parseInt(v.integerValue, 10) : null; }); }
+  function show(){
+    var t = 0; CATS.forEach(function(c){ t += got[c] || 0; });
+    ["graduates", "births", "marriages", "congrats"].forEach(function(c){ if(got[c] == null) return; var s = document.querySelector('[data-n="' + c + '"]'); if(s) s.textContent = ar(got[c]) + " موثّقة"; count(document.querySelector('[data-big="' + c + '"]'), got[c], true); });
+    if(t) count(document.getElementById("tot"), t, true);
+  }
+  var fresh = cache.t && Date.now() - cache.t < 3600000 && cache.n;
+  if(fresh){ CATS.forEach(function(c){ got[c] = cache.n[c] || 0; }); show(); }
+  else Promise.all(CATS.map(function(c){
+    var f = { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: c } } };
+    return agg([f]).then(function(all){ if(!all) return null; return agg([f, { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "pending" } } }]).then(function(p){ return p == null ? null : Math.max(0, all - p); }); }).then(function(n){ if(n != null) got[c] = n; });
+  })).then(function(){ show(); try{ var n = {}; CATS.forEach(function(c){ n[c] = got[c] || 0; }); if(Object.keys(got).length === CATS.length) localStorage.setItem("zaraHomeCounts", JSON.stringify({ t: Date.now(), n: n })); }catch(e){} }).catch(function(){});
+
+  // آخر المناسبات + صور الواجهة: من حساب الجمعية (تتحدّث كل ساعة)
+  var T = { congrats: "تهنئة", birth: "مولود", marriage: "عقد قران", condolence: "تعزية", pride: "فخر عوام", grad: "تخرّج" };
+  var F = [["", "الكل"], ["birth", "مواليد"], ["marriage", "عقد قران"], ["congrats", "تهاني"], ["grad", "تخرّج"], ["pride", "فخر عوام"], ["condolence", "تعازي"]];
+  var posts = [], f = "";
+  function render(){
+    var have = {}; posts.forEach(function(p){ have[p.type] = 1; });
+    document.getElementById("chips").innerHTML = F.filter(function(x){ return !x[0] || have[x[0]]; }).map(function(x){ return '<button type="button" role="tab" aria-selected="' + (f === x[0]) + '" class="' + (f === x[0] ? "on" : "") + '" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join("");
+    var list = posts.filter(function(p){ return !f || p.type === f; }).slice(0, 8);
+    document.getElementById("posts").innerHTML = list.length ? list.map(function(p){ var calm = p.type === "condolence"; return '<a class="post' + (calm ? " calm" : "") + '" href="' + esc(p.link) + '" target="_blank" rel="noopener" data-zt="v2 منشور"><img src="' + esc(p.img) + '" alt="منشور ' + esc(T[p.type] || "مناسبة") + '" loading="lazy" referrerpolicy="no-referrer" /><div><b>' + esc(T[p.type] || "مناسبة") + '</b><span>' + (calm ? "رحمهم الله" : "♥ " + ar(p.likes || 0)) + '</span></div></a>'; }).join("") : '<div class="empty">ما فيه منشورات من هذا النوع حالياً.</div>';
+  }
+  document.getElementById("chips").addEventListener("click", function(e){ var b = e.target.closest("[data-f]"); if(!b) return; f = b.getAttribute("data-f"); render(); });
+  fetch(W + "/api/ig/feed").then(function(r){ return r.json(); }).then(function(j){
+    posts = (j.posts || []).filter(function(p){ return p.img; }); render();
+    var nc = posts.filter(function(p){ return p.type !== "condolence"; });
+    if(nc[0]){ var a = document.getElementById("h2"); a.src = nc[0].img; }
+    if(nc[1]){ var b = document.getElementById("h1"); b.src = nc[1].img; }
+    if(posts[0]){ var fresh = posts[0].ts && Date.now() - posts[0].ts < 864e5; document.getElementById("hbt").innerHTML = "<b>" + (fresh ? "جديد اليوم" : "آخر ما نُشر") + "</b> · " + esc(T[posts[0].type] || "مناسبة"); document.getElementById("hb").hidden = false; }
+  }).catch(function(){ document.getElementById("posts").innerHTML = '<div class="empty">تعذّر تحميل المنشورات، حاول بعد شوي.</div>'; });
+
+  // من الجمعية: حملة المبنى + وحدات الدم من موقع الجمعية
+  fetch(W + "/api/awamia").then(function(r){ return r.json(); }).then(function(j){
+    var c = j.campaign; if(c && c.target){ var pct = c.raised / c.target * 100; document.getElementById("raised").innerHTML = ar(c.raised) + ' <span>ريال من مليون</span>'; setTimeout(function(){ document.getElementById("bar").style.width = Math.min(100, pct).toFixed(1) + "%"; }, 150); }
+    var b = j.blood || {}, y = b.year, t = (b.items || []).filter(function(x){ return x.date && x.date.slice(0, 4) === y; }).reduce(function(s, x){ return s + x.units; }, 0);
+    if(t){ count(document.getElementById("units"), t, false); document.getElementById("unitsLbl").textContent = "وحدة دم في " + ar(+y).replace(/٬/g, ""); }
+  }).catch(function(){});
+
+  document.getElementById("askBtn").addEventListener("click", function(){ var b = document.querySelector(".zask-b"); if(b) b.click(); });
+})();
+</script>
+<script src="/assets/ask.js?v=2" defer></script>
+<script src="/assets/zt.js" defer></script>
+</body>
+</html>
