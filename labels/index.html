@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<script>
+// صفحة خاصة بموظفي الجمعية: تُفتح فقط بعد تسجيل الدخول في بوابة الموظفين (gzara.org/Login) وبصلاحية «ملصقات الملفات»
+(function(){
+  var ok = false;
+  try {
+    var ses = JSON.parse(sessionStorage.getItem("zaraHub.session") || "null");
+    var emps = JSON.parse(localStorage.getItem("zaraHub.employees") || "[]");
+    var e = ses && emps.filter(function(x){ return x.id === ses.id; })[0];
+    ok = !!e && (e.role === "admin" || (Array.isArray(e.perms) ? e.perms.indexOf("labels.view") > -1 : (e.sections || []).indexOf("labels") > -1));
+  } catch (err) {}
+  if (!ok) document.addEventListener("DOMContentLoaded", function(){
+    document.title = "ملصقات الملفات — للموظفين فقط";
+    document.body.innerHTML = '<div style="min-height:100vh;width:100%;display:grid;place-items:center;background:#F5F6F5;direction:rtl;padding:20px"><div style="background:#fff;border:1px solid #E4E9E8;border-radius:20px;padding:36px 28px;max-width:420px;text-align:center;box-shadow:0 10px 30px rgba(20,28,27,.08)"><img src="logo.png" alt="" style="height:56px;margin-bottom:10px"><div style="font-size:34px">🔒</div><h2 style="margin:8px 0 6px;font-size:20px;color:#1E2524">أداة خاصة بموظفي الجمعية</h2><p style="color:#6B7775;font-size:14px;line-height:1.8;margin:0 0 20px">سجّل دخولك في بوابة الموظفين أولاً، ثم افتح «ملصقات الملفات».</p><a href="/Login/#/labels" style="display:inline-block;background:#4B7071;color:#fff;border-radius:14px;padding:12px 26px;font-weight:700;text-decoration:none">تسجيل الدخول</a></div></div>';
+  });
+})();
+</script>
+<link rel="icon" href="/assets/favicon.svg?v=4" type="image/svg+xml">
+<title>ملصقات الملفات | بوابة زارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--main:#4f716b;--accent:#b8906a;--soft:#eef3f1;--line:#c9d6d2;--ink:#1d2b28}
+  body.bw{--main:#111;--accent:#555;--soft:#f0f0f0;--line:#bbb;--ink:#000}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:"Tajawal",Arial,sans-serif;background:#ececec;color:#222;display:flex;gap:24px;padding:20px;align-items:flex-start}
+
+  /* ---------- النموذج ---------- */
+  .form{width:290px;flex:none;background:#fff;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;position:sticky;top:20px}
+  .form h3{font-size:18px}
+  .form label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}
+  .form input,.form select{font:inherit;font-weight:400;padding:7px 9px;border:1px solid #ccc;border-radius:8px;min-width:0}
+  .row{display:flex;gap:8px}.row label{flex:1;min-width:0}
+  .seg{display:flex;border:1px solid #ccc;border-radius:8px;overflow:hidden}
+  .seg button{flex:1;font:inherit;padding:7px;border:0;background:#fff;cursor:pointer}
+  .seg button.on{background:#222;color:#fff}
+  .print{font:inherit;font-weight:700;padding:11px;border:0;border-radius:8px;background:#4f716b;color:#fff;cursor:pointer;margin-top:6px}
+  .hint{font-size:12px;color:#777;line-height:1.6}
+
+  /* ---------- المعاينة: صفحة A4 بالمقاس الحقيقي ---------- */
+  .pages{display:flex;flex-direction:column;gap:24px;zoom:.75}
+  .sheet{width:21cm;height:29.7cm;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.15);
+         display:flex;justify-content:center;gap:.4cm;padding-top:1.5cm}
+
+  /* ---------- الملصق 6 × 20 سم ---------- */
+  .label{width:6cm;height:20cm;border:1.2pt solid var(--main);display:flex;flex-direction:column;background:#fff;color:var(--ink)}
+  .cap{font-size:6.5pt;font-weight:700;color:var(--accent);letter-spacing:.3px}
+
+  /* 1) الشعار */
+  .z-logo{height:2.6cm;display:flex;align-items:center;justify-content:center;padding:.3cm .35cm;border-bottom:3pt solid var(--main)}
+  .z-logo img{max-width:100%;max-height:100%}
+  body.bw .z-logo img{filter:grayscale(1) contrast(1.2)}
+
+  /* 2) العنوان — عمودي */
+  .z-title{flex:1;position:relative;overflow:hidden;
+           background:linear-gradient(to left,var(--soft) 0 .9cm,#fff .9cm)}
+  .z-title .cap{position:absolute;top:.3cm;right:.22cm;font-size:11pt;writing-mode:vertical-rl;transform:rotate(180deg)}
+  .z-title .rot{position:absolute;width:9.6cm;height:5.4cm;top:50%;left:50%;
+           transform:translate(-50%,-50%) rotate(-90deg);
+           display:flex;align-items:center;justify-content:center;text-align:center;padding:0 .4cm}
+  .z-title .t{font-size:24pt;font-weight:900;line-height:1.25;color:var(--main)}
+
+  /* 3) الشهر والسنة */
+  .z-date{height:2.9cm;border-top:1pt solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.08cm}
+  .z-date .m{font-size:22pt;font-weight:800;line-height:1}
+  .z-date .y{display:flex;align-items:center;justify-content:center;height:.62cm;min-width:1.9cm;padding:0 .35cm;
+             font-size:11pt;font-weight:700;line-height:1;color:#fff;background:var(--accent);border-radius:20px;letter-spacing:1px}
+  .z-date .y span{display:block;transform:translateY(.04cm)}
+
+  /* 4) رقم الملف */
+  .z-num{height:2.9cm;background:var(--main);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cm;padding-top:.55cm}
+  .z-num .cap{color:#fff;opacity:.85;font-size:9pt;line-height:1}
+  .z-num .n{font-size:60pt;font-weight:900;line-height:1;font-feature-settings:"tnum";transform:translateY(.2cm)}
+
+  /* 5) الاسم والصفة */
+  .z-who{height:2.4cm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cm;border-top:3pt solid var(--accent);text-align:center;padding:0 .2cm}
+  .z-who .role{font-size:10.5pt;font-weight:700;color:var(--accent)}
+  .z-who .name{font-size:16pt;font-weight:900;line-height:1.2}
+
+  @media screen and (max-width:820px){
+    body{flex-direction:column;align-items:center;padding:12px}
+    .form{width:100%;max-width:420px;position:static}
+    .pages{zoom:.42}
+  }
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:none;padding:0;display:block}
+    .form{display:none}
+    .pages{zoom:1;gap:0}
+    .sheet{box-shadow:none;page-break-after:always}
+  }
+</style>
+</head>
+<body>
+
+<div class="form">
+  <h3>ملصقات ظهر الملفات</h3>
+  <label>العنوان <input id="title" value="قيود المصروفات"></label>
+  <div class="row">
+    <label>من شهر <select id="month"></select></label>
+    <label>السنة <input id="year" type="number" value="2026"></label>
+  </div>
+  <div class="row">
+    <label>عدد الملفات <input id="count" type="number" min="1" max="12" value="3"></label>
+    <label>أول رقم ملف <input id="start" type="number" min="1" value="7"></label>
+  </div>
+  <div class="row">
+    <label>الصفة <input id="role" value="المحاسب"></label>
+    <label>الاسم <input id="name" value="جاسم طرموخ"></label>
+  </div>
+  <label>الألوان</label>
+  <div class="seg"><button id="clr" class="on">ملوّن</button><button id="bw">أبيض وأسود</button></div>
+  <button class="print" onclick="print()">طباعة</button>
+  <p class="hint">عند الطباعة اختر الحجم 100% (الحجم الفعلي) وفعّل «رسومات الخلفية».</p>
+</div>
+
+<div class="pages" id="pages"></div>
+
+<script>
+const LOGO="logo.png";
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+MONTHS.forEach((m,i)=>$("month").add(new Option(m,i)));
+$("month").value=6;
+
+function render(){
+  const n=Math.max(1,Math.min(12,+$("count").value||1));
+  const m0=+$("month").value, y0=+$("year").value, s=+$("start").value||1;
+  let html="";
+  for(let i=0;i<n;i++){
+    if(i%3===0) html+=(i?'</div>':'')+'<div class="sheet">';
+    const mi=(m0+i)%12, y=y0+Math.floor((m0+i)/12);
+    html+=`<div class="label">
+      <div class="z-logo"><img src="${LOGO}"></div>
+      <div class="z-title"><span class="cap">العنوان</span><div class="rot"><div class="t">${esc($("title").value)}</div></div></div>
+      <div class="z-date"><span class="cap">الشهر / السنة</span><div class="m">${MONTHS[mi]}</div><div class="y"><span>${y}</span></div></div>
+      <div class="z-num"><span class="cap">ملف رقم</span><span class="n">${String(s+i).padStart(2,"0")}</span></div>
+      <div class="z-who"><span class="role">${esc($("role").value)}</span><span class="name">${esc($("name").value)}</span></div>
+    </div>`;
+  }
+  $("pages").innerHTML=html+'</div>';
+}
+$("month").onchange=()=>{$("start").value=+$("month").value+1;render()};
+document.querySelectorAll(".form input").forEach(el=>el.oninput=render);
+$("bw").onclick=()=>{document.body.classList.add("bw");$("bw").classList.add("on");$("clr").classList.remove("on")};
+$("clr").onclick=()=>{document.body.classList.remove("bw");$("clr").classList.add("on");$("bw").classList.remove("on")};
+render();
+</script>
+</body>
+</html>
