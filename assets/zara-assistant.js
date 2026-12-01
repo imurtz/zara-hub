@@ -58,11 +58,20 @@
     orb.setAttribute("aria-label", state === "idle" ? "ابدأ المكالمة" : "إنهاء المكالمة");
   }
   function A(){ return window.ZaraAssistant; }
+  // نص الرد قد يحمل وسوم نبرة للصوت مثل [happy] وتنسيق ماركداون؛ تُزال من النص المعروض
+  function clean(t){ return String(t || "").replace(/\[[a-z][a-z _-]{1,30}\]\s*/gi, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/[ \t]{2,}/g, " ").trim(); }
+  // انتظار جاهزية مساحة العمل (تتحمّل بعد الدخول بثوانٍ) قبل تنفيذ الطلب
+  function wsWait(fn){
+    var n = 0;
+    return new Promise(function(res){
+      (function tick(){ var r = fn(); if(typeof r === "string" && /ما زالت تتحمّل/.test(r) && n++ < 20){ setTimeout(tick, 500); return; } res(r); })();
+    });
+  }
 
   var tools = {
-    zara_get_tasks: function(p){ return JSON.stringify(A().get(p || {})); },
-    zara_add_task: function(p){ var r = A().add(p || {}); line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r.replace(/ · المعرّف .*$/, "")); return r; },
-    zara_update_task: function(p){ var r = A().update(p || {}); line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r); return r; }
+    zara_get_tasks: function(p){ return wsWait(function(){ var o = A().get(p || {}); return o.ws_note ? "مساحة العمل ما زالت تتحمّل" : o; }).then(function(o){ return typeof o === "string" ? o : JSON.stringify(o); }); },
+    zara_add_task: function(p){ return wsWait(function(){ return A().add(p || {}); }).then(function(r){ line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r.replace(/ · المعرّف .*$/, "")); return r; }); },
+    zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r); return r; }); }
   };
 
   function getSignedUrl(){
@@ -99,7 +108,7 @@
         onDisconnect: function(){ conv = null; convMode = null; ui("idle"); },
         onError: function(e){ line("sys", "خلل في الاتصال: " + ((e && e.message) || e)); },
         onModeChange: function(x){ if(convMode === "voice") ui(x && x.mode === "speaking" ? "speaking" : "listening"); },
-        onMessage: function(x){ if(!x || !x.message) return; line((x.source || x.role) === "user" ? "me" : "ai", x.message); }
+        onMessage: function(x){ if(!x || !x.message) return; var who = (x.source || x.role) === "user" ? "me" : "ai", txt = who === "ai" ? clean(x.message) : x.message; if(txt) line(who, txt); }
       };
       if(m === "text"){ opts.textOnly = true; opts.overrides = { conversation: { textOnly: true } }; }
       return res[1].Conversation.startSession(opts);
