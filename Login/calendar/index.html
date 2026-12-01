@@ -691,7 +691,12 @@ body.embedded header.top{justify-content:flex-start}
         <select id="fontsel"><option value="1">Alexandria + Readex Pro</option><option value="2">Readex Pro</option><option value="3">Cairo</option></select>
       </label>
     </div>
-    <div class="calbar" style="margin-inline-start:auto"><button class="btn" id="printbtn">طباعة / حفظ PDF لكل الصفحات</button></div>
+    <div class="calbar" style="margin-inline-start:auto;display:flex;gap:8px"><button class="btn" id="printsel" style="background:#fff;color:#4B7071;border:1px solid #cfd9d7">صفحات مختارة…</button><button class="btn" id="printbtn">طباعة / حفظ PDF لكل الصفحات</button></div>
+  <dialog id="pseldlg" dir="rtl" style="border:0;border-radius:18px;padding:22px 24px;max-width:520px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.25);font:inherit">
+   <b style="display:block;font-size:1.05rem;margin-bottom:4px">طباعة / حفظ PDF لصفحات مختارة</b><span style="font-size:.82rem;color:#6B7775">اختر الصفحات، ثم «حفظ كـ PDF» من نافذة الطباعة.</span>
+   <div id="pselbox" style="margin:14px 0;display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 14px;align-items:center;font-size:.9rem;max-height:56vh;overflow:auto"></div>
+   <div style="display:flex;gap:8px;justify-content:flex-start"><button class="btn" id="pselgo">طباعة المختار</button><button class="btn" id="pselx" style="background:#fff;color:#4B7071;border:1px solid #cfd9d7">إلغاء</button></div>
+  </dialog>
   </header>
   <nav class="sections" id="sections" aria-label="أقسام التقاويم الميلادية"><button data-sec="approved" aria-pressed="false">التقويم الميلادي المعتمد</button><button data-sec="design" aria-pressed="true">تصميم التقويم الميلادي للعام</button></nav>
   <div class="layout">
@@ -3522,9 +3527,10 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawPrevie
 if(document.fonts&&document.fonts.load)Promise.all(["700 20px ZThm","500 20px ZThm"].map(f=>document.fonts.load(f))).then(()=>drawPreview(),()=>{});
 
 /* ---------- print all (24 pages, 210×150mm) ---------- */
-function printAll(){const keep={mo:cur.mo,kind:cur.kind};let h="";cur.kind="c";h+=viewHtml();
- for(let mo=1;mo<=12;mo++)for(const k of ["g","m"]){cur.mo=mo;cur.kind=k;h+=viewHtml()}
- cur.kind="b";h+=viewHtml();cur.mo=keep.mo;cur.kind=keep.kind;const box=$("#printall");box.innerHTML=h;
+// sel: مجموعة مفاتيح الصفحات المطلوبة ("c" الغلاف، "g02" ظهر فبراير، "m02" صفحة فبراير، "b" الغلاف الخلفي) — بدونها تُطبع كل الصفحات
+function printAll(sel){const keep={mo:cur.mo,kind:cur.kind},want=k=>!sel||sel.has(k);let h="";cur.kind="c";if(want("c"))h+=viewHtml();
+ for(let mo=1;mo<=12;mo++)for(const k of ["g","m"]){if(!want(k+pad(mo)))continue;cur.mo=mo;cur.kind=k;h+=viewHtml()}
+ cur.kind="b";if(want("b"))h+=viewHtml();cur.mo=keep.mo;cur.kind=keep.kind;if(!h)return;const box=$("#printall");box.innerHTML=h;
  box.style.cssText="display:block;position:absolute;left:-99999px;top:0;width:210mm";fitE(box);
  const imgs=[...box.querySelectorAll("img")].filter(i=>!i.complete);
  // نقوش التراث تُستخدم كأقنعة CSS لا كصور، فلا ينتظرها المتصفح قبل الطباعة — تُحمَّل هنا صراحةً أولاً وإلا خرجت الصفحات بلا نقش
@@ -3627,6 +3633,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
  else if(t.id==="apopen"){approveOpen=true;renderApprove()}else if(t.id==="apno"){approveOpen=false;renderApprove()}else if(t.id==="apgo")doApprove();
  else if(t.id==="apreopen"&&APPROVED){if(!confirm("سيُستبدل ما في قسم التصميم بنسخة من التقويم المعتمد. متابعة؟"))return;IDS.forEach(id=>{draft[id]=Object.assign(defaults(id),clone(APPROVED.data[id]||{}))});SEC="design";renderAll();status("تم فتح نسخة من المعتمد للتعديل.");autosaveSoon();if(BRIDGE&&BRIDGE.onSection)BRIDGE.onSection("design")}
  else if(t.id==="printbtn")printAll();
+ else if(t.id==="printsel"){const ck=(k,l)=>`<label style="display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap"><input type="checkbox" data-pk="${k}">${l}</label>`;
+  $("#pselbox").innerHTML=`<span></span>${ck("c","الغلاف الأمامي")}<span></span>`+MONTH_AR.map((n,i)=>`<b style="font-weight:600">${n}</b>${ck("g"+pad(i+1),"الظهر (الموسم)")}${ck("m"+pad(i+1),"صفحة الشهر")}`).join("")+`<span></span>${ck("b","الغلاف الخلفي")}<span></span>`;$("#pseldlg").showModal()}
+ else if(t.id==="pselx")$("#pseldlg").close();
+ else if(t.id==="pselgo"){const sel=new Set([...document.querySelectorAll("#pselbox input:checked")].map(x=>x.dataset.pk));if(!sel.size)return;$("#pseldlg").close();printAll(sel)}
  else if(t.dataset.d){if(SEC==="approved"||CANW===false)return;draft.settings.design=t.dataset.d;renderAll();autosaveSoon()}
  else if(t.dataset.m)go(+t.dataset.m,cur.kind==="c"||cur.kind==="b"?"m":cur.kind);
  else if(t.dataset.bfade){draft.back.fade=t.dataset.bfade;renderEditor();drawPreview();refreshUi();autosaveSoon()}
