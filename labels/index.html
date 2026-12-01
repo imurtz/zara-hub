@@ -53,7 +53,6 @@
   /* 1) الشعار */
   .z-logo{height:2.6cm;display:flex;align-items:center;justify-content:center;padding:.3cm .35cm;border-bottom:3pt solid var(--main)}
   .z-logo img{max-width:100%;max-height:100%}
-  body.bw .z-logo img{filter:grayscale(1) contrast(1.2)}
 
   /* 2) العنوان — عمودي */
   .z-title{flex:1;position:relative;overflow:hidden;
@@ -136,7 +135,7 @@ function render(){
     if(i%3===0) html+=(i?'</div>':'')+'<div class="sheet">';
     const mi=(m0+i)%12, y=y0+Math.floor((m0+i)/12);
     html+=`<div class="label">
-      <div class="z-logo"><img src="${LOGO}"></div>
+      <div class="z-logo"><img src="${document.body.classList.contains("bw")?"logo-bw.png":LOGO}"></div>
       <div class="z-title"><span class="cap">العنوان</span><div class="rot"><div class="t">${esc($("title").value)}</div></div></div>
       <div class="z-date"><span class="cap">الشهر / السنة</span><div class="m">${MONTHS[mi]}</div><div class="y"><span>${y}</span></div></div>
       <div class="z-num"><span class="cap">ملف رقم</span><span class="n">${String(s+i).padStart(2,"0")}</span></div>
@@ -147,8 +146,8 @@ function render(){
 }
 $("month").onchange=()=>{$("start").value=+$("month").value+1;render()};
 document.querySelectorAll(".form input").forEach(el=>el.oninput=render);
-$("bw").onclick=()=>{document.body.classList.add("bw");$("bw").classList.add("on");$("clr").classList.remove("on")};
-$("clr").onclick=()=>{document.body.classList.remove("bw");$("clr").classList.add("on");$("bw").classList.remove("on")};
+$("bw").onclick=()=>{document.body.classList.add("bw");$("bw").classList.add("on");$("clr").classList.remove("on");render()};
+$("clr").onclick=()=>{document.body.classList.remove("bw");$("clr").classList.add("on");$("bw").classList.remove("on");render()};
 render();
 </script>
 </body>
