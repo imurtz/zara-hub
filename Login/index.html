@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=4" defer></script>
+<script src="/assets/zara-assistant.js?v=5" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -20849,6 +20849,18 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(p.status === "done") try{ playDoneChime(); }catch(e){}
       return "تم تحديث «" + j.title + "»: " + ch.join("، ");
     }
+    // حذف مهمة بطلب الموظف: نفس صلاحية زر «حذف المهمة» في البوابة (المدير/مدير المشاريع، أو منشئ المهمة إذا يقدر يعدّلها)
+    function del(p){
+      if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
+      if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
+      var id = String((p && p.id) || ""), t = ws.tasks.find(function(x){ return x.id === id; });
+      if(!t) return "رفض: ما لقيت المهمة. استدعِ zara_get_tasks وتأكد من المعرّف";
+      if(!(wsCanManage() || (wsCanEditTask(t) && t.createdBy === currentUser.id))) return "رفض: حذف هذه المهمة لمن أنشأها أو للمدير فقط";
+      var card = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"]');
+      if(card){ card.style.transition = "opacity .35s, transform .35s"; card.style.opacity = "0"; card.style.transform = "scale(.96)"; }
+      setTimeout(function(){ wsLog("حذف مهمة", t.title + " (عبر المساعد)"); wsDel("wsTasks", t.id); wsRender(); }, card ? 350 : 0);
+      return "تم حذف «" + t.title + "»";
+    }
     // يفتح قسم المهام ويُبرز المهمة اللي أضافها/عدّلها المساعد قدّام الموظف مباشرة
     function reveal(id){
       if(!id) return;
@@ -20865,7 +20877,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       })();
     }
     window.ZaraAssistant = {
-      reveal: reveal,
+      reveal: reveal, del: del,
       me: function(){ return currentUser ? { id: currentUser.id, name: currentUser.name, role: roleLabel() } : null; },
       today: function(){ return wsToday(); },
       get: get, add: add, update: update,
