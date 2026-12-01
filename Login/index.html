@@ -22,6 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
+<script src="/assets/zara-assistant.js?v=1" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -3689,6 +3690,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     applySectionPermissions(emp);
     renderEmployeeTable();
     renderTaskBoard();
+    jobTasksStart();
     wsStart();
     wsRender();
     chatStart();
@@ -5188,12 +5190,73 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function formatMonthShortAr(d){ return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-latn", { month: "short" }).format(d); }
   function formatMonthYearAr(d){ return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-latn", { month: "long", year: "numeric" }).format(d); }
 
+  // المهام الوظيفية محفوظة في Firestore (مجموعة jobTasks) ومشتركة بين أجهزة الموظف والأدمن،
+  // مع نسخة في المتصفح تُستخدم قبل وصول المزامنة أو عند انقطاع الاتصال.
+  var JOB_COL = "jobTasks";
+  var jobTasksCache = null, jobTasksReady = false, jobTasksStarted = false, jobDirtyEarly = false;
+  function jobClone(x){ return JSON.parse(JSON.stringify(x)); }
+  // نسخة المهام المحلية لهذا الجهاز كما كانت قبل المزامنة (لنقل النظام القديم إلى مساحة العمل دون خلطها بمهام الآخرين)
+  var jobLegacyLocal = (function(){
+    try{ if(localStorage.getItem("zaraHub.tasks.migrated")) return []; return JSON.parse(localStorage.getItem("zaraHub.tasks") || "[]") || []; }catch(e){ return []; }
+  })();
   function loadTasks(){
+    if(jobTasksCache) return jobClone(jobTasksCache);
     var raw = localStorage.getItem(TASKS_KEY);
     if(!raw) return [];
     try{ return JSON.parse(raw); }catch(e){ return []; }
   }
-  function saveTasks(list){ localStorage.setItem(TASKS_KEY, JSON.stringify(list)); }
+  function jobFail(err){ console.error("jobTasks save failed", err); showToast("تعذّر حفظ المهمة على الخادم — تحقق من الاتصال"); }
+  function saveTasks(list){
+    try{ localStorage.setItem(TASKS_KEY, JSON.stringify(list)); }catch(e){}
+    var prev = jobTasksCache || [];
+    jobTasksCache = jobClone(list);
+    if(!jobTasksReady){ jobDirtyEarly = true; return; }
+    var before = {}, keep = {};
+    prev.forEach(function(t){ before[t.id] = JSON.stringify(t); });
+    list.forEach(function(t){
+      keep[t.id] = 1;
+      if(before[t.id] !== JSON.stringify(t)) db.collection(JOB_COL).doc(t.id).set(jobClone(t)).catch(jobFail);
+    });
+    prev.forEach(function(t){ if(!keep[t.id]) db.collection(JOB_COL).doc(t.id).delete().catch(jobFail); });
+  }
+  function jobTasksStart(){
+    if(jobTasksStarted || !currentUser) return;
+    jobTasksStarted = true;
+    var first = true;
+    db.collection(JOB_COL).onSnapshot(function(snap){
+      var server = snap.docs.map(function(d){ return d.data(); });
+      if(first){
+        first = false;
+        // نقل لمرة واحدة: المهام الموجودة في متصفح هذا الجهاز وغير موجودة على الخادم تُرفع إليه
+        if(!localStorage.getItem(TASKS_KEY + ".migrated")){
+          var local = [];
+          try{ local = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]") || []; }catch(e){}
+          var have = {};
+          server.forEach(function(t){ have[t.id] = 1; });
+          local.forEach(function(t){ if(t && t.id && !have[t.id]){ db.collection(JOB_COL).doc(t.id).set(jobClone(t)).catch(jobFail); server.push(t); } });
+          try{ localStorage.setItem(TASKS_KEY + ".migrated", "1"); }catch(e){}
+        }
+        // تعديلات تمت قبل وصول أول مزامنة: تُرفع حتى لا تضيع
+        if(jobDirtyEarly && jobTasksCache){
+          var onServer = {};
+          server.forEach(function(t, i){ onServer[t.id] = i; });
+          jobTasksCache.forEach(function(t){
+            if(!(t.id in onServer)){ server.push(t); db.collection(JOB_COL).doc(t.id).set(jobClone(t)).catch(jobFail); }
+            else if(JSON.stringify(server[onServer[t.id]]) !== JSON.stringify(t)){ server[onServer[t.id]] = t; db.collection(JOB_COL).doc(t.id).set(jobClone(t)).catch(jobFail); }
+          });
+        }
+      }
+      jobTasksCache = server;
+      jobTasksReady = true;
+      try{ localStorage.setItem(TASKS_KEY, JSON.stringify(server)); }catch(e){}
+      var ae = document.activeElement;
+      if(taskUI.editingTaskId || (ae && ae.closest && ae.closest(".add-task-form, .task-edit-form, [data-subtask-input]"))) return;
+      renderTaskBoard();
+    }, function(err){
+      console.error("jobTasks listener error", err);
+      showToast("تعذّرت مزامنة المهام الوظيفية — تعمل الآن من هذا الجهاز فقط");
+    });
+  }
   function loadTags(){
     var raw = localStorage.getItem(TAGS_KEY);
     if(!raw){ localStorage.setItem(TAGS_KEY, JSON.stringify(DEFAULT_TAGS)); return DEFAULT_TAGS.slice(); }
@@ -16517,7 +16580,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     try{ if(localStorage.getItem(FLAG)) return; }catch(e){ return; }
     var n = 0;
     var has = function(list, id){ return list.some(function(x){ return x.id === id; }); };
-    loadTasks().forEach(function(t){
+    jobLegacyLocal.forEach(function(t){
       if(!t || !t.id || !t.title || has(ws.tasks, t.id)) return;
       var st = getTaskStatus(t);
       var doc = { id: t.id, title: t.title, desc: (t.subtasks || []).map(function(s){ return (s.done ? "✓ " : "• ") + (s.title || s.text || ""); }).join("\n"),
@@ -20654,6 +20717,141 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.addEventListener("dragover", function(e){ var z = e.target.closest && e.target.closest(".rs-drop"); if(z){ e.preventDefault(); z.classList.add("over"); } });
   document.addEventListener("dragleave", function(e){ var z = e.target.closest && e.target.closest(".rs-drop"); if(z) z.classList.remove("over"); });
   document.addEventListener("drop", function(e){ var z = e.target.closest && e.target.closest(".rs-drop"); if(!z) return; e.preventDefault(); z.classList.remove("over"); rsImpReadFile(e.dataTransfer.files && e.dataTransfer.files[0]); });
+
+  // ===========================================================================
+  // مساعد زارة (صوت/كتابة): أدوات التنفيذ التي يستدعيها المساعد من Login/assistant.js
+  // تمر كل العمليات عبر دوال البوابة نفسها وتطبّق صلاحياتها؛ لا حذف عبر المساعد.
+  // ===========================================================================
+  (function(){
+    var JOB_ST = { done: "أُنجزت", not_done: "لم تُنجز", pending: "قيد الانتظار" };
+    var WS_ST = { todo: "قائمة المهام", doing: "قيد التنفيذ", review: "المراجعة", done: "منجزة" };
+    var WS_PR = { low: "منخفضة", medium: "متوسطة", high: "عالية", urgent: "عاجلة" };
+    function norm(x){ return String(x || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ـ\s]+/g, " ").trim().toLowerCase(); }
+    function isDate(d){ return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")); }
+    function isAdmin(){ return !!currentUser && currentUser.role === "admin"; }
+    function findEmp(name){
+      var n = norm(name); if(!n) return null;
+      var list = loadEmployees();
+      return list.find(function(e){ return norm(e.name) === n; }) || list.find(function(e){ return norm(e.name).indexOf(n) > -1 || n.indexOf(norm(e.name).split(" ")[0]) === 0; }) || null;
+    }
+    function findTag(name){
+      var n = norm(name); if(!n) return "";
+      var tags = loadTags();
+      var t = tags.find(function(x){ return norm(x.name) === n; }) || tags.find(function(x){ return norm(x.name).indexOf(n) > -1 || n.indexOf(norm(x.name)) > -1; });
+      return t ? t.name : "";
+    }
+    function findProject(name){
+      var n = norm(name); if(!n) return null;
+      return ws.projects.find(function(p){ return norm(p.name || p.title) === n; }) || ws.projects.find(function(p){ var pn = norm(p.name || p.title); return pn.indexOf(n) > -1 || n.indexOf(pn) > -1; }) || null;
+    }
+    function roleLabel(){
+      if(!currentUser) return "";
+      if(isAdmin()) return "أدمن، يرى كل المهام ويسندها";
+      return ({ pm: "مدير مشاريع، يدير مهام المشاريع", member: "عضو، يحدّث مهامه", viewer: "مشاهد، قراءة فقط" })[wsRole()] || "موظف";
+    }
+    function jobVisible(){
+      var all = loadTasks();
+      return isAdmin() ? all : all.filter(function(t){ return t.assigneeId === currentUser.id; });
+    }
+    function jobCanEdit(t){ return !!t && (isAdmin() || t.assigneeId === currentUser.id); }
+    function refreshJob(){ try{ renderTaskBoard(); }catch(e){} }
+    function get(p){
+      if(!currentUser) return { error: "الموظف غير مسجّل دخول" };
+      var board = (p && p.board) || "all", today = wsToday(), out = { today: today, employee: currentUser.name, role: roleLabel() };
+      if(board !== "ws"){
+        var weekAgo = toISODate(new Date(Date.now() - 7 * 864e5));
+        out.job_tasks = jobVisible().filter(function(t){ return t.status !== "done" || !t.date || t.date >= weekAgo; }).slice(0, 80).map(function(t){
+          return { id: t.id, title: t.title, status: JOB_ST[t.status] || t.status, status_key: t.status, tag: t.tagName || "", date: t.date || "",
+            late: !!(t.date && t.date < today && t.status !== "done"), assignee: t.assigneeId ? empNameById(t.assigneeId, loadEmployees()) : "", subtasks: (t.subtasks || []).map(function(s){ return (s.done ? "✓ " : "") + s.text; }) };
+        });
+        out.job_tags = loadTags().map(function(t){ return t.name; });
+      }
+      if(board !== "job"){
+        if(!ws.ready){ wsStart(); out.ws_note = "مساحة العمل ما زالت تتحمّل، اطلبها مرة ثانية بعد ثوانٍ"; }
+        else {
+          var mine = ws.tasks.filter(function(t){ return wsCanManage() ? true : (t.assigneeId === currentUser.id || wsInTeam(wsProjectOf(t.projectId))); });
+          out.ws_tasks = mine.filter(function(t){ return t.status !== "done" || (t.updatedAt || 0) > Date.now() - 7 * 864e5; }).slice(0, 80).map(function(t){
+            var pr = wsProjectOf(t.projectId);
+            return { id: t.id, title: t.title, status: WS_ST[t.status] || t.status, status_key: t.status, priority: WS_PR[t.priority] || "", due: t.dueDate || "",
+              late: !!(t.dueDate && t.dueDate < today && t.status !== "done"), project: pr ? (pr.name || pr.title) : "", assignee: t.assigneeId ? wsEmpName(t.assigneeId) : "" };
+          });
+          out.ws_projects = ws.projects.filter(function(p){ return p.status !== "archived"; }).map(function(p){ return p.name || p.title; });
+        }
+      }
+      if(isAdmin() || wsCanManage()) out.employees = loadEmployees().map(function(e){ return e.name; });
+      return out;
+    }
+    function add(p){
+      if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
+      var title = String((p && p.title) || "").trim().slice(0, 200);
+      if(!title) return "رفض: عنوان المهمة ناقص";
+      var who = null;
+      if(p.assignee){ who = findEmp(p.assignee); if(!who) return "رفض: ما لقيت موظف باسم «" + p.assignee + "»"; }
+      if(p.board === "ws"){
+        if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
+        if(!wsCanCreate()) return "رفض: صلاحيتك في مساحة العمل قراءة فقط";
+        var pr = p.project ? findProject(p.project) : null;
+        if(p.project && !pr) return "رفض: ما لقيت مشروع باسم «" + p.project + "». المشاريع المتاحة: " + ws.projects.map(function(x){ return x.name || x.title; }).join("، ");
+        if(pr && !wsCanManage() && !wsInTeam(pr)) return "رفض: إضافة المهام لهذا المشروع لأعضاء فريقه فقط";
+        var assignee = currentUser.id;
+        if(who && who.id !== currentUser.id){ if(!(wsCanManage() || (pr && wsInTeam(pr)))) return "رفض: ما تملك صلاحية إسناد مهام لغيرك"; assignee = who.id; }
+        var t = { id: wsId("tsk"), title: title, desc: String(p.notes || "").slice(0, 1000), assigneeId: assignee, projectId: pr ? pr.id : null, status: "todo",
+          priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : "", attachments: [], comments: [],
+          log: [{ by: currentUser.name, text: "أنشأ المهمة عبر المساعد", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
+        wsSet("wsTasks", t); wsLog("أنشأ مهمة", t.title); wsRefresh();
+        if(assignee !== currentUser.id) try{ wsNotify(assignee, "assign", "أُسندت إليك «" + t.title + "»", { task: t.id }); }catch(e){}
+        return "تمت الإضافة في مساحة العمل: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
+      }
+      var jAssignee = currentUser.id;
+      if(who && who.id !== currentUser.id){ if(!isAdmin()) return "رفض: إسناد المهام الوظيفية لغيرك للأدمن فقط"; jAssignee = who.id; }
+      var all = loadTasks();
+      var job = { id: genTaskId(), title: title, tagName: findTag(p.tag) || "", date: isDate(p.date) ? p.date : null, assigneeId: jAssignee, status: "not_done",
+        pinned: false, workingNow: false, subtasks: p.notes ? [{ id: genTaskId(), text: String(p.notes).slice(0, 300), done: false }] : [], order: all.length, createdAt: Date.now(), amountBefore: null, amountAfter: null };
+      all.push(job); saveTasks(all); refreshJob();
+      return "تمت الإضافة في المهام الوظيفية: «" + job.title + "»" + (job.tagName ? " · وسم " + job.tagName : "") + (job.date ? " · تاريخ " + job.date : " · بدون تاريخ") + (jAssignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + job.id;
+    }
+    function update(p){
+      if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
+      var id = String((p && p.id) || ""), ch = [];
+      if(p.board === "ws"){
+        if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
+        var t = ws.tasks.find(function(x){ return x.id === id; });
+        if(!t) return "رفض: ما لقيت المهمة. استدعِ zara_get_tasks وتأكد من المعرّف";
+        if(!wsCanEditTask(t)) return "رفض: ما تملك صلاحية تعديل هذه المهمة";
+        var patch = {}, logs = [];
+        if(p.title){ patch.title = String(p.title).slice(0, 200); logs.push("غيّر العنوان"); }
+        if(isDate(p.date)){ patch.dueDate = p.date; logs.push("غيّر الموعد إلى " + p.date); }
+        if(WS_PR[p.priority]){ patch.priority = p.priority; logs.push("غيّر الأولوية إلى " + WS_PR[p.priority]); }
+        if(p.note) logs.push("ملاحظة: " + String(p.note).slice(0, 300));
+        if(logs.length){ t = wsPatchTask(t, patch, logs.join(" · ") + " (عبر المساعد)"); ch = ch.concat(logs); }
+        if(p.status && WS_ST[p.status] && p.status !== t.status){
+          wsMoveTask(t.id, p.status);
+          var after = ws.tasks.find(function(x){ return x.id === id; });
+          if(!after || after.status !== p.status) return "رفض: ما تحدّثت الحالة (قد تكون وصلت حد المهام قيد التنفيذ). " + (ch.length ? "تم: " + ch.join("، ") : "");
+          ch.push("الحالة: " + WS_ST[p.status]);
+        }
+        return ch.length ? "تم تحديث «" + t.title + "»: " + ch.join("، ") : "ما فيه تغيير";
+      }
+      var all = loadTasks(), j = all.find(function(x){ return x.id === id; });
+      if(!j) return "رفض: ما لقيت المهمة. استدعِ zara_get_tasks وتأكد من المعرّف";
+      if(!jobCanEdit(j)) return "رفض: هذه المهمة ليست مسندة لك";
+      if(p.title){ j.title = String(p.title).slice(0, 200); ch.push("العنوان"); }
+      if(isDate(p.date)){ j.date = p.date; ch.push("التاريخ " + p.date); }
+      if(p.tag){ var tg = findTag(p.tag); if(tg){ j.tagName = tg; ch.push("الوسم " + tg); } else return "رفض: الوسم «" + p.tag + "» غير موجود. الوسوم: " + loadTags().map(function(x){ return x.name; }).join("، "); }
+      if(p.note){ j.subtasks = j.subtasks || []; j.subtasks.push({ id: genTaskId(), text: String(p.note).slice(0, 300), done: false }); ch.push("ملاحظة"); }
+      if(p.status && JOB_ST[p.status]){ j.status = p.status; ch.push("الحالة: " + JOB_ST[p.status]); }
+      if(!ch.length) return "ما فيه تغيير";
+      saveTasks(all); refreshJob();
+      if(p.status === "done") try{ playDoneChime(); }catch(e){}
+      return "تم تحديث «" + j.title + "»: " + ch.join("، ");
+    }
+    window.ZaraAssistant = {
+      me: function(){ return currentUser ? { id: currentUser.id, name: currentUser.name, role: roleLabel() } : null; },
+      today: function(){ return wsToday(); },
+      get: get, add: add, update: update,
+      token: function(){ try{ var u = firebase.auth().currentUser; return u ? u.getIdToken() : Promise.resolve(""); }catch(e){ return Promise.resolve(""); } }
+    };
+  })();
 
   // ===== restore session on load =====
   var session = getSession();
