@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=1" defer></script>
+<script src="/assets/zara-assistant.js?v=3" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -20757,8 +20757,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     function refreshJob(){ try{ renderTaskBoard(); }catch(e){} }
     function get(p){
       if(!currentUser) return { error: "الموظف غير مسجّل دخول" };
-      var board = (p && p.board) || "all", today = wsToday(), out = { today: today, employee: currentUser.name, role: roleLabel() };
-      if(board !== "ws"){
+      // قسم «المهام الوظيفية» الظاهر للموظفين هو مساحة العمل؛ اللوحة القديمة (jobTasks) مخفية ولا تُستخدم إلا إذا طُلبت صراحة
+      var board = (p && p.board) === "legacy" ? "legacy" : "ws", today = wsToday(), out = { today: today, employee: currentUser.name, role: roleLabel() };
+      if(board === "legacy"){
         var weekAgo = toISODate(new Date(Date.now() - 7 * 864e5));
         out.job_tasks = jobVisible().filter(function(t){ return t.status !== "done" || !t.date || t.date >= weekAgo; }).slice(0, 80).map(function(t){
           return { id: t.id, title: t.title, status: JOB_ST[t.status] || t.status, status_key: t.status, tag: t.tagName || "", date: t.date || "",
@@ -20766,7 +20767,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         });
         out.job_tags = loadTags().map(function(t){ return t.name; });
       }
-      if(board !== "job"){
+      if(board === "ws"){
         if(!ws.ready){ wsStart(); out.ws_note = "مساحة العمل ما زالت تتحمّل، اطلبها مرة ثانية بعد ثوانٍ"; }
         else {
           var mine = ws.tasks.filter(function(t){ return wsCanManage() ? true : (t.assigneeId === currentUser.id || wsInTeam(wsProjectOf(t.projectId))); });
@@ -20787,7 +20788,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!title) return "رفض: عنوان المهمة ناقص";
       var who = null;
       if(p.assignee){ who = findEmp(p.assignee); if(!who) return "رفض: ما لقيت موظف باسم «" + p.assignee + "»"; }
-      if(p.board === "ws"){
+      if(p.board !== "legacy"){
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
         if(!wsCanCreate()) return "رفض: صلاحيتك في مساحة العمل قراءة فقط";
         var pr = p.project ? findProject(p.project) : null;
@@ -20800,7 +20801,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           log: [{ by: currentUser.name, text: "أنشأ المهمة عبر المساعد", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
         wsSet("wsTasks", t); wsLog("أنشأ مهمة", t.title); wsRefresh();
         if(assignee !== currentUser.id) try{ wsNotify(assignee, "assign", "أُسندت إليك «" + t.title + "»", { task: t.id }); }catch(e){}
-        return "تمت الإضافة في مساحة العمل: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
+        return "تمت الإضافة في المهام الوظيفية: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
       }
       var jAssignee = currentUser.id;
       if(who && who.id !== currentUser.id){ if(!isAdmin()) return "رفض: إسناد المهام الوظيفية لغيرك للأدمن فقط"; jAssignee = who.id; }
@@ -20813,7 +20814,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     function update(p){
       if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
       var id = String((p && p.id) || ""), ch = [];
-      if(p.board === "ws"){
+      var inWs = ws.ready && ws.tasks.some(function(x){ return x.id === id; });
+      var inJob = !inWs && loadTasks().some(function(x){ return x.id === id; });
+      if(!inJob){
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
         var t = ws.tasks.find(function(x){ return x.id === id; });
         if(!t) return "رفض: ما لقيت المهمة. استدعِ zara_get_tasks وتأكد من المعرّف";
@@ -20824,6 +20827,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(WS_PR[p.priority]){ patch.priority = p.priority; logs.push("غيّر الأولوية إلى " + WS_PR[p.priority]); }
         if(p.note) logs.push("ملاحظة: " + String(p.note).slice(0, 300));
         if(logs.length){ t = wsPatchTask(t, patch, logs.join(" · ") + " (عبر المساعد)"); ch = ch.concat(logs); }
+        if(p.status && !WS_ST[p.status]) p.status = ({ not_done: "todo", pending: "doing" })[p.status] || p.status;
         if(p.status && WS_ST[p.status] && p.status !== t.status){
           wsMoveTask(t.id, p.status);
           var after = ws.tasks.find(function(x){ return x.id === id; });
@@ -20845,7 +20849,23 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(p.status === "done") try{ playDoneChime(); }catch(e){}
       return "تم تحديث «" + j.title + "»: " + ch.join("، ");
     }
+    // يفتح قسم المهام ويُبرز المهمة اللي أضافها/عدّلها المساعد قدّام الموظف مباشرة
+    function reveal(id){
+      if(!id) return;
+      var tab = document.querySelector('.nav-tab[data-section="tasks"]');
+      if(tab && !tab.classList.contains("active")) tab.click();
+      var tries = 0;
+      (function seek(){
+        var c = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"]');
+        if(!c && tries === 4 && (wsUI.fProject || wsUI.fAssignee || wsUI.quick)){ wsUI.fProject = ""; wsUI.fAssignee = ""; wsUI.quick = ""; wsRefresh(); }
+        if(!c){ if(tries++ < 12) setTimeout(seek, 250); return; }
+        c.scrollIntoView({ behavior: "smooth", block: "center" });
+        c.classList.remove("za-flash"); void c.offsetWidth; c.classList.add("za-flash");
+        setTimeout(function(){ c.classList.remove("za-flash"); }, 3200);
+      })();
+    }
     window.ZaraAssistant = {
+      reveal: reveal,
       me: function(){ return currentUser ? { id: currentUser.id, name: currentUser.name, role: roleLabel() } : null; },
       today: function(){ return wsToday(); },
       get: get, add: add, update: update,
