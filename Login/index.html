@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=2" defer></script>
+<script src="/assets/zara-assistant.js?v=3" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -20849,7 +20849,23 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(p.status === "done") try{ playDoneChime(); }catch(e){}
       return "تم تحديث «" + j.title + "»: " + ch.join("، ");
     }
+    // يفتح قسم المهام ويُبرز المهمة اللي أضافها/عدّلها المساعد قدّام الموظف مباشرة
+    function reveal(id){
+      if(!id) return;
+      var tab = document.querySelector('.nav-tab[data-section="tasks"]');
+      if(tab && !tab.classList.contains("active")) tab.click();
+      var tries = 0;
+      (function seek(){
+        var c = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"]');
+        if(!c && tries === 4 && (wsUI.fProject || wsUI.fAssignee || wsUI.quick)){ wsUI.fProject = ""; wsUI.fAssignee = ""; wsUI.quick = ""; wsRefresh(); }
+        if(!c){ if(tries++ < 12) setTimeout(seek, 250); return; }
+        c.scrollIntoView({ behavior: "smooth", block: "center" });
+        c.classList.remove("za-flash"); void c.offsetWidth; c.classList.add("za-flash");
+        setTimeout(function(){ c.classList.remove("za-flash"); }, 3200);
+      })();
+    }
     window.ZaraAssistant = {
+      reveal: reveal,
       me: function(){ return currentUser ? { id: currentUser.id, name: currentUser.name, role: roleLabel() } : null; },
       today: function(){ return wsToday(); },
       get: get, add: add, update: update,

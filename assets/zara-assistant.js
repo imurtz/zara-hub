@@ -7,6 +7,8 @@
   var SDK_URL = "https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.38.0/+esm";
 
   var css = "" +
+    "@keyframes zaFlash{0%,100%{box-shadow:0 0 0 0 rgba(176,138,90,0)}20%,60%{box-shadow:0 0 0 4px rgba(176,138,90,.85)}}" +
+    ".ws-card.za-flash{animation:zaFlash 1.4s ease 2;background:#fbf6ee}" +
     "#zaBtn{position:fixed;bottom:22px;left:22px;z-index:9000;display:none;align-items:center;gap:8px;border:0;border-radius:999px;background:#517771;color:#fff;font:600 14px/1 inherit;padding:0 18px 0 14px;height:52px;box-shadow:0 12px 28px -10px rgba(31,59,55,.7);cursor:pointer}" +
     "#zaBtn svg{width:22px;height:22px}" +
     "#zaPanel{position:fixed;bottom:86px;left:22px;z-index:9001;width:min(400px,calc(100vw - 24px));height:min(580px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;border:1px solid #dce9e6;border-radius:20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35);overflow:hidden;direction:rtl;color:#1f3b37}" +
@@ -70,8 +72,8 @@
 
   var tools = {
     zara_get_tasks: function(p){ return wsWait(function(){ var o = A().get(p || {}); return o.ws_note ? "مساحة العمل ما زالت تتحمّل" : o; }).then(function(o){ return typeof o === "string" ? o : JSON.stringify(o); }); },
-    zara_add_task: function(p){ return wsWait(function(){ return A().add(p || {}); }).then(function(r){ line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r.replace(/ · المعرّف .*$/, "")); return r; }); },
-    zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ line(/^رفض/.test(r) ? "sys" : "act", (/^رفض/.test(r) ? "" : "✓ ") + r); return r; }); }
+    zara_add_task: function(p){ return wsWait(function(){ return A().add(p || {}); }).then(function(r){ var ok = !/^رفض/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r.replace(/ · المعرّف .*$/, "")); var m = ok && /المعرّف (\S+)/.exec(r); if(m && A().reveal) A().reveal(m[1]); return r; }); },
+    zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r); if(ok && p && p.id && A().reveal) A().reveal(String(p.id)); return r; }); }
   };
 
   function getSignedUrl(){
