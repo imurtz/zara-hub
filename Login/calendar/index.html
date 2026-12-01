@@ -656,6 +656,28 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.gift .vis .qrbox{padding:1.85mm;border-radius:2.6mm}
 
 </style>
+<style>
+/* الإنجليزية المساندة — صغيرة وهادئة حتى لا تنافس العربية */
+.d-e .en{font-family:var(--fb),sans-serif;font-weight:600;letter-spacing:.15mm}
+.d-e h1 .en{font-size:3.9mm;color:var(--cb);margin-right:3.2mm;letter-spacing:.55mm;text-transform:uppercase;line-height:1}
+.d-e .meta span.en{font-size:2.5mm;color:var(--cb);opacity:.85;font-weight:600;letter-spacing:.1mm}
+.d-e .grid th{height:7mm;line-height:1}
+.d-e .grid th b{display:block;font-weight:700}
+.d-e .grid th small{display:block;font-family:var(--fb),sans-serif;font-size:1.75mm;font-weight:600;letter-spacing:.35mm;margin-top:.55mm;opacity:.7}
+.d-e .sp{top:12.75mm;height:14mm}
+.d-e .sp em{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.d-e .sp em small{font-family:var(--fb),sans-serif;font-size:1.75mm;font-weight:600;letter-spacing:.2mm;opacity:.8}
+.d-e .sp .sb{height:14mm}
+.d-e .sp .sb img,.d-e .s img{mix-blend-mode:multiply}
+.d-e .credit .en{font-size:2mm;opacity:.85}
+.d-e .kick .en,.d-e .spt .en{font-size:.82em;opacity:.85}
+.d-e.cover .cv-en{font-family:var(--fb),sans-serif;font-size:3.6mm;font-weight:600;color:var(--cb);letter-spacing:.9mm;text-transform:uppercase;margin-top:1.2mm}
+.d-e.back .bk-en{font-family:var(--fb),sans-serif;font-size:2.7mm;font-weight:600;color:var(--cb);letter-spacing:.2mm;margin-top:.8mm;opacity:.85}
+.d-e .bk-c .en{font-style:normal;font-size:.8em;opacity:.75}
+/* QR الوسط مخصص لاحقاً لروابط تواصل الرعاة — مظلَّل كعلامة متابعة */
+.d-e .q.hl{position:relative;isolation:isolate}
+.d-e .q.hl::before{content:"";position:absolute;inset:-1.4mm -2.2mm;background:#ffe14a;opacity:.62;border-radius:1mm 2.6mm 1.4mm 3mm;transform:rotate(-1.4deg) skewX(-4deg);z-index:-1;mix-blend-mode:multiply}
+</style>
 </head>
 <body>
 <div id="app" dir="rtl" lang="ar" data-font="1">
@@ -2997,6 +3019,10 @@ const YEAR=(function(){const y=+new URLSearchParams(location.search).get("year")
 const MONTH_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const H_AR=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+/* الإنجليزية المساندة: أسماء الأشهر الميلادية والهجرية واختصارات الأيام */
+const MONTH_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const H_EN=["Muharram","Safar","Rabiʿ I","Rabiʿ II","Jumada I","Jumada II","Rajab","Shaʿban","Ramadan","Shawwal","Dhu al-Qaʿdah","Dhu al-Hijjah"];
+const DAYS_EN=["SUN","MON","TUE","WED","THU","FRI","SAT"];
 const DESIGNS=[["e","الرحابة","صورة جانبية ومتنفَّس"]];
 // Dates & events: fixed, as in the approved data sheet (not editable here).
 const EVENTS={};
@@ -3030,7 +3056,7 @@ function defGift(i){return{h1:GIFT[i][0],h2:GIFT[i][1],camp:CAMP[i][0],url:"http
 const defSettings=()=>({licNo:"",licStart:"",licEnd:"",handle:"AwamiaCharity",design:"a",font:"1",logo:"",colG:"#517670",colB:"#b8926d",lblSponsor:"برعاية",lblSponsors:"رعاة التقويم",lblGo:"ابدأ خَيْرَكَ الآن",lblArtist:"الفنان",lblLicNo:"رقم ترخيص التبرعات",lblLicStart:"تاريخ البدء",lblLicEnd:"تاريخ الانتهاء",fTitle:"اريد جعل هذه المساهمة هدية",fName:"إسم المرسل",fTo:"إسم المهدي إليه",fPhone:"جوال المهدي إليه",fModel:"نموذج الإهداء",fOpts:"بدون، الوالدين، الإخوة، الأصدقاء"});
 /* الغلاف الأمامي: لوحة فنية للمبنى الإداري (ثلاث لوحات جاهزة أو صورة مرفوعة) + بيانات المشروع على نهج غلاف 2026 */
 const COVER_ART=[["art4","لوحة الطبقات","right"],["art5","الرسم الخطّي","right"]];
-const defCover=()=>({art:"art4",artImg:"",title:"التقويم السنوي",kick:"المبنى الإداري",sub:"يضم المشروع",feats:"مكاتب إدارية، قاعة احتفالات، مكتبة وحديقة سطح، مساحات مفتوحة للاستثمار، مواقف سيارات",st1v:"1638",st1u:"م²",st1l:"مساحة أرض المشروع",st2v:"3590",st2u:"م²",st2l:"المساحة الإجمالية للبناء",st3v:"04",st3u:"ونصف",st3l:"عدد الطوابق",qrLine:"ساهم في بناء|مستقبل مجتمعنا",url:"https://awamiach.com/cal27-cover",qrImg:""});
+const defCover=()=>({art:"art4",artImg:"",title:"التقويم السنوي",titleEn:"Annual Calendar",kick:"المبنى الإداري",sub:"يضم المشروع",feats:"مكاتب إدارية، قاعة احتفالات، مكتبة وحديقة سطح، مساحات مفتوحة للاستثمار، مواقف سيارات",st1v:"1638",st1u:"م²",st1l:"مساحة أرض المشروع",st2v:"3590",st2u:"م²",st2l:"المساحة الإجمالية للبناء",st3v:"04",st3u:"ونصف",st3l:"عدد الطوابق",qrLine:"ساهم في بناء|مستقبل مجتمعنا",url:"https://awamiach.com/cal27-cover",qrImg:""});
 /* الغلاف الخلفي (الصفحة الأخيرة بعد ديسمبر): شكر الرعاة، نبذة، التواصل، QR التبرع، الترخيص */
 const defBack=()=>({title:"شكراً لكم",sub:"رعاة تقويم الجمعية لعام",about:"جمعية العوامية الخيرية للخدمات الاجتماعية، تأسست عام 1970م، ترعى الأسر وتمكّنها وتخدم المجتمع، بشراكة أهل الخير والداعمين.",web:"awamiach.sa",phone:"",addr:"العوامية — القطيف",qrLine:"تبرّع الآن|لأثرٍ يدوم",url:"https://awamiach.com/cal27-back",qrImg:"",fade:"1"});
 function defaults(id){if(id==="settings")return defSettings();if(id==="cover")return defCover();if(id==="back")return defBack();const n=+id.slice(1)-1;return id[0]==="m"?defMonth(n):defGift(n)}
@@ -3056,7 +3082,7 @@ const curId=()=>cur.kind==="c"?"cover":cur.kind==="b"?"back":cur.kind+pad(cur.mo
 const HF=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"});
 function hij(m,d){const o={};HF.formatToParts(new Date(Date.UTC(YEAR,m-1,d,12))).forEach(p=>{if(p.type!=="literal")o[p.type]=+p.value});return o}
 function monthMeta(mo){const nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),a=hij(mo,1),b=hij(mo,nd);
- const an=H_AR[a.month-1],bn=H_AR[b.month-1];return{label:an===bn?an:an+" - "+bn,year:a.year===b.year?""+a.year:a.year+" - "+b.year}}
+ const an=H_AR[a.month-1],bn=H_AR[b.month-1],ae=H_EN[a.month-1],be=H_EN[b.month-1];return{label:an===bn?an:an+" - "+bn,labelEn:ae===be?ae:ae+" – "+be,year:a.year===b.year?""+a.year:a.year+" - "+b.year}}
 /* Computed occasions for Feb–Dec (Hijri via Umm al-Qura + fixed dates). January stays exactly as approved. */
 (function(){const add=(m,d,t,c)=>{const k=YEAR+"-"+pad(m)+"-"+pad(d),a=EVENTS[k]||(EVENTS[k]=[]);if(!a.some(x=>x[0]===t))a.push([t,c])};
 /* المناسبات والأيام العالمية المرجعية — مأخوذة من تقويم الجمعية المعتمد لعام 2026، وتُحسب مواضعها لكل عام:
@@ -3089,7 +3115,7 @@ function gridData(mo){const first=new Date(Date.UTC(YEAR,mo-1,1)).getUTCDay(),nd
  for(let i=0;i<rows*7;i++){const d=i-first+1,fri=i%7===5;if(d<1||d>nd){cells.push({v:true,fri});continue}
   const ev=EVENTS[YEAR+"-"+pad(mo)+"-"+pad(d)];if(ev)legend.push({d,t:ev.map(x=>x[0]).join(" · "),c:ev[0][1]});cells.push({d,hj:hij(mo,d).day,fri,ev:ev?ev[0]:null})}
  return{cells,rows,legend}}
-const head=()=>DAYS.map((n,i)=>`<th class="${i===5?"fri":""}">${n}</th>`).join("");
+const head=()=>DAYS.map((n,i)=>`<th class="${i===5?"fri":""}"><b>${n}</b><small>${DAYS_EN[i]}</small></th>`).join("");
 const trs=(g,f)=>{let h="";for(let r=0;r<g.rows;r++)h+="<tr>"+g.cells.slice(r*7,r*7+7).map(f).join("")+"</tr>";return h};
 
 /* ---------- QR ---------- */
@@ -3106,7 +3132,9 @@ function kashida(w){let o="";for(let i=0;i<w.length;i++){o+=w[i];if(i<w.length-1
 /* ---------- shared pieces ---------- */
 const LG=()=>S().logo?blob(S().logo):LOGO;
 const logo=()=>`<img class="logo" src="${LG()}" alt="شعار الجمعية">`;
-const spBox=(m)=>m.sponsorImg?`<img src="${blob(m.sponsorImg)}" alt="">`:`<span class="ph">${esc(m.sponsor)}</span>`;
+/* الشعار يُحجَّم بمساحة بصرية واحدة: العريض يأخذ عرضاً أكبر والمربّع ارتفاعاً أكبر، فتتساوى أوزانها في كل الصفحات */
+const spFit=(r,k)=>{const B=k==="t"?{w:25,h:8.6,a:120}:{w:46,h:14,a:310};let h=Math.min(B.h,Math.sqrt(B.a/r)),w=h*r;if(w>B.w){w=B.w;h=w/r}return `width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm;max-width:none;max-height:none`};
+const spBox=(m,k)=>m.sponsorImg?`<img src="${blob(m.sponsorImg)}" alt=""${m._spR?` style="${spFit(m._spR,k)}"`:""}>`:`<span class="ph">${esc(m.sponsor)}</span>`;
 const phv=m=>{const n=(v,d,lo,hi)=>{v=parseFloat(v);return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};return{x:n(m.phx,50,0,100),y:n(m.phy,50,0,100),z:n(m.phz,1,1,3)}};
 const phCss=m=>{const p=phv(m);return `position:absolute;width:${p.z*100}%;height:${p.z*100}%;left:${-(p.z-1)*p.x}%;top:${-(p.z-1)*p.y}%;object-fit:cover;object-position:${p.x}% ${p.y}%`};
 const photoEl=(m,mo,kind)=>m.photo?`<img src="${blob(m.photo)}" alt="" draggable="false" style="${phCss(m)}">`:(kind==="a"?`<div class="phimg"><b>${MONTH_AR[mo-1]}</b><span>ارفع صورة الشهر</span></div>`:`<div class="phimg"><span>ارفع صورة الشهر</span></div>`);
@@ -3114,7 +3142,7 @@ const lic=()=>{const s=draft.settings;return[s.licNo||"—",s.licStart||"—",s.
 const hy=y=>y.replace("-"," - ");
 function sadu(h){const t=6,W=210;return `<svg class="band" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" width="${W}mm" height="${h}mm"><defs><pattern id="sadu" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" style="fill:var(--cg)"/><polygon points="3,0.45 5.55,3 3,5.55 0.45,3" style="fill:var(--cb)"/><polygon points="3,1.55 4.45,3 3,4.45 1.55,3" style="fill:var(--cg)"/><rect x="2.6" y="2.6" width=".8" height=".8" fill="#fff"/><rect x="-.25" y="-.25" width=".5" height=".5" fill="#fff"/><rect x="5.75" y="-.25" width=".5" height=".5" fill="#fff"/><rect x="-.25" y="5.75" width=".5" height=".5" fill="#fff"/><rect x="5.75" y="5.75" width=".5" height=".5" fill="#fff"/></pattern></defs><rect width="${W}" height="${h}" fill="url(#sadu)"/></svg>`}
 const form=()=>{const t=S(),o=String(t.fOpts).split(/[،,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("");return `<div class="form"><div class="ft"><i></i>${esc(t.fTitle)}</div><div class="f"><label>${esc(t.fName)}</label><p></p></div><div class="f"><label>${esc(t.fTo)}<sup>*</sup></label><p></p></div><div class="f"><label>${esc(t.fPhone)}<sup>*</sup></label><p></p></div><div class="f"><label>${esc(t.fModel)}<sup>*</sup></label><p class="sel">${o}</p></div></div>`};
-const allSp=()=>{let h="";for(let i=1;i<=12;i++)h+=`<div class="s">${spBox(demo(i,draft["m"+pad(i)]))}</div>`;return h};
+const allSp=()=>{let h="";for(let i=1;i<=12;i++)h+=`<div class="s">${spBox(demo(i,draft["m"+pad(i)]),"t")}</div>`;return h};
 const lc=()=>{const [a,b,c]=lic();return[esc(a),esc(b),esc(c)]};
 
 /* ---------- design A ---------- */
@@ -3276,16 +3304,16 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt"><b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
- return `<section class="page d-e month">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}</div>${logo()}
- <div class="sp"><em>${esc(S().lblSponsor)}</em><div class="sb">${spBox(m)}</div></div>
- <h1>${MONTH_AR[mo-1]}</h1><div class="ghost">${pad(mo)}</div><div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span></div>
+ return `<section class="page d-e month">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)} <bdi class="en">Artist</bdi>: ${esc(m.artist)}</div>${logo()}
+ <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
+ <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}</span></h1><div class="ghost">${pad(mo)}</div><div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
- <table class="grid" style="--rh:${(43.5/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
- <div class="dock">${q(1)}${q(2)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
+ <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
+ <div class="dock">${q(1)}${q(2).replace('class="q"','class="q hl"')}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
 function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page d-e gift">${pat("g")}${logo()}
- <div class="ssn"><div class="kick">موسم ${esc(mn)}</div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(g.sLine)}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
+ <div class="ssn"><div class="kick">موسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(g.sLine)}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
  <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(S().lblGo)}</span></div></div></div>
- <div class="spt">${esc(S().lblSponsors)}</div><div class="sponsors">${allSp()}</div><div class="handle">${esc(draft.settings.handle)}</div></section>`}
+ <div class="spt">${esc(S().lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors">${allSp()}</div><div class="handle">${esc(draft.settings.handle)}</div></section>`}
 const GIDX=g=>{for(let i=1;i<=12;i++)if(draft["g"+pad(i)]===g)return i-1;return Math.max(0,cur.mo-1)};
 /* بيانات توضيحية للأشهر الاثني عشر (راعٍ وشعاره، صورة الشهر، اسم الفنان) — كلها افتراضية ومرسومة هنا.
    تظهر في المعاينة والطباعة ما دامت الخانة فارغة، ولا تُحفظ في القاعدة، وقائمة المراجعة تعدّها ناقصة. */
@@ -3329,7 +3357,28 @@ function demoPhoto(i){const s=DEMO_SCN[i],k=s[9];
   :`<path d="M0 1080c120-70 250-60 380 0s200 40 260 10v410H0z" fill="${s[6]}"/><path d="M0 1200c160-80 300-30 420 20s160 20 220-10v290H0z" fill="${s[7]}"/><path d="M0 1330c140-50 280-20 400 10s180 10 240-10v170H0z" fill="${s[8]}"/>`;
  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1500" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s[0]}"/><stop offset=".5" stop-color="${s[1]}"/><stop offset=".8" stop-color="${s[2]}"/></linearGradient></defs><rect width="640" height="1500" fill="url(#s)"/><circle cx="${s[4]}" cy="${s[5]}" r="${k==="sea"||k==="hill"?80:118}" fill="${s[3]}" opacity=".92"/>${land}${k==="palm"?palm(i%2?470:150):""}</svg>`)}
 const DEMO_LOGOS=DEMO_SP.map((_,i)=>demoLogo(i)),DEMO_PHOTOS=DEMO_SCN.map((_,i)=>demoPhoto(i));
-const demo=(mo,m)=>Object.assign({},m,{sponsorImg:m.sponsorImg||DEMO_LOGOS[mo-1],photo:m.photo||DEMO_PHOTOS[mo-1],artist:m.artist==="اسم الفنان"?DEMO_ART[mo-1]:m.artist});
+// الراعي من نظام التسجيل (الشهر المحجوز له) يحلّ محل البيانات التوضيحية، والشعار المرفوع يدوياً في المحرّر يبقى مقدَّماً
+const demo=(mo,m)=>{const x=SPX[mo],L=x&&SPL[x.url];return Object.assign({},m,{sponsor:x&&(!m.sponsor||/^الراعي \d+$/.test(m.sponsor))?x.org:m.sponsor,sponsorImg:m.sponsorImg||(x?(L&&L.src)||"":DEMO_LOGOS[mo-1]),_spR:m.sponsorImg?0:(x&&L&&L.r)||0,photo:m.photo||DEMO_PHOTOS[mo-1],artist:m.artist==="اسم الفنان"?DEMO_ART[mo-1]:m.artist})};
+/* ---------- رعاة التقويم من gzara.org/sponsor: calSponsorRequests + calSponsorMeta/<السنة>.taken ----------
+   الشعار يُقصّ من الهوامش الفارغة (أبيض أو شفاف) ليظهر بحجمه الحقيقي، وملف PDF تُرسم صفحته الأولى صورةً */
+const SPX={},SPL={};let SPR=[],SPT={};
+function spSync(){const by={};SPR.forEach(r=>{by[r.id]=r});
+ for(let i=1;i<=12;i++){const r=by[SPT[String(i)]];if(r&&r.status!=="cancelled"&&r.logoUrl){SPX[i]={org:r.org||"",url:r.logoUrl,pdf:r.logoType==="application/pdf"||/\.pdf(\?|$)/i.test(r.logoUrl)};spLogo(SPX[i])}else delete SPX[i]}
+ drawPreview()}
+function spScript(u){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+let PDFJS=null;
+function spPdfCanvas(buf){if(!PDFJS)PDFJS=spScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";return window.pdfjsLib});
+ return PDFJS.then(lib=>lib.getDocument({data:buf}).promise).then(doc=>doc.getPage(1)).then(pg=>{const v0=pg.getViewport({scale:1}),sc=Math.min(6,1800/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc});
+  const c=document.createElement("canvas");c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);return pg.render({canvasContext:c.getContext("2d"),viewport:v}).promise.then(()=>c)})}
+function spImgCanvas(b){return new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+function spTrim(c){const W=c.width,H=c.height,d=c.getContext("2d").getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>24&&Math.min(d[i],d[i+1],d[i+2])<236){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ if(x1<0)return{src:c.toDataURL("image/png"),r:W/H};
+ const p=Math.round(Math.max(x1-x0,y1-y0)*.02),ax=Math.max(0,x0-p),ay=Math.max(0,y0-p),w=Math.min(W,x1+p+1)-ax,h=Math.min(H,y1+p+1)-ay,o=document.createElement("canvas");o.width=w;o.height=h;o.getContext("2d").drawImage(c,ax,ay,w,h,0,0,w,h);return{src:o.toDataURL("image/png"),r:w/h}}
+function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};
+ const src=(BRIDGE&&BRIDGE.logoMap&&BRIDGE.logoMap[x.url])||x.url;
+ fetch(src).then(r=>{if(!r.ok)throw 0;return x.pdf?r.arrayBuffer():r.blob()}).then(b=>x.pdf?spPdfCanvas(b):spImgCanvas(b)).then(spTrim)
+  .catch(e=>{console.warn("sponsor logo",x.url,e);return{src:x.pdf?"":x.url,r:0}}).then(v=>{SPL[x.url]=v;drawPreview()})}
 
 /* سنتا الهجري اللتان يغطيهما العام الميلادي (أول يوم وآخر يوم — أم القرى)، بالترتيب الصحيح للقراءة من اليمين */
 function hijriSpan(){const a=hij(1,1).year,b=hij(12,31).year;return a===b?String(a):a+" – "+b}
@@ -3338,7 +3387,7 @@ function eCover(c){const s=S(),lic=s.licNo&&s.licNo.trim();
  const feats=String(c.feats||"").split(/[،,\n]/).map(x=>x.trim()).filter(Boolean).slice(0,6);
  const st=[1,2,3].map(n=>[c["st"+n+"v"],c["st"+n+"u"],c["st"+n+"l"]]).filter(x=>x[0]);
  return `<section class="page d-e cover flip"><img class="cv-art" src="${coverArt(c)}" alt=""><div class="cv-veil"></div><img class="logo" src="${S().logo?blob(S().logo):"cover/logo.png"}" alt="شعار الجمعية">
- <div class="cv-t"><h1>${esc(c.title)}</h1><div class="cv-y"><b>${YEAR}</b><span>${hijriSpan()} هـ</span></div></div>
+ <div class="cv-t"><h1>${esc(c.title)}</h1>${c.titleEn?`<div class="cv-en">${esc(c.titleEn)}</div>`:""}<div class="cv-y"><b>${YEAR}</b><span>${hijriSpan()} هـ</span></div></div>
  <div class="cv-card"><div class="cv-ch"><b>${esc(c.kick)}</b><span>${esc(c.sub)}</span></div>
   <ul class="cv-f">${feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
   <div class="cv-s">${st.map(x=>`<div><b>${esc(x[0])}<small>${esc(x[1])}</small></b><span>${esc(x[2])}</span></div>`).join("")}</div>
@@ -3346,11 +3395,11 @@ function eCover(c){const s=S(),lic=s.licNo&&s.licNo.trim();
  ${lic?`<div class="cv-lic">${esc(s.lblLicNo||"رقم ترخيص التبرعات")}: <b>${esc(s.licNo)}</b>${s.licStart?` · ${esc(s.lblLicStart||"تاريخ البدء")}: <b>${esc(s.licStart)}</b>`:""}${s.licEnd?` · ${esc(s.lblLicEnd||"تاريخ الانتهاء")}: <b>${esc(s.licEnd)}</b>`:""}</div>`:""}
  <div class="handle">${esc(s.handle)}</div></section>`}
 function eBack(b){const s=S(),lic=s.licNo&&s.licNo.trim(),c=draft.cover;
- const rows=[["الموقع",b.web,1],["حساب الجمعية","@"+s.handle,1],["الجوال",b.phone,1],["العنوان",b.addr,0]].filter(x=>x[1]&&x[1]!=="@");
+ const rows=[["الموقع",b.web,1,"Website"],["حساب الجمعية","@"+s.handle,1,"Account"],["الجوال",b.phone,1,"Mobile"],["العنوان",b.addr,0,"Address"]].filter(x=>x[1]&&x[1]!=="@");
  return `<section class="page d-e back">${b.fade!=="0"?`<img class="bk-art" src="${coverArt(c)}" alt="">`:""}${pat("g")}${logo()}
- <div class="bk-t"><h1>${esc(b.title)}</h1><div class="bk-sub">${esc(b.sub)} ${YEAR}</div><p>${esc(b.about)}</p></div>
+ <div class="bk-t"><h1>${esc(b.title)}</h1><div class="bk-sub">${esc(b.sub)} ${YEAR}</div><div class="bk-en">Thank you to our ${YEAR} calendar sponsors</div><p>${esc(b.about)}</p></div>
  <div class="sponsors bk-sp">${allSp()}</div>
- <div class="bk-c">${rows.map(x=>`<div><span>${x[0]}</span><b${x[2]?' dir="ltr"':""}>${esc(x[1])}</b></div>`).join("")}</div>
+ <div class="bk-c">${rows.map(x=>`<div><span>${x[0]} <i class="en">${x[3]}</i></span><b${x[2]?' dir="ltr"':""}>${esc(x[1])}</b></div>`).join("")}</div>
  <div class="bk-q"><div class="qrbox">${qrEl(b.url,19,b.qrImg)}</div><p>${esc(b.qrLine).replace(/\|/g,"<br>")}</p></div>
  ${lic?`<div class="cv-lic bk-lic">${esc(s.lblLicNo||"رقم ترخيص التبرعات")}: <b>${esc(s.licNo)}</b>${s.licStart?` · ${esc(s.lblLicStart||"تاريخ البدء")}: <b>${esc(s.licStart)}</b>`:""}${s.licEnd?` · ${esc(s.lblLicEnd||"تاريخ الانتهاء")}: <b>${esc(s.licEnd)}</b>`:""}</div>`:""}</section>`}
 const R={e:[eMonth,eGift]};
@@ -3488,7 +3537,7 @@ function renderEditor(){if(cur.kind==="c")return renderCoverEditor();if(cur.kind
  else{h+=GF.map(f=>fieldHtml(id,f)).join("")+`<p class="hint">الرعاة في أسفل الصفحة يؤخذون تلقائيًا من صفحات الأشهر الاثني عشر.</p>`}
  h+=`<div class="savebar"><button class="btn primary" id="save">حفظ</button><button class="btn" id="revert">تراجع</button><button class="btn ghost" id="saveall">حفظ الكل</button><span class="pill" id="dpill"></span></div><div id="status" role="status" aria-live="polite"></div>`;
  $("#editor").innerHTML=h;updatePill()}
-const CF=[["title","العنوان الرئيسي","t"],["kick","عنوان المشروع","t"],["sub","السطر تحته","t"],["feats","مكونات المشروع (افصل بفاصلة)","t"]];
+const CF=[["title","العنوان الرئيسي","t"],["titleEn","العنوان بالإنجليزية (اختياري)","t"],["kick","عنوان المشروع","t"],["sub","السطر تحته","t"],["feats","مكونات المشروع (افصل بفاصلة)","t"]];
 function renderCoverEditor(){const id="cover",c=draft.cover;
  let h=`<h2>الغلاف الأمامي</h2><p class="hint">السنة الميلادية والهجرية تُحسبان تلقائيًا (${YEAR} · ${hijriSpan()} هـ). الشعار والترخيص من الإعدادات العامة.</p><h3>لوحة الغلاف</h3><div class="cv-pick">${COVER_ART.map(a=>`<button type="button" data-art="${a[0]}" aria-pressed="${!c.artImg&&c.art===a[0]}"><img src="cover/${a[0]}.webp" alt=""><span>${a[1]}</span></button>`).join("")}</div>`;
  h+=fieldHtml(id,["artImg","أو ارفع لوحة أخرى (أفقية 7:5، المبنى يميناً والمساحة الهادئة يساراً)","i"]);
@@ -3605,6 +3654,8 @@ buildNav();renderAll();
  window.__calSetSection=s=>{if(s!=="approved"&&s!=="design"&&s!=="mockup")return;if(s==="design"&&!P.canEdit)s="approved";SEC=s;renderSec()};
  {const qs=new URLSearchParams(location.search).get("sec");SEC=qs==="mockup"?"mockup":(qs==="design"&&P.canEdit)?"design":"approved"}
  try{DB.collection("cal").onSnapshot(applySnap,()=>{})}catch(_){}
+ try{fs.collection("calSponsorRequests").onSnapshot(sn=>{SPR=sn.docs.map(d=>Object.assign({id:d.id},d.data())).filter(r=>!r.year||+r.year===YEAR);spSync()},e=>console.warn("calSponsorRequests",e));
+  fs.collection("calSponsorMeta").doc(String(YEAR)).onSnapshot(sn=>{SPT=(sn.exists&&sn.data().taken)||{};spSync()},e=>console.warn("calSponsorMeta",e))}catch(_){}
  try{DB.doc("approved/y"+YEAR).onSnapshot(sn=>{APPROVED=sn.exists?sn.data():null;renderApprove();renderApBox();if(SEC==="approved"){syncNav();drawPreview()}},()=>{})}catch(_){}
  renderAll()})();
 })();
