@@ -1,0 +1,10 @@
+name = "zara-voice-token"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+
+[vars]
+AGENT_ID = "agent_4201m8s3fgncecraefxhssxg484x"
+
+# لا تضع مفتاح ElevenLabs هنا إطلاقاً — يُضبط كسر (secret) عبر:
+#   wrangler secret put ELEVENLABS_API_KEY
+# أو من لوحة Cloudflare: Workers & Pages > zara-voice-token > Settings > Variables
