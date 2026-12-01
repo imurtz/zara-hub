@@ -3366,11 +3366,12 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
 function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page d-e gift">${pat("g")}${logo()}
  <div class="ssn"><div class="kick">موسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(g.sLine)}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
  <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(S().lblGo)}</span></div></div></div>
- ${zImpact(mo)}${zAd()}<div class="spt">${esc(S().lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors">${allSp()}</div><div class="handle">${esc(draft.settings.handle)}</div></section>`}
+ ${zImpact(mo)}${zAd(mo)}<div class="spt">${esc(S().lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors">${allSp()}</div><div class="handle">${esc(draft.settings.handle)}</div></section>`}
 /* ظهر التقويم: «من أثرنا في 2026» من خانة الإنجاز في صفحة الشهر نفسه، وإعلان بوابة زارة */
 const ZARA_URL="https://gzara.org";
 function zImpact(mo){const m=draft["m"+pad(mo+1)]||{};if(!m.q1a)return "";return `<div class="zi"><b>${esc(m.q1a)}</b><div class="t"><small>من أثرنا في 2026</small><span>${esc(m.q1b||"")}</span></div></div>`}
-function zAd(){return `<div class="zf"><div class="ring"></div><div class="arch"><img src="zara/grad.webp" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل<br>يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
+const Z_IMG={grad:"42% 30%",marriage:"50% 30%",baby:"62% 40%",honor:"72% 40%"},Z_MO=["grad","marriage","baby","honor","marriage","grad","grad","baby","honor","marriage","baby","honor"];
+function zAd(mo){const k=Z_MO[mo]||"grad";return `<div class="zf"><div class="ring"></div><div class="arch"><img src="zara/${k}.webp" style="object-position:${Z_IMG[k]}" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل<br>يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
 const GIDX=g=>{for(let i=1;i<=12;i++)if(draft["g"+pad(i)]===g)return i-1;return Math.max(0,cur.mo-1)};
 /* بيانات توضيحية للأشهر الاثني عشر (راعٍ وشعاره، صورة الشهر، اسم الفنان) — كلها افتراضية ومرسومة هنا.
    تظهر في المعاينة والطباعة ما دامت الخانة فارغة، ولا تُحفظ في القاعدة، وقائمة المراجعة تعدّها ناقصة. */
