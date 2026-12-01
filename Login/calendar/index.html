@@ -667,7 +667,9 @@ body.embedded header.top{justify-content:flex-start}
 .d-e .sp{top:12.75mm;height:14mm}
 .d-e .sp em{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
 .d-e .sp em small{font-family:var(--fb),sans-serif;font-size:1.75mm;font-weight:600;letter-spacing:.2mm;opacity:.8}
-.d-e .sp .sb{height:14mm}
+.d-e .sp .sb{box-sizing:border-box;width:50mm;min-width:0;max-width:none;height:14mm;padding:1.8mm 2.6mm;background:#eceeed;border-radius:3.2mm}
+.d-e .sp .sb img{width:100%;height:100%;max-width:none;object-fit:contain}
+.d-e .sp .sb .ph{border:0;padding:0;font-size:3mm;font-weight:600;color:var(--cg);white-space:normal;text-align:center;line-height:1.3}
 .d-e .sp .sb img,.d-e .s img{mix-blend-mode:multiply}
 .d-e .credit .en{font-size:2mm;opacity:.85}
 .d-e .kick .en,.d-e .spt .en{font-size:.82em;opacity:.85}
@@ -3134,7 +3136,7 @@ const LG=()=>S().logo?blob(S().logo):LOGO;
 const logo=()=>`<img class="logo" src="${LG()}" alt="شعار الجمعية">`;
 /* الشعار يُحجَّم بمساحة بصرية واحدة: العريض يأخذ عرضاً أكبر والمربّع ارتفاعاً أكبر، فتتساوى أوزانها في كل الصفحات */
 const spFit=(r,k)=>{const B=k==="t"?{w:25,h:8.6,a:120}:{w:46,h:14,a:310};let h=Math.min(B.h,Math.sqrt(B.a/r)),w=h*r;if(w>B.w){w=B.w;h=w/r}return `width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm;max-width:none;max-height:none`};
-const spBox=(m,k)=>m.sponsorImg?`<img src="${blob(m.sponsorImg)}" alt=""${m._spR?` style="${spFit(m._spR,k)}"`:""}>`:`<span class="ph">${esc(m.sponsor)}</span>`;
+const spBox=(m,k)=>m.sponsorImg?`<img src="${blob(m.sponsorImg)}" alt=""${k==="t"&&m._spR?` style="${spFit(m._spR,k)}"`:""}>`:`<span class="ph">${esc(m.sponsor)}</span>`;
 const phv=m=>{const n=(v,d,lo,hi)=>{v=parseFloat(v);return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};return{x:n(m.phx,50,0,100),y:n(m.phy,50,0,100),z:n(m.phz,1,1,3)}};
 const phCss=m=>{const p=phv(m);return `position:absolute;width:${p.z*100}%;height:${p.z*100}%;left:${-(p.z-1)*p.x}%;top:${-(p.z-1)*p.y}%;object-fit:cover;object-position:${p.x}% ${p.y}%`};
 const photoEl=(m,mo,kind)=>m.photo?`<img src="${blob(m.photo)}" alt="" draggable="false" style="${phCss(m)}">`:(kind==="a"?`<div class="phimg"><b>${MONTH_AR[mo-1]}</b><span>ارفع صورة الشهر</span></div>`:`<div class="phimg"><span>ارفع صورة الشهر</span></div>`);
@@ -3371,10 +3373,27 @@ function spPdfCanvas(buf){if(!PDFJS)PDFJS=spScript("https://cdnjs.cloudflare.com
  return PDFJS.then(lib=>lib.getDocument({data:buf}).promise).then(doc=>doc.getPage(1)).then(pg=>{const v0=pg.getViewport({scale:1}),sc=Math.min(6,1800/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc});
   const c=document.createElement("canvas");c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);return pg.render({canvasContext:c.getContext("2d"),viewport:v}).promise.then(()=>c)})}
 function spImgCanvas(b){return new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
-function spTrim(c){const W=c.width,H=c.height,d=c.getContext("2d").getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>24&&Math.min(d[i],d[i+1],d[i+2])<236){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
- if(x1<0)return{src:c.toDataURL("image/png"),r:W/H};
- const p=Math.round(Math.max(x1-x0,y1-y0)*.02),ax=Math.max(0,x0-p),ay=Math.max(0,y0-p),w=Math.min(W,x1+p+1)-ax,h=Math.min(H,y1+p+1)-ay,o=document.createElement("canvas");o.width=w;o.height=h;o.getContext("2d").drawImage(c,ax,ay,w,h,0,0,w,h);return{src:o.toDataURL("image/png"),r:w/h}}
+const spInk=(d,i)=>d[i+3]>24&&Math.min(d[i],d[i+1],d[i+2])<236;
+// قصّ الهوامش الفارغة (أبيض أو شفاف) حول الرسم
+function spCrop(c){const W=c.width,H=c.height,d=c.getContext("2d").getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(spInk(d,(y*W+x)*4)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0)return c;const w=x1-x0+1,h=y1-y0+1,o=document.createElement("canvas");o.width=w;o.height=h;o.getContext("2d").drawImage(c,x0,y0,w,h,0,0,w,h);return o}
+function spPart(c,y0,y1){const o=document.createElement("canvas");o.width=c.width;o.height=y1-y0;o.getContext("2d").drawImage(c,0,y0,c.width,y1-y0,0,0,c.width,y1-y0);return spCrop(o)}
+// الشعار المربّع (رمز فوق اسم): يُفصل الرمز عن الاسم عند أعرض فراغ أفقي بينهما، ثم يُعاد ترتيبه أفقياً — الرمز يميناً والاسم يساراً بحجم أكبر
+function spSplit(c){const W=c.width,H=c.height;if(W/H>2.2||H<40)return c;const d=c.getContext("2d").getImageData(0,0,W,H).data,ink=[];
+ const cnt=[],x0s=[],x1s=[];for(let y=0;y<H;y++){let n=0,a=W,b=-1;for(let x=0;x<W;x++)if(spInk(d,(y*W+x)*4)){n++;if(x<a)a=x;b=x}cnt.push(n);x0s.push(a);x1s.push(b)}
+ // مواضع الفصل المرشّحة: كل فراغ أو صف ضيق بين الثلث والطرف السفلي. يُختار الذي يكون فوقه أضيق جزء (الرمز أضيق من الاسم)،
+ // مع تفضيل الفراغ الصريح على الصف الضيق — فلا يُفصل بين سطري الاسم ولا داخل الرمز
+ const mx=Math.max(...cnt),lim=Math.max(W*.004,mx*.15),blank=W*.004;let best=null,bs=9;
+ for(let y=Math.floor(H*.3);y<H*.9;y++){if(cnt[y]>lim)continue;let e=y;while(e<H*.9&&cnt[e]<=lim)e++;let v=y;for(let k=y;k<e;k++)if(cnt[k]<cnt[v])v=k;
+  let g0=v,g1=v+1;while(g0>0&&cnt[g0-1]<=blank)g0--;while(g1<H&&cnt[g1]<=blank)g1++;const isGap=cnt[v]<=blank&&(g1-g0)>=H*.012,cut=isGap?[g0,g1]:[v,v+1];let ua=W,ub=-1;for(let k=0;k<cut[0];k++)if(x1s[k]>=0){ua=Math.min(ua,x0s[k]);ub=Math.max(ub,x1s[k])}
+  const sc=(ub-ua+1)/W+(isGap?0:.15);if(sc<bs){bs=sc;best=cut}y=e}
+ if(!best)return c;
+ const ic=spPart(c,0,best[0]),tx=spPart(c,best[1],H);if(ic.height<H*.3||tx.height<H*.06||tx.width<ic.width*.5)return c;
+ const Hi=ic.height,th=Math.min(Hi*.78,tx.height*(Hi*.78/tx.height)),tw=tx.width*th/tx.height,gap=Hi*.16;
+ const o=document.createElement("canvas");o.width=Math.round(ic.width+gap+tw);o.height=Hi;const g=o.getContext("2d");
+ g.drawImage(ic,o.width-ic.width,0);g.drawImage(tx,0,(Hi-th)/2,tw,th);return o}
+function spTrim(c){c=spSplit(spCrop(c));return{src:c.toDataURL("image/png"),r:c.width/c.height}}
 function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};
  const src=(BRIDGE&&BRIDGE.logoMap&&BRIDGE.logoMap[x.url])||x.url;
  fetch(src).then(r=>{if(!r.ok)throw 0;return x.pdf?r.arrayBuffer():r.blob()}).then(b=>x.pdf?spPdfCanvas(b):spImgCanvas(b)).then(spTrim)
