@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=7" defer></script>
+<script src="/assets/zara-assistant.js?v=8" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2226,6 +2226,7 @@
   .ws-drow .ws-check{width:20px; height:20px; margin-top:2px;}
   .ws-drow-t{flex:1; min-width:0; font-size:13.500px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere;}
   .ws-drow-t small{display:block; font-size:11px; color:var(--ink-soft);}
+  .ws-time{font-weight:600; font-size:12px; color:var(--teal-dark); background:var(--teal-tint); border-radius:6px; padding:0 5px; margin-inline-end:2px; white-space:nowrap;}
   .ws-drow.is-done .ws-drow-t{color:var(--ink-soft); text-decoration:line-through;}
   .ws-drow.is-late .ws-drow-t small{color:#A93226;}
   .ws-dot{flex:none; width:7px; height:7px; border-radius:50%; margin-top:9px; background:transparent;}
@@ -16771,7 +16772,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       (cs ? '<div class="ws-card-camp' + (cs.due.length ? " is-due" : "") + '">' + WSI.coin + (cs.due.length ? 'حان رصد النتائج' : (cs.latest != null ? wsMoney(cs.latest) + (cs.growth != null ? ' <b>' + (cs.growth >= 0 ? "+" : "") + cs.growth + '%</b>' : '') : 'حملة — بانتظار الرصد')) + '</div>' : '') +
       '<div class="ws-card-foot">' +
         (name ? '<span class="ws-av" title="' + escapeHTML(name) + '">' + escapeHTML(initials(name)) + '</span>' : '<span class="ws-av ws-av--none">؟</span>') +
-        (t.dueDate ? '<span class="ws-due">' + wsFmtDate(t.dueDate) + '</span>' : '') +
+        (t.dueDate ? '<span class="ws-due">' + wsFmtDate(t.dueDate) + (wsIsTime(t.dueTime) ? ' · ' + wsFmtClock(t.dueTime) : '') + '</span>' : '') +
         ((t.comments || []).length ? '<span class="ws-mini">' + WSI.chat + t.comments.length + '</span>' : '') +
         ((t.attachments || []).length ? '<span class="ws-mini">' + WSI.clip + t.attachments.length + '</span>' : '') +
         (canEdit ? '<span class="ws-step">' +
@@ -16796,7 +16797,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var out = [];
     ws.events.forEach(function(ev){ if(ev.date === dateStr) out.push('<button type="button" class="ws-ci ws-ci--event" data-ws="open-event" data-id="' + ev.id + '">' + escapeHTML(ev.title) + '</button>'); });
     ws.projects.forEach(function(p){ if(p.dueDate === dateStr) out.push('<button type="button" class="ws-ci ws-ci--project" data-ws="open-project" data-id="' + p.id + '">تسليم: ' + escapeHTML(p.name) + '</button>'); });
-    tasks.forEach(function(t){ if(t.dueDate === dateStr) out.push('<button type="button" class="ws-ci ws-ci--' + (t.status === "done" ? "done" : t.priority || "medium") + '" data-ws="open-task" data-id="' + t.id + '">' + escapeHTML(t.title) + '</button>'); });
+    tasks.forEach(function(t){ if(t.dueDate === dateStr) out.push('<button type="button" class="ws-ci ws-ci--' + (t.status === "done" ? "done" : t.priority || "medium") + '" data-ws="open-task" data-id="' + t.id + '">' + (wsIsTime(t.dueTime) ? wsFmtClock(t.dueTime) + ' · ' : '') + escapeHTML(t.title) + '</button>'); });
     return out;
   }
   function wsCalendarHTML(tasks){
@@ -16824,6 +16825,18 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return html + '</div></div>';
   }
 
+  // وقت المهمة (اختياري) بصيغة HH:MM ويُعرض بنظام 12 ساعة
+  function wsIsTime(v){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "")); }
+  function wsFmtClock(v){ if(!wsIsTime(v)) return ""; var h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " ص" : " م"); }
+  // يقرأ وقتاً في بداية النص: «10:30 اجتماع» أو «4م تصوير»
+  function wsTakeTime(txt){
+    var m = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*(ص|م|am|pm)?\s+(.+)$/i.exec(txt || "");
+    if(!m || (!m[2] && !m[3])) return { title: txt, time: "" };
+    var h = +m[1], mi = m[2] || "00", ap = (m[3] || "").toLowerCase();
+    if(ap === "م" || ap === "pm"){ if(h < 12) h += 12; } else if((ap === "ص" || ap === "am") && h === 12) h = 0;
+    if(h > 23 || +mi > 59) return { title: txt, time: "" };
+    return { title: m[4], time: (h < 10 ? "0" : "") + h + ":" + mi };
+  }
   // عرض الأيام: كل يوم من السبت للجمعة قائمة تشييك سريعة، مع المتأخر والمهام بدون موعد
   function wsDayRowHTML(t, showDate){
     var canEdit = wsCanEditTask(t), done = t.status === "done";
@@ -16833,13 +16846,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
     return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '">' +
       (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
-      '<span class="ws-drow-t">' + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
+      '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
       '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span></div>';
   }
   function wsDaysHTML(tasks){
     var today = wsToday(), start = weekStartDate(wsUI.daysCursor || today), names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
     var order = { urgent: 0, high: 1, medium: 2, low: 3 };
-    var sortFn = function(a, b){ return ((a.status === "done") - (b.status === "done")) || (order[a.priority] - order[b.priority]) || ((a.createdAt || 0) - (b.createdAt || 0)); };
+    var sortFn = function(a, b){ var ta = wsIsTime(a.dueTime) ? a.dueTime : "99", tb = wsIsTime(b.dueTime) ? b.dueTime : "99"; return ((a.status === "done") - (b.status === "done")) || (ta < tb ? -1 : ta > tb ? 1 : 0) || (order[a.priority] - order[b.priority]) || ((a.createdAt || 0) - (b.createdAt || 0)); };
     var days = [];
     for(var i = 0; i < 7; i++){ var d = new Date(start); d.setDate(start.getDate() + i); days.push(d); }
     var from = toISODate(days[0]), to = toISODate(days[6]), isThisWeek = today >= from && today <= to;
@@ -16861,7 +16874,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       return '<div class="ws-day' + (ds === today ? " is-today" : "") + (i === 6 ? " is-off" : "") + (ds < today ? " is-past" : "") + (open ? " has-open" : "") + '" data-date="' + ds + '">' +
         '<div class="ws-day-head"><span><b>' + names[i] + '</b> <small>' + formatDayNum(d) + ' ' + formatMonthShortAr(d) + (ds === today ? ' · اليوم' : '') + '</small></span>' + (list.length ? '<i>' + (list.length - open) + '/' + list.length + '</i>' : '') + '</div>' +
         '<div class="ws-day-list">' + (list.length ? list.map(function(t){ return wsDayRowHTML(t, false); }).join("") : '<p class="ws-dempty">' + (ds < today ? "لا مهام" : "فاضي") + '</p>') + '</div>' +
-        (wsCanCreate() ? '<input type="text" class="ws-dadd" data-date="' + ds + '" placeholder="+ أضف ليوم ' + names[i] + '" maxlength="200" autocomplete="off"/>' : '') + '</div>';
+        (wsCanCreate() ? '<input type="text" class="ws-dadd" data-date="' + ds + '" placeholder="+ أضف ليوم ' + names[i] + ' (مثال: 10:30 اجتماع)" maxlength="200" autocomplete="off"/>' : '') + '</div>';
     }).join("") + '</div>';
     var nodate = tasks.filter(function(t){ return !t.dueDate && t.status !== "done"; }).sort(sortFn);
     if(nodate.length) html += '<details class="ws-nodate"' + (wsUI.nodateOpen ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
@@ -16869,11 +16882,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   // إضافة مباشرة داخل يوم محدد (من خانة «أضف مهمة» تحت كل يوم)
   function wsAddOnDay(title, ds){
-    title = String(title || "").trim();
+    var tt = wsTakeTime(String(title || "").trim());
+    title = String(tt.title || "").trim();
     if(!title || !wsCanCreate()) return;
     var qp = wsProjectOf(wsUI.fProject);
     if(qp && !wsCanManage() && !wsInTeam(qp)){ showToast("إضافة المهام لهذا المشروع لأعضاء فريقه"); return; }
-    var t = { id: wsId("tsk"), title: title, desc: "", assigneeId: currentUser.id, projectId: wsUI.fProject || null, status: "todo", priority: "medium", startDate: wsToday(), dueDate: ds,
+    var t = { id: wsId("tsk"), title: title, desc: "", assigneeId: currentUser.id, projectId: wsUI.fProject || null, status: "todo", priority: "medium", startDate: wsToday(), dueDate: ds, dueTime: tt.time || "",
       attachments: [], comments: [], log: [{ by: currentUser.name, text: "أنشأ المهمة", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
     wsSet("wsTasks", t);
     wsLog("أنشأ مهمة", t.title);
@@ -17038,7 +17052,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       wsField(tteam.length ? "المسند إليه (من فريق المشروع)" : "المسند إليه", wsSel("assigneeId", t.assigneeId, [["", "بدون إسناد"]].concat(assignable.map(function(e){ return [e.id, e.name]; })), wsCanAssign(t) ? "" : " disabled")) +
       wsField("المشروع", wsSel("projectId", t.projectId, [["", "بدون مشروع"]].concat(ws.projects.map(function(p){ return [p.id, p.name]; })), dis)) +
       wsField("تاريخ البدء", '<input type="date" data-wsf="startDate" value="' + (t.startDate || "") + '"' + dis + '/>') +
-      wsField("تاريخ الانتهاء", '<input type="date" data-wsf="dueDate" value="' + (t.dueDate || "") + '"' + dis + '/>') + '</div>';
+      wsField("تاريخ الانتهاء", '<input type="date" data-wsf="dueDate" value="' + (t.dueDate || "") + '"' + dis + '/>') +
+      wsField("الوقت", '<input type="time" data-wsf="dueTime" value="' + (wsIsTime(t.dueTime) ? t.dueTime : "") + '"' + dis + '/>') + '</div>';
     html += wsField("الوصف", '<textarea rows="3" data-wsf="desc" placeholder="تفاصيل المهمة"' + dis + '>' + escapeHTML(t.desc || "") + '</textarea>');
     var evs = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return (d != null && d >= 0) || (t.eventIds || []).indexOf(e.id) > -1; });
     if(evs.length) html += '<p class="ws-label">مرتبطة بفعالية (تدخل في جاهزيتها)</p><div class="tf-chips">' + evs.map(function(e){
@@ -17398,6 +17413,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(f1 === "projectId") v = v || null;
       if(f1 === "priority") logText = "غيّر الأولوية إلى " + (WS_PRIORITY.find(function(x){ return x.k === v; }) || {}).l;
       if(f1 === "dueDate") logText = "غيّر تاريخ الانتهاء";
+      if(f1 === "dueTime"){ v = wsIsTime(v) ? v : ""; logText = v ? "حدّد الوقت " + wsFmtClock(v) : "ألغى الوقت"; }
       patch[f1] = v;
       wsPatchTask(t, patch, logText); return;
     }
@@ -20894,7 +20910,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           var mine = ws.tasks.filter(function(t){ return wsCanManage() ? true : (t.assigneeId === currentUser.id || wsInTeam(wsProjectOf(t.projectId))); });
           out.ws_tasks = mine.filter(function(t){ return t.status !== "done" || (t.updatedAt || 0) > Date.now() - 7 * 864e5; }).slice(0, 80).map(function(t){
             var pr = wsProjectOf(t.projectId);
-            return { id: t.id, title: t.title, status: WS_ST[t.status] || t.status, status_key: t.status, priority: WS_PR[t.priority] || "", due: t.dueDate || "",
+            return { id: t.id, title: t.title, status: WS_ST[t.status] || t.status, status_key: t.status, priority: WS_PR[t.priority] || "", due: t.dueDate || "", time: wsIsTime(t.dueTime) ? t.dueTime : "",
               late: !!(t.dueDate && t.dueDate < today && t.status !== "done"), project: pr ? (pr.name || pr.title) : "", assignee: t.assigneeId ? wsEmpName(t.assigneeId) : "" };
           });
           out.ws_projects = ws.projects.filter(function(p){ return p.status !== "archived"; }).map(function(p){ return p.name || p.title; });
@@ -20918,11 +20934,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var assignee = currentUser.id;
         if(who && who.id !== currentUser.id){ if(!(wsCanManage() || (pr && wsInTeam(pr)))) return "رفض: ما تملك صلاحية إسناد مهام لغيرك"; assignee = who.id; }
         var t = { id: wsId("tsk"), title: title, desc: String(p.notes || "").slice(0, 1000), assigneeId: assignee, projectId: pr ? pr.id : null, status: "todo",
-          priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : "", attachments: [], comments: [],
+          priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : (wsIsTime(p.time) ? wsToday() : ""), dueTime: wsIsTime(p.time) ? p.time : "", attachments: [], comments: [],
           log: [{ by: currentUser.name, text: "أنشأ المهمة عبر المساعد", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
         wsSet("wsTasks", t); wsLog("أنشأ مهمة", t.title); wsRefresh();
         if(assignee !== currentUser.id) try{ wsNotify(assignee, "assign", "أُسندت إليك «" + t.title + "»", { task: t.id }); }catch(e){}
-        return "تمت الإضافة في المهام الوظيفية: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
+        return "تمت الإضافة في المهام الوظيفية: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (t.dueTime ? " الساعة " + wsFmtClock(t.dueTime) : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
       }
       var jAssignee = currentUser.id;
       if(who && who.id !== currentUser.id){ if(!isAdmin()) return "رفض: إسناد المهام الوظيفية لغيرك للأدمن فقط"; jAssignee = who.id; }
@@ -20945,6 +20961,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var patch = {}, logs = [];
         if(p.title){ patch.title = String(p.title).slice(0, 200); logs.push("غيّر العنوان"); }
         if(isDate(p.date)){ patch.dueDate = p.date; logs.push("غيّر الموعد إلى " + p.date); }
+        if(wsIsTime(p.time)){ patch.dueTime = p.time; if(!t.dueDate && !patch.dueDate) patch.dueDate = wsToday(); logs.push("حدّد الوقت " + wsFmtClock(p.time)); }
+        else if(p.time === "none"){ patch.dueTime = ""; logs.push("ألغى الوقت"); }
         if(WS_PR[p.priority]){ patch.priority = p.priority; logs.push("غيّر الأولوية إلى " + WS_PR[p.priority]); }
         if(p.note) logs.push("ملاحظة: " + String(p.note).slice(0, 300));
         if(logs.length){ t = wsPatchTask(t, patch, logs.join(" · ") + " (عبر المساعد)"); ch = ch.concat(logs); }
