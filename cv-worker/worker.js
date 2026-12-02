@@ -650,11 +650,14 @@ async function mediaTick(env) {
   const db = env.DB; await mediaSchema(db);
   const day = ksaDay(), lock = await metaGet(db, "media_lock");
   if (lock && Date.now() - lock < 120e3) return;
-  const last = await metaGet(db, "media_day"), ig = await metaGet(db, "media_bf_ig"), st = await metaGet(db, "media_bf_site");
+  let last = await metaGet(db, "media_day"); const ig = await metaGet(db, "media_bf_ig"), st = await metaGet(db, "media_bf_site");
+  // مفتاح إنستقرام تغيّر (مثلاً بعد إضافة صلاحية الإحصائيات) → نعيد لقطة اليوم فوراً
+  const src = (env.IG_TOKEN || "").slice(-12), ml = await metaGet(db, "media_last");
+  if (ml && ml.src !== src) last = "";
   if (last === day && ig && ig.done && st && st.done) return;
   await metaSet(db, "media_lock", Date.now());
   try {
-    if (last !== day) { const r = await mediaDaily(env, db, day); await metaSet(db, "media_day", day); await metaSet(db, "media_last", Object.assign({ t: Date.now() }, r)); }
+    if (last !== day) { const r = await mediaDaily(env, db, day); await metaSet(db, "media_day", day); await metaSet(db, "media_last", Object.assign({ t: Date.now(), src }, r)); }
     else await mediaBackfill(env, db);
   } finally { await db.prepare("DELETE FROM meta WHERE k = 'media_lock'").run(); }
 }
