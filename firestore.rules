@@ -18,7 +18,7 @@ service cloud.firestore {
     match /{col}/{rest=**} {
       allow read, write: if isStaff() && !(col in [
         'staffIndex', 'employees', 'employeesBackup20261202',
-        'wsTasks', 'wsProjects', 'wsEvents', 'wsStandups', 'wsMeta', 'wsLogs', 'wsAssets', 'jobTasks',
+        'wsTasks', 'wsProjects', 'wsEvents', 'wsStandups', 'wsMeta', 'wsLogs', 'wsAssets', 'jobTasks', 'wsTrash',
         'docEntries', 'bldgOrders',
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
@@ -40,13 +40,24 @@ service cloud.firestore {
     }
 
     // المهام الوظيفية
-    match /wsTasks/{id} { allow read, write: if sec('tasks'); }
-    match /wsProjects/{id} { allow read, write: if sec('tasks'); }
-    match /wsEvents/{id} { allow read, write: if sec('tasks'); }
+    // الحذف ما يمر إلا ومعه نسخة في سلة المحذوفات بنفس العملية
+    function trashedWith(col, id) { return existsAfter(/databases/$(database)/documents/wsTrash/$(col + '__' + id)); }
+    match /wsTasks/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsTasks', id); }
+    match /wsProjects/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsProjects', id); }
+    match /wsEvents/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsEvents', id); }
     match /wsStandups/{id} { allow read, write: if sec('tasks'); }
     match /wsMeta/{rest=**} { allow read, write: if sec('tasks'); }
     match /wsLogs/{id} { allow read, write: if sec('tasks'); }
-    match /wsAssets/{id} { allow read, write: if sec('tasks'); }
+    match /wsAssets/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsAssets', id); }
+    // سلة المحذوفات: تنكتب باسم اللي حذف، والاسترجاع يغيّر حقوله بس، والحذف النهائي للأدمن
+    match /wsTrash/{id} {
+      allow read: if sec('tasks');
+      allow create: if sec('tasks') && request.resource.data.by == me().id;
+      allow update: if sec('tasks') && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['restoredAt', 'restoredBy', 'restoredByName'])
+        || (resource.data.restoredAt != null && request.resource.data.by == me().id));
+      allow delete: if isAdmin();
+    }
     match /jobTasks/{id} { allow read, write: if sec('tasks'); }
 
     // وثّق
