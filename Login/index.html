@@ -1264,6 +1264,11 @@
   .field label{font-size:13.5px; font-weight:500; color:var(--ink-2);}
   .field input{padding:14px 16px; border:1px solid transparent; border-radius:16px; background:var(--field); font-size:15px; transition:background-color .25s ease, border-color .25s ease, box-shadow .25s ease;}
   .field input:focus{border-color:var(--teal); background:#fff; box-shadow:0 0 0 4px rgba(75,112,113,.14);}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{width:100%;padding-left:48px !important;box-sizing:border-box;}
+  .pw-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#6b7c7d;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .pw-eye:hover,.pw-eye:focus-visible{background:rgba(75,112,113,.12);color:var(--teal,#4b7071);outline:none;}
+  .pw-eye .pw-off{display:none;} .pw-eye.on .pw-on{display:none;} .pw-eye.on .pw-off{display:block;}
   .login-btn{padding:16px; border-radius:999px; font-size:15.5px; font-weight:600; background:linear-gradient(140deg, #58807F, var(--teal-dark)); box-shadow:0 10px 26px rgba(50,76,75,.30); transition:transform .4s var(--ease), box-shadow .4s var(--ease);}
   .login-btn:hover{background:linear-gradient(140deg, #58807F, var(--teal-dark)); transform:translateY(-2px); box-shadow:0 16px 34px rgba(50,76,75,.38);}
   .login-hint{border-top-color:var(--line);}
@@ -3179,7 +3184,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       </div>
       <div class="field">
         <label>الرقم السري</label>
-        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+        <div class="pw-wrap">
+          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+          <button type="button" class="pw-eye" id="pwEye" aria-label="إظهار الرقم السري" title="إظهار الرقم السري" aria-pressed="false" onclick="(function(b){var i=document.getElementById('loginPassword');var show=i.type==='password';i.type=show?'text':'password';b.classList.toggle('on',show);b.setAttribute('aria-pressed',show);var t=show?'إخفاء الرقم السري':'إظهار الرقم السري';b.title=t;b.setAttribute('aria-label',t);i.focus();})(this)"><svg class="pw-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+        </div>
       </div>
       <button type="submit" class="login-btn">تسجيل الدخول</button>
       <div class="login-error" id="loginError"></div>
