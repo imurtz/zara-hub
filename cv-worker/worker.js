@@ -974,6 +974,13 @@ export default {
         return json({ ok: true, key }, 200, H);
       }
       if (p === "/api/admin/status") { const ex = await env.DB.prepare("SELECT v FROM meta WHERE k = 'admin'").first(); return json({ ok: true, ready: !!ex }, 200, H); }
+      if (p === "/api/media/health") { // حالة السحب فقط (بدون أرقام): هل الإحصائيات شغالة؟
+        await mediaSchema(env.DB); ctx.waitUntil(mediaTick(env).catch(() => {}));
+        const r = await env.DB.prepare("SELECT day, extra FROM media_snap WHERE plat = 'instagram' AND src = 'api' ORDER BY day DESC LIMIT 1").first();
+        let e = {}; try { e = JSON.parse((r && r.extra) || "{}"); } catch (x) {}
+        const l = await metaGet(env.DB, "media_last"), a = await metaGet(env.DB, "media_bf_ig"), b = await metaGet(env.DB, "media_bf_site");
+        return jsonRaw({ ok: true, day: r && r.day, insights: r ? !e.err : null, insightsErr: e.err || "", igErr: (l && l.igErr) || "", archive: { ig: !!(a && a.done), site: !!(b && b.done) } }, 200, Object.assign({ "Access-Control-Allow-Origin": "*" }));
+      }
       if (p.startsWith("/api/media/")) { // إحصائيات الإعلام — لمن له «وثّق» في البوابة
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         if (!await staffCan(bt, ["docs.view", "docs.add", "docs.review", "docs.export"])) return jsonRaw({ ok: false, err: "auth" }, 401, H);
