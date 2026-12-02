@@ -167,7 +167,7 @@
     var ok = !!(A() && A().me());
     mount();
     panel.style.display = ok ? "block" : "none";
-    if(ok){ var nm = (A().me().name || "").split(" ")[0], hi = $(".za-hi"), want = "هلا " + (titlePref() ? titlePref() + " " : "") + nm + "، وش نضيف لمهامك؟"; if(hi.firstChild === null || hi.firstChild.nodeValue !== want) hi.innerHTML = ""; if(!hi.firstChild){ hi.appendChild(document.createTextNode(want)); var sm = document.createElement("small"); sm.textContent = "اكتب طلبك أو اضغط المايك وتكلّم، والمهمة تنضاف قدامك مباشرة"; hi.appendChild(sm); } }
+    if(ok){ var nm = (A().me().name || "").split(" ")[0], hi = $(".za-hi"), want = "هلا " + (titlePref() ? titlePref() + " " : "") + nm + "، وش نضيف لمهامك؟"; var sumNow = JSON.stringify((A().summary && A().summary()) || {}); if(hi.firstChild === null || hi.firstChild.nodeValue !== want || hi.dataset.sum !== sumNow) hi.innerHTML = ""; if(!hi.firstChild){ hi.appendChild(document.createTextNode(want)); var sm = document.createElement("small"); var sum = A().summary && A().summary(); sm.textContent = sum ? ("اليوم عندك " + (sum.today === 0 ? "ولا مهمة" : sum.today === 1 ? "مهمة وحدة" : sum.today === 2 ? "مهمتين" : sum.today + " مهام") + (sum.late ? " · متأخر " + sum.late : "") + (sum.next ? " · «" + sum.next.title + "» باقي " + sum.next.left : "")) : "اكتب طلبك أو اضغط المايك وتكلّم، والمهمة تنضاف قدامك مباشرة"; hi.dataset.sum = JSON.stringify(sum || {}); hi.appendChild(sm); } }
     if(!ok && conv) endConv();
   }, 1500);
 })();

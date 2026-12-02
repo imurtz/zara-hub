@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=12" defer></script>
+<script src="/assets/zara-assistant.js?v=13" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2241,6 +2241,14 @@
   .ws-cm{position:relative;}
   .ws-acts--cm{top:2px;}
   @media (pointer:coarse){ .ws-acts{opacity:.85;} }
+  .ws-guide{background:linear-gradient(160deg,#fff,#F3F8F7); border:1px solid var(--teal-tint); border-radius:18px; padding:12px 16px; margin-bottom:14px; font-size:13.500px; color:var(--ink-2);}
+  .ws-guide b{display:block; font-size:14px; color:var(--teal-dark); margin-bottom:4px;}
+  .ws-guide ol{margin:0 0 8px; padding-inline-start:20px; line-height:1.9;}
+  .ws-rep{font-style:normal; color:var(--teal); font-weight:700;}
+  .ws-day.is-over, .ws-nodate.is-over{outline:2px dashed var(--teal); outline-offset:2px; background:#F3F8F7;}
+  .ws-drow.is-dragging{opacity:.4;}
+  .ws-drow[draggable="true"]{cursor:grab;}
+  .ws-days-alert .ws-pill{margin-inline-start:8px; font-size:11.500px; padding:3px 10px;}
   .ws-ev--soon{border:none; background:linear-gradient(150deg, #E07A3A, #B5522A); color:#fff;}
   .ws-ev--soon .ws-ev-meta, .ws-ev--soon .ws-ev-count small, .ws-ev--soon .ws-ev-next{color:rgba(255,255,255,.85);}
   .ws-ev--soon .ws-badge{background:rgba(255,255,255,.25); color:#fff;}
@@ -16930,6 +16938,30 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(row){ row.style.opacity = "0"; row.style.transform = "scale(.96)"; }
     setTimeout(function(){ wsLog("حذف مهمة", t.title); wsDel("wsTasks", t.id); wsRender(); showToast("انحذفت: " + t.title); }, row ? 250 : 0);
   }
+  function wsHasLegacy(){ try{ return typeof loadTasks === "function" && loadTasks().length > 0; }catch(e){ return false; } }
+  // تكرار المهام: لما تنعلّم المهمة منجزة تنولد نسختها الجاية تلقائياً
+  var WS_REPEAT = { daily: "يومياً", weekdays: "أيام الدوام", weekly: "أسبوعياً", monthly: "شهرياً" };
+  function wsNextDate(ds, rep){
+    var step = function(d){
+      if(rep === "daily") d.setDate(d.getDate() + 1);
+      else if(rep === "weekdays"){ do { d.setDate(d.getDate() + 1); } while(d.getDay() === 5 || d.getDay() === 6); }
+      else if(rep === "weekly") d.setDate(d.getDate() + 7);
+      else d.setMonth(d.getMonth() + 1);
+    };
+    var d = new Date((ds || wsToday()) + "T00:00:00"), today = wsToday(), guard = 0;
+    step(d);
+    while(toISODate(d) < today && guard++ < 400) step(d);
+    return toISODate(d);
+  }
+  function wsSpawnRepeat(t){
+    if(!t || !WS_REPEAT[t.repeat] || t.repeatSpawned) return null;
+    var nt = { id: wsId("tsk"), title: t.title, desc: t.desc || "", assigneeId: t.assigneeId || null, projectId: t.projectId || null, status: "todo", priority: t.priority || "medium",
+      startDate: wsToday(), dueDate: wsNextDate(t.dueDate, t.repeat), dueTime: t.dueTime || "", repeat: t.repeat, attachments: [], comments: [],
+      log: [{ by: currentUser.name, text: "تكرار تلقائي (" + WS_REPEAT[t.repeat] + ")", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: t.createdBy || currentUser.id };
+    wsSet("wsTasks", nt);
+    wsSet("wsTasks", Object.assign({}, t, { status: "done", repeatSpawned: true }));
+    return nt;
+  }
   // وقت المهمة (اختياري) بصيغة HH:MM ويُعرض بنظام 12 ساعة
   function wsIsTime(v){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "")); }
   function wsFmtClock(v){ if(!wsIsTime(v)) return ""; var h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " ص" : " م"); }
@@ -16949,9 +16981,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var proj = t.projectId ? ws.projects.find(function(p){ return p.id === t.projectId; }) : null;
     var nm = t.assigneeId && t.assigneeId !== currentUser.id ? wsEmpName(t.assigneeId) : "";
     var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
-    return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '">' +
+    return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '" draggable="' + (canEdit ? "true" : "false") + '">' +
       (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
-      '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
+      '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + (WS_REPEAT[t.repeat] ? '<i class="ws-rep" title="تتكرر ' + WS_REPEAT[t.repeat] + '">↻</i> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
       '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span>' +
       (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + '</div>';
   }
@@ -16972,18 +17004,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<span class="ws-days-prog">أنجزت <b>' + doneN + '</b> من ' + inWeek.length + ' هذا الأسبوع</span></div>';
     if(isThisWeek){
       var late = tasks.filter(function(t){ return t.status !== "done" && t.dueDate && t.dueDate < from; }).sort(function(a, b){ return a.dueDate > b.dueDate ? 1 : -1; });
-      if(late.length) html += '<div class="ws-days-alert"><b>متأخرة من قبل (' + late.length + ')</b><div class="ws-day-list">' + late.map(function(t){ return wsDayRowHTML(t, true); }).join("") + '</div></div>';
+      var lateMine = late.filter(function(t){ return wsCanEditTask(t); }).length;
+      if(late.length) html += '<div class="ws-days-alert"><b>متأخرة من قبل (' + late.length + ')' + (lateMine ? ' <button type="button" class="ws-pill" data-ws="late-today">انقلها كلها لليوم</button>' : '') + '</b><div class="ws-day-list">' + late.map(function(t){ return wsDayRowHTML(t, true); }).join("") + '</div></div>';
     }
     html += '<div class="ws-days">' + days.map(function(d, i){
       var ds = toISODate(d), list = inWeek.filter(function(t){ return t.dueDate === ds; }).sort(sortFn);
       var open = list.filter(function(t){ return t.status !== "done"; }).length;
-      return '<div class="ws-day' + (ds === today ? " is-today" : "") + (i === 6 ? " is-off" : "") + (ds < today ? " is-past" : "") + (open ? " has-open" : "") + '" data-date="' + ds + '">' +
+      return '<div data-ws-day="' + ds + '" class="ws-day' + (ds === today ? " is-today" : "") + (i === 6 ? " is-off" : "") + (ds < today ? " is-past" : "") + (open ? " has-open" : "") + '" data-date="' + ds + '">' +
         '<div class="ws-day-head"><span><b>' + names[i] + '</b> <small>' + formatDayNum(d) + ' ' + formatMonthShortAr(d) + (ds === today ? ' · اليوم' : '') + '</small></span>' + (list.length ? '<i>' + (list.length - open) + '/' + list.length + '</i>' : '') + '</div>' +
         '<div class="ws-day-list">' + (list.length ? list.map(function(t){ return wsDayRowHTML(t, false); }).join("") : '<p class="ws-dempty">' + (ds < today ? "لا مهام" : "فاضي") + '</p>') + '</div>' +
         (wsCanCreate() ? '<input type="text" class="ws-dadd" data-date="' + ds + '" placeholder="+ أضف ليوم ' + names[i] + ' (مثال: 10:30 اجتماع)" maxlength="200" autocomplete="off"/>' : '') + '</div>';
     }).join("") + '</div>';
     var nodate = tasks.filter(function(t){ return !t.dueDate && t.status !== "done"; }).sort(sortFn);
-    if(nodate.length) html += '<details class="ws-nodate"' + ((wsUI.nodateOpen != null ? wsUI.nodateOpen : nodate.length <= 8) ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
+    if(nodate.length) html += '<details data-ws-day="" class="ws-nodate"' + ((wsUI.nodateOpen != null ? wsUI.nodateOpen : nodate.length <= 8) ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
     return html;
   }
   // إضافة مباشرة داخل يوم محدد (من خانة «أضف مهمة» تحت كل يوم)
@@ -17034,6 +17067,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         '<select id="wsRemNotify" title="متى أذكّرك"><option value="10,5,1,0">ذكّرني قبل 10 و5 أيام ويوم</option><option value="30,14,7,3,1,0">ذكّرني قبل شهر وأسبوعين وأسبوع</option><option value="3,1,0">ذكّرني قبل 3 أيام ويوم</option><option value="1,0">ذكّرني قبل يوم بس</option></select>' +
         '<button type="button" class="btn-primary" data-ws="rem-save">حفظ</button><button type="button" class="ws-pill" data-ws="rem-form">إلغاء</button></div>' : '') +
       (upcoming.length ? '<div class="ws-strip-row">' + upcoming.map(wsEventCardHTML).join("") + '</div>' : '<p class="ws-empty" style="text-align:start;">ما فيه تذكيرات قادمة. اضغط «+ تذكير / فعالية» وحط التاريخ والوقت.</p>') + '</div>';
+    var guideSeen = false; try{ guideSeen = localStorage.getItem("zaraHub.wsGuide") === "1"; }catch(e){}
+    if(!guideSeen) html += '<div class="ws-guide"><b>كيف تبدأ؟</b><ol>' +
+      '<li>اكتب مهمتك تحت اليوم اللي تبيه واضغط Enter. تقدر تكتب الوقت في البداية: «10:30 اجتماع».</li>' +
+      '<li>اضغط الدائرة لما تخلص المهمة، واسحبها لأي يوم ثاني إذا تأجلت.</li>' +
+      '<li>أو قلها للمساعد فوق بالصوت أو بالكتابة: «عندي تقرير مالي الأحد وعاجل».</li>' +
+      '<li>اضغط على المهمة لتفاصيلها: الأولوية، التكرار، الإسناد، والتعليقات.</li></ol>' +
+      '<button type="button" class="ws-pill" data-ws="hide-guide">فهمت</button></div>';
     var doneN = tasks.filter(function(t){ return t.status === "done"; }).length;
     html += '<div class="ws-bar">' +
       '<div class="ws-seg ws-seg--main"><button type="button" data-ws="view" data-view="days" class="' + (wsUI.view === "days" ? "on" : "") + '">' + WSI.cal + 'الأيام</button><button type="button" data-ws="view" data-view="kanban" class="' + (wsUI.view === "kanban" ? "on" : "") + '">' + WSI.board + 'كانبان</button><button type="button" data-ws="view" data-view="calendar" class="' + (wsUI.view === "calendar" ? "on" : "") + '">' + WSI.cal + 'التقويم</button></div>' +
@@ -17067,7 +17107,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       (manage ? '<button type="button" data-ws="panel" data-panel="workload">عبء العمل</button><button type="button" data-ws="panel" data-panel="logs">سجل الحركات</button>' : '') +
 
       '<button type="button" data-ws="keys">⌨ اختصارات</button>' +
-      '<button type="button" class="ws-legacy" data-ws="legacy">المهام السابقة على هذا الجهاز</button>' +
+      (wsHasLegacy() ? '<button type="button" class="ws-legacy" data-ws="legacy">المهام السابقة على هذا الجهاز</button>' : '') +
     '</div>';
     var bp = wsProjectOf(wsUI.fProject);
     if(bp){
@@ -17093,8 +17133,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(n >= WS_WIP_LIMIT){ showToast("لدى " + wsEmpName(t.assigneeId) + " " + WS_WIP_LIMIT + " مهام قيد التنفيذ — تُنهى واحدة أولاً"); return; }
     }
     var from = (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l, to = WS_STATUS.find(function(s){ return s.k === status; }).l;
-    wsPatchTask(t, { status: status }, "نقل من «" + from + "» إلى «" + to + "»");
-    if(status === "done") try{ playDoneChime(); }catch(e){}
+    t = wsPatchTask(t, { status: status }, "نقل من «" + from + "» إلى «" + to + "»");
+    if(status === "done"){ try{ playDoneChime(); }catch(e){} var nx = wsSpawnRepeat(t); if(nx) showToast("↻ انضافت الجاية: " + wsFmtDate(nx.dueDate)); }
     if(status === "review" && t.createdBy) wsNotify(t.createdBy, "review", "«" + t.title + "» بانتظار المراجعة", { task: t.id });
   }
   function wsPatchTask(t, patch, logText){
@@ -17174,7 +17214,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       wsField(tteam.length ? "المسند إليه (من فريق المشروع)" : "المسند إليه", wsSel("assigneeId", t.assigneeId, [["", "بدون إسناد"]].concat(assignable.map(function(e){ return [e.id, e.name]; })), wsCanAssign(t) ? "" : " disabled")) +
       wsField("المشروع", wsSel("projectId", t.projectId, [["", "بدون مشروع"]].concat(ws.projects.map(function(p){ return [p.id, p.name]; })), dis)) +
       wsField("الموعد", '<input type="date" data-wsf="dueDate" value="' + (t.dueDate || "") + '"' + dis + '/>') +
-      wsField("الوقت", '<input type="time" data-wsf="dueTime" value="' + (wsIsTime(t.dueTime) ? t.dueTime : "") + '"' + dis + '/>') + '</div>';
+      wsField("الوقت", '<input type="time" data-wsf="dueTime" value="' + (wsIsTime(t.dueTime) ? t.dueTime : "") + '"' + dis + '/>') +
+      wsField("التكرار", wsSel("repeat", t.repeat || "", [["", "بدون تكرار"]].concat(Object.keys(WS_REPEAT).map(function(k){ return [k, WS_REPEAT[k]]; })), dis)) + '</div>';
     html += wsField("الوصف", '<textarea rows="3" data-wsf="desc" placeholder="تفاصيل المهمة"' + dis + '>' + escapeHTML(t.desc || "") + '</textarea>');
     var advOpen = !!(t.campaign || (t.attachments || []).length || (t.eventIds || []).length);
     html += '<details class="ws-adv"' + (advOpen ? " open" : "") + '><summary>خيارات إضافية <small>تاريخ البدء، ربط فعالية، حملة، مرفقات</small></summary>';
@@ -17386,6 +17427,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       case "days-nav": { var dc = new Date((wsUI.daysCursor || wsToday()) + "T00:00:00"); dc.setDate(dc.getDate() + 7 * Number(b.dataset.dir)); wsUI.daysCursor = toISODate(dc); wsRender(); break; }
       case "days-today": wsUI.daysCursor = null; wsRender(); break;
       case "toggle-more": wsUI.more = !wsUI.more; wsRender(); break;
+      case "late-today": {
+        var tday = wsToday(), moved = 0;
+        wsVisibleTasks().forEach(function(x){ if(x.status !== "done" && x.dueDate && x.dueDate < tday && wsCanEditTask(x)){ wsPatchTask(x, { dueDate: tday }, "رحّلها لليوم"); moved++; } });
+        showToast(moved ? "انتقلت " + moved + " لليوم" : "ما فيه شي ينتقل"); break;
+      }
+      case "hide-guide": try{ localStorage.setItem("zaraHub.wsGuide", "1"); }catch(err){} wsRender(); break;
       case "rem-form": wsUI.remForm = !wsUI.remForm; wsRender(); if(wsUI.remForm) setTimeout(function(){ var i = document.getElementById("wsRemTitle"); if(i) i.focus(); }, 30); break;
       case "rem-save": {
         var rt = (document.getElementById("wsRemTitle").value || "").trim(), rdte = document.getElementById("wsRemDate").value, rtm = document.getElementById("wsRemTime").value;
@@ -17562,6 +17609,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(f1 === "projectId") v = v || null;
       if(f1 === "priority") logText = "غيّر الأولوية إلى " + (WS_PRIORITY.find(function(x){ return x.k === v; }) || {}).l;
       if(f1 === "dueDate") logText = "غيّر تاريخ الانتهاء";
+      if(f1 === "repeat"){ v = WS_REPEAT[v] ? v : ""; logText = v ? "جعلها تتكرر " + WS_REPEAT[v] : "ألغى التكرار"; if(v && !t.dueDate) patch.dueDate = wsToday(); }
       if(f1 === "dueTime"){ v = wsIsTime(v) ? v : ""; logText = v ? "حدّد الوقت " + wsFmtClock(v) : "ألغى الوقت"; }
       patch[f1] = v;
       wsPatchTask(t, patch, logText); return;
@@ -17605,7 +17653,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   });
   // السحب والإسقاط بين أعمدة الكانبان
   document.addEventListener("dragstart", function(e){
-    var card = e.target.closest && e.target.closest(".ws-card");
+    var card = e.target.closest && e.target.closest(".ws-card, .ws-drow");
     if(!card) return;
     wsUI.dragId = card.dataset.id;
     e.dataTransfer.effectAllowed = "move";
@@ -17614,11 +17662,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   });
   document.addEventListener("dragend", function(){
     wsUI.dragId = null;
-    var els = document.querySelectorAll(".ws-card.is-dragging, .ws-col.is-over");
+    var els = document.querySelectorAll(".ws-card.is-dragging, .ws-drow.is-dragging, .ws-col.is-over, .ws-day.is-over, .ws-nodate.is-over");
     for(var i = 0; i < els.length; i++) els[i].classList.remove("is-dragging", "is-over");
   });
   document.addEventListener("dragover", function(e){
     if(!wsUI.dragId) return;
+    var dz = e.target.closest && e.target.closest("[data-ws-day]");
+    if(dz){ e.preventDefault(); var ov = document.querySelectorAll(".ws-day.is-over, .ws-nodate.is-over"); for(var j = 0; j < ov.length; j++) if(ov[j] !== dz) ov[j].classList.remove("is-over"); dz.classList.add("is-over"); return; }
     var col = e.target.closest && e.target.closest("[data-ws-col]");
     if(!col) return;
     e.preventDefault();
@@ -17628,6 +17678,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   });
   document.addEventListener("drop", function(e){
     if(!wsUI.dragId) return;
+    var dz2 = e.target.closest && e.target.closest("[data-ws-day]");
+    if(dz2){
+      e.preventDefault();
+      var did = wsUI.dragId, nd = dz2.dataset.wsDay || ""; wsUI.dragId = null;
+      var dt = ws.tasks.find(function(x){ return x.id === did; });
+      if(dt && wsCanEditTask(dt) && (dt.dueDate || "") !== nd){ wsPatchTask(dt, { dueDate: nd }, nd ? "نقل الموعد إلى " + nd : "ألغى الموعد"); if(nd) showToast("انتقلت لـ " + wsFmtDate(nd)); }
+      return;
+    }
     var col = e.target.closest && e.target.closest("[data-ws-col]");
     if(!col) return;
     e.preventDefault();
@@ -21086,7 +21144,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var assignee = currentUser.id;
         if(who && who.id !== currentUser.id){ if(!(wsCanManage() || (pr && wsInTeam(pr)))) return "رفض: ما تملك صلاحية إسناد مهام لغيرك"; assignee = who.id; }
         var t = { id: wsId("tsk"), title: title, desc: String(p.notes || "").slice(0, 1000), assigneeId: assignee, projectId: pr ? pr.id : null, status: "todo",
-          priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : (wsIsTime(p.time) ? wsToday() : ""), dueTime: wsIsTime(p.time) ? p.time : "", attachments: [], comments: [],
+          priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : (wsIsTime(p.time) ? wsToday() : ""), dueTime: wsIsTime(p.time) ? p.time : "", repeat: WS_REPEAT[p.repeat] ? p.repeat : "", attachments: [], comments: [],
           log: [{ by: currentUser.name, text: "أنشأ المهمة عبر المساعد", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
         wsSet("wsTasks", t); wsLog("أنشأ مهمة", t.title); wsRefresh();
         if(assignee !== currentUser.id) try{ wsNotify(assignee, "assign", "أُسندت إليك «" + t.title + "»", { task: t.id }); }catch(e){}
@@ -21113,6 +21171,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var patch = {}, logs = [];
         if(p.title){ patch.title = String(p.title).slice(0, 200); logs.push("غيّر العنوان"); }
         if(isDate(p.date)){ patch.dueDate = p.date; logs.push("غيّر الموعد إلى " + p.date); }
+        if(WS_REPEAT[p.repeat]){ patch.repeat = p.repeat; if(!t.dueDate && !patch.dueDate) patch.dueDate = wsToday(); logs.push("جعلها تتكرر " + WS_REPEAT[p.repeat]); } else if(p.repeat === "none"){ patch.repeat = ""; logs.push("ألغى التكرار"); }
         if(wsIsTime(p.time)){ patch.dueTime = p.time; if(!t.dueDate && !patch.dueDate) patch.dueDate = wsToday(); logs.push("حدّد الوقت " + wsFmtClock(p.time)); }
         else if(p.time === "none"){ patch.dueTime = ""; logs.push("ألغى الوقت"); }
         if(WS_PR[p.priority]){ patch.priority = p.priority; logs.push("غيّر الأولوية إلى " + WS_PR[p.priority]); }
@@ -21188,6 +21247,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     window.ZaraAssistant = {
       reveal: reveal, del: del, show: show,
+      summary: function(){
+        if(!currentUser || !ws.ready) return null;
+        var td = wsToday(), mine = ws.tasks.filter(function(t){ return t.assigneeId === currentUser.id && t.status !== "done"; });
+        var nextEv = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; })[0];
+        return { today: mine.filter(function(t){ return t.dueDate === td; }).length, late: mine.filter(function(t){ return t.dueDate && t.dueDate < td; }).length,
+          next: nextEv ? { title: nextEv.title, left: wsEventLeft(nextEv).txt } : null };
+      },
       editEvent: function(p){
         if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
