@@ -3737,11 +3737,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // حتى لا تدوس نسخة قديمة على جهازٍ ما تعديلاً أحدث جرى من جهاز آخر.
   // قائمة الموظفين المسموح لهم بقاعدة البيانات (تعتمد عليها قواعد الحماية). يكتبها الأدمن فقط.
   function zStaffActive(emp){ return !!emp && !emp.disabled && emp.active !== false; }
+  // الأقسام المفتوحة للموظف (أي صلاحية داخل القسم تفتحه) — تقرأها قواعد القاعدة لتمنع الوصول لغير قسمه
+  function zStaffSecs(emp){
+    var p = empPerms(emp) || [];
+    return PERM_GROUPS.filter(function(g){ return g.perms.some(function(x){ return p.indexOf(x.k) > -1; }); }).map(function(g){ return g.key; }).sort();
+  }
   function zStaffIndexPut(emp){
     if(!emp || !emp.email) return;
     var em = String(emp.email).trim().toLowerCase();
     if(!zStaffActive(emp)){ zStaffIndexDel(em); return; }
-    db.collection("staffIndex").doc(em).set({ email: em, id: emp.id, name: emp.name || "", role: emp.role || "employee", active: true, at: Date.now() }).catch(function(e){ console.warn("staffIndex", e && e.code); });
+    db.collection("staffIndex").doc(em).set({ email: em, id: emp.id, name: emp.name || "", role: emp.role || "employee", active: true, secs: zStaffSecs(emp), at: Date.now() }).catch(function(e){ console.warn("staffIndex", e && e.code); });
   }
   function zStaffIndexDel(email){ if(!email) return; db.collection("staffIndex").doc(String(email).trim().toLowerCase()).delete().catch(function(){}); }
   // مزامنة كاملة من جهاز الأدمن (مرة كل جلسة)
@@ -3751,7 +3756,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     db.collection("staffIndex").get().then(function(snap){
       var have = {}; snap.forEach(function(d){ have[d.id] = d.data(); });
       var want = {};
-      list.forEach(function(e){ if(e && e.email && zStaffActive(e)){ var em = String(e.email).trim().toLowerCase(); want[em] = 1; var h = have[em]; if(!h || h.role !== (e.role || "employee") || h.active !== true || h.id !== e.id) zStaffIndexPut(e); } });
+      list.forEach(function(e){ if(e && e.email && zStaffActive(e)){ var em = String(e.email).trim().toLowerCase(); want[em] = 1; var h = have[em]; if(!h || h.role !== (e.role || "employee") || h.active !== true || h.id !== e.id || JSON.stringify(h.secs || null) !== JSON.stringify(zStaffSecs(e))) zStaffIndexPut(e); } });
       Object.keys(have).forEach(function(em){ if(!want[em] && !/^svc-/.test(em)) zStaffIndexDel(em); });
     }).catch(function(e){ console.warn("staffIndex sync", e && e.code); });
   }
