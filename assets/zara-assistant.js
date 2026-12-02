@@ -20,6 +20,8 @@
     ".za-f input{flex:1;min-width:0;height:44px;border:0;background:transparent;padding:0 10px;font:16px inherit;color:#1f3b37;outline:none}" +
     ".za-f button{flex-shrink:0;border:0;border-radius:12px;background:#517771;color:#fff;font:600 14px inherit;height:44px;padding:0 18px;cursor:pointer}" +
     ".za-hirow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}" +
+    ".za-opts{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}" +
+    ".za-tt{height:32px;border:1px solid #dce9e6;background:#f1f6f5;border-radius:999px;font:600 12.5px inherit;color:#1f3b37;padding:0 10px;cursor:pointer}" +
     ".za-vt{flex-shrink:0;display:inline-flex;background:#f1f6f5;border:1px solid #dce9e6;border-radius:999px;padding:3px;gap:2px}" +
     ".za-vt button{border:0;background:transparent;border-radius:999px;font:600 12.5px inherit;color:#5f7773;padding:5px 12px;cursor:pointer}" +
     ".za-vt button.on{background:#fff;color:#1f3b37;box-shadow:0 1px 3px rgba(31,59,55,.15)}" +
@@ -37,6 +39,9 @@
   // صوت المساعد: يختاره الموظف (رجل/امرأة) ويُحفظ على جهازه
   var VOICES = { male: "O7RAXQn7KXIEqLr2JNyO", female: "aMmeBf0lzDYlouyfqNjh" };
   function voicePref(){ try{ return localStorage.getItem("zaraHub.voice") === "female" ? "female" : "male"; }catch(e){ return "male"; } }
+  // لقب الموظف اللي يناديه فيه المساعد (يختاره مرة ويُحفظ على جهازه)
+  var TITLES = ["أستاذ", "أستاذة", "مهندس", "مهندسة", "دكتور", "دكتورة", "شيخ"];
+  function titlePref(){ try{ var t = localStorage.getItem("zaraHub.title") || ""; return TITLES.indexOf(t) > -1 ? t : ""; }catch(e){ return ""; } }
   var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -44,7 +49,7 @@
   var panel = document.createElement("section");
   panel.id = "zaCard"; panel.setAttribute("aria-label", "مساعد زارة");
   panel.innerHTML =
-    '<div class="za-hirow"><div class="za-hi"></div><div class="za-vt" role="group" aria-label="صوت المساعد"><button type="button" data-v="male">صوت رجل</button><button type="button" data-v="female">صوت امرأة</button></div></div>' +
+    '<div class="za-hirow"><div class="za-hi"></div><div class="za-opts"><select class="za-tt" aria-label="ينادينيّ المساعد بـ"><option value="">ناديني بـ…</option>' + TITLES.map(function(t){ return '<option>' + t + '</option>'; }).join("") + '</select><div class="za-vt" role="group" aria-label="صوت المساعد"><button type="button" data-v="male">صوت رجل</button><button type="button" data-v="female">صوت امرأة</button></div></div></div>' +
     '<div class="za-top"><button class="za-orb" type="button" aria-label="كلّم المساعد">' + MIC + '</button>' +
     '<form class="za-f"><input placeholder="مثال: عندي تقرير مالي الأحد وعاجل" autocomplete="off"><button type="submit">أرسل</button></form></div>' +
     '<div class="za-st"></div>' +
@@ -106,12 +111,12 @@
     if(starting) return Promise.resolve();
     starting = true;
     if(m === "voice") ui("connecting");
-    var me = A().me();
+    var me = A().me(), first = String(me.name || "").trim().split(/\s+/)[0] || "";
     var micReady = m === "voice" ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.resolve();
     return micReady.then(function(){ return Promise.all([getSignedUrl(), import(SDK_URL)]); }).then(function(res){
       var opts = {
         signedUrl: res[0], connectionType: "websocket",
-        dynamicVariables: { employee_name: me.name, employee_role: me.role, today: A().today(), assistant_gender: voicePref() === "female" ? "أنثى" : "ذكر" },
+        dynamicVariables: { employee_name: me.name, employee_first: first, employee_title: titlePref(), employee_greet: (titlePref() ? titlePref() + " " : "") + first, employee_role: me.role, today: A().today(), assistant_gender: voicePref() === "female" ? "أنثى" : "ذكر" },
         clientTools: tools,
         onConnect: function(){
           if(m === "voice") ui("listening");
@@ -138,6 +143,8 @@
   });
   function paintVoice(){ var v = voicePref(); [].forEach.call(panel.querySelectorAll(".za-vt button"), function(b){ b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); }); }
   paintVoice();
+  var tsel = $(".za-tt"); tsel.value = titlePref();
+  tsel.addEventListener("change", function(){ try{ localStorage.setItem("zaraHub.title", tsel.value); }catch(err){} if(conv) line("sys", "اللقب يتطبّق من المحادثة الجاية"); });
   $(".za-vt").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
     try{ localStorage.setItem("zaraHub.voice", b.dataset.v); }catch(err){}
@@ -158,7 +165,7 @@
     var ok = !!(A() && A().me());
     mount();
     panel.style.display = ok ? "block" : "none";
-    if(ok){ var nm = (A().me().name || "").split(" ")[0], hi = $(".za-hi"), want = "هلا " + nm + "، وش نضيف لمهامك؟"; if(hi.firstChild === null || hi.firstChild.nodeValue !== want) hi.innerHTML = ""; if(!hi.firstChild){ hi.appendChild(document.createTextNode(want)); var sm = document.createElement("small"); sm.textContent = "اكتب طلبك أو اضغط المايك وتكلّم، والمهمة تنضاف قدامك مباشرة"; hi.appendChild(sm); } }
+    if(ok){ var nm = (A().me().name || "").split(" ")[0], hi = $(".za-hi"), want = "هلا " + (titlePref() ? titlePref() + " " : "") + nm + "، وش نضيف لمهامك؟"; if(hi.firstChild === null || hi.firstChild.nodeValue !== want) hi.innerHTML = ""; if(!hi.firstChild){ hi.appendChild(document.createTextNode(want)); var sm = document.createElement("small"); sm.textContent = "اكتب طلبك أو اضغط المايك وتكلّم، والمهمة تنضاف قدامك مباشرة"; hi.appendChild(sm); } }
     if(!ok && conv) endConv();
   }, 1500);
 })();
