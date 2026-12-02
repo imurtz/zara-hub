@@ -2363,6 +2363,34 @@
 
   /* ===================== وثّق ===================== */
   .dc-nav{margin-bottom:16px;}
+  .ms-bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; margin:0 0 16px;}
+  .ms-bar select{margin-inline-start:6px; padding:6px 10px; border-radius:10px; border:1px solid var(--line); font:inherit;}
+  .ms-t{width:100%; border-collapse:collapse; font-size:13.5px;}
+  .ms-t th{background:#F3F6F5; font-weight:600; font-size:12.5px; padding:9px 10px; text-align:start; border-bottom:1px solid var(--line);}
+  .ms-t td{padding:8px 10px; border-bottom:1px solid rgba(20,28,27,.06); font-variant-numeric:tabular-nums;}
+  .ms-t tr.ms-tot td{font-weight:700; background:#FAFBFB;}
+  .ms-t td.ms-d.pos{color:#2E7D5B;} .ms-t td.ms-d.neg{color:#C0392B;}
+  .ms-t input{width:110px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; font:inherit;}
+  .ms-src{font-style:normal; font-size:11px; color:var(--ink-soft); background:#EEF2F1; border-radius:999px; padding:1px 8px; margin-inline-start:4px;}
+  .ms-note{font-size:12.5px; color:var(--ink-soft); line-height:1.8; margin:8px 0 0;}
+  .ms-foot{text-align:center; margin:4px 0 20px;}
+  .ms-kpis{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;}
+  .ms-kpis div{background:#F6F8F7; border-radius:14px; padding:12px; text-align:center;}
+  .ms-kpis b{display:block; font-size:20px; font-variant-numeric:tabular-nums;} .ms-kpis span{font-size:12px; color:var(--ink-soft);}
+  .ms-top{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px;}
+  .ms-top a{display:flex; flex-direction:column; gap:4px; text-decoration:none; color:inherit; font-size:12px;}
+  .ms-top img{width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; background:#EEF2F1;}
+  .ms-top small{color:var(--ink-soft);}
+  .ms-months{display:grid; grid-template-columns:repeat(12, 1fr); gap:4px; align-items:end; direction:ltr;}
+  .ms-months div{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px;}
+  .ms-months i{display:block; width:70%; min-height:2px; background:linear-gradient(var(--teal), var(--tan)); border-radius:4px 4px 0 0;}
+  .ms-months small{color:var(--ink-soft); font-size:10px; white-space:nowrap;}
+  .ms-man{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .ms-mrow{display:grid; grid-template-columns:110px 1fr 140px auto; gap:8px; align-items:center; padding:8px 10px; border-radius:12px; background:#F7F9F8;}
+  .ms-mrow.old{background:#FFF6E8;} .ms-mrow span{font-size:12.5px; color:var(--ink-soft);}
+  .ms-mrow input{padding:7px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; min-width:0;}
+  .ms-tg{background:none; border:0; font:inherit; font-weight:inherit; cursor:pointer; padding:0; color:inherit;}
+  @media (max-width:640px){ .ms-mrow{grid-template-columns:1fr 1fr;} .ms-months small{font-size:8px;} }
   .dc-badge{font-style:normal; font-size:11px; font-weight:600; background:#C4483B; color:#fff; border-radius:999px; padding:0 7px; margin-inline-start:4px;}
   .dc-hero{text-align:center; margin:6px 0 16px;}
   .dc-hero h2{font-size:clamp(26px, 4vw, 36px); font-weight:300; letter-spacing:-.5px; color:var(--ink); margin:0 0 6px;}
@@ -18448,6 +18476,126 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="rp-grid">' + card("annual", "حزمة التقرير السنوي " + docUI.year, ca) + card("exec", "حزمة التقرير التنفيذي — " + QUARTER_LABELS[docUI.quarter] + " " + docUI.year, cx) + '</div>' +
       '<div class="report-section-card rp-card dc-stage"><h3>المرحلة الأخيرة: طلب تصميم الكتاب</h3><p class="dc-text">بعد اكتمال المراجعة يُرفع طلب تصميم الكتاب من هنا بمحتوى الحزمة المعتمد.</p><p class="ws-hint">لم تُفعَّل بعد — تحتاج ربط حساب Claude بالمنصة، وهي الخطوة التالية.</p></div>';
   }
+  // ===== إحصائيات الإعلام: أرقام حسابات التواصل والموقع للتقرير (ص 97–99) — من خدمة zara-cv =====
+  // إنستقرام وأخبار الموقع تُسحب تلقائياً يومياً؛ باقي المنصات بإدخال شهري هنا؛ أرقام السنوات السابقة من التقارير
+  var MS_PL = [["instagram", "Instagram"], ["whatsapp", "WhatsApp"], ["tiktok", "TikTok"], ["snapchat", "SnapChat"], ["x", "X (Twitter)"], ["facebook", "Facebook"], ["telegram", "Telegram"], ["linkedin", "LinkedIn"]];
+  var MS_AUTO = { instagram: 1 };
+  var MS_POSTS = [["instagram", "Instagram (منشورات)"], ["reels", "Instagram (Reels)"], ["x", "X (Twitter)"], ["facebook", "Facebook"]];
+  var MS_WEB = [["community", "أخبار المجتمع"], ["obit", "أخبار الوفيات"], ["opinion", "الآراء والمقالات"], ["assoc", "أخبار الجمعية"]];
+  var msUI = { year: String(new Date().getFullYear()), data: null, busy: false, err: "", showBase: false };
+  function msNum(v){ return v == null || v === "" || isNaN(v) ? "—" : Number(v).toLocaleString("en-US"); }
+  function msDiff(a, b){ if(a == null || b == null) return '<td>—</td>'; var d = b - a; return '<td class="ms-d ' + (d < 0 ? "neg" : d > 0 ? "pos" : "") + '">' + (d > 0 ? "+" : "") + d.toLocaleString("en-US") + '</td>'; }
+  function msLoad(tick){
+    if(msUI.busy) return; msUI.busy = true; msUI.err = "";
+    cvTok().then(function(t){
+      return fetch(CV_API + "/api/media/stats?year=" + msUI.year + (tick ? "&tick=1" : ""), { headers: { Authorization: "Bearer " + t } }).then(function(r){ return r.json(); });
+    }).then(function(j){ msUI.busy = false; if(!j || !j.ok){ msUI.err = (j && j.err) || "error"; } else msUI.data = j; if(docUI.tab === "media") docRender(); })
+      .catch(function(){ msUI.busy = false; msUI.err = "net"; if(docUI.tab === "media") docRender(); });
+  }
+  function msPost(path, body){
+    body.by = (currentUser && currentUser.name) || "";
+    return cvTok().then(function(t){ return fetch(CV_API + path, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); });
+  }
+  function msCalc(d){
+    var y = d.year, pv = d.prev, base = {}, last = {}, lastIn = {};
+    d.base.forEach(function(b){ (base[b.year] = base[b.year] || {})[b.k] = b.v; });
+    d.snaps.forEach(function(s){ var yy = s.day.slice(0, 4); if(s.followers == null) return; (lastIn[yy] = lastIn[yy] || {})[s.plat] = s; });
+    var bv = function(yr, k){ return base[yr] && base[yr][k] != null ? base[yr][k] : null; };
+    var fol = function(yr, pl){ var s = lastIn[yr] && lastIn[yr][pl]; return s ? s.followers : bv(yr, "f:" + pl); };
+    var full = function(oldest, yr){ return oldest && oldest <= yr + "-01-07"; };
+    var igN = function(yr, kind){ var r = d.igCount.find(function(c){ return c.y === yr && c.kind === kind; }); return r ? r.n : 0; };
+    var posts = function(yr, k){
+      if(k === "instagram" || k === "reels"){ if(full(d.status.igOldest, yr)) return igN(yr, k === "reels" ? "reel" : "post"); }
+      return bv(yr, "p:" + k);
+    };
+    var web = function(yr, k){
+      if(k === "assoc" && full(d.status.siteOldest, yr)){ var r = d.site.find(function(c){ return c.y === yr; }); return r ? r.n : 0; }
+      return bv(yr, "w:" + k);
+    };
+    return { fol: fol, posts: posts, web: web, lastIn: lastIn, bv: bv };
+  }
+  function msTable(head, rows, totalLabel){
+    var tot = [0, 0], has = [false, false];
+    var body = rows.map(function(r, i){ if(r[2] != null){ tot[0] += r[2]; has[0] = true; } if(r[3] != null){ tot[1] += r[3]; has[1] = true; }
+      return '<tr><td>' + (i + 1) + '</td><td>' + escapeHTML(r[0]) + (r[1] ? ' <i class="ms-src">' + r[1] + '</i>' : '') + '</td><td>' + msNum(r[2]) + '</td><td>' + msNum(r[3]) + '</td>' + msDiff(r[2], r[3]) + '</tr>'; }).join("");
+    return '<div class="dc-table-wrap"><table class="ms-t"><tr><th>ت</th><th>' + head[0] + '</th><th>' + head[1] + '</th><th>' + head[2] + '</th><th>' + head[3] + '</th></tr>' + body +
+      '<tr class="ms-tot"><td></td><td>' + totalLabel + '</td><td>' + (has[0] ? msNum(tot[0]) : "—") + '</td><td>' + (has[1] ? msNum(tot[1]) : "—") + '</td>' + msDiff(has[0] ? tot[0] : null, has[1] ? tot[1] : null) + '</tr></table></div>';
+  }
+  function msHTML(){
+    if(!msUI.data && !msUI.busy && !msUI.err) msLoad();
+    var years = [], cy = new Date().getFullYear(); for(var yy = cy; yy >= 2025; yy--) years.push(String(yy));
+    var html = '<div class="dc-hero"><h2>إحصائيات <strong>الإعلام</strong></h2><p>أرقام حسابات التواصل وموقع الجمعية لقسم التقرير الإعلامي — إنستقرام وأخبار الموقع تُسحب تلقائياً كل يوم، وباقي المنصات تدخلها هنا مرة بالشهر.</p></div>' +
+      '<div class="ms-bar"><label>السنة <select id="msYear">' + years.map(function(y){ return '<option' + (y === msUI.year ? " selected" : "") + '>' + y + '</option>'; }).join("") + '</select></label>' +
+      '<button type="button" class="btn-secondary" data-ms="refresh">تحديث الآن</button><button type="button" class="btn-secondary" data-ms="xlsx">تصدير Excel</button></div>';
+    if(msUI.err) return html + '<div class="ws-state"><b>تعذّر تحميل الإحصائيات</b><p>' + (msUI.err === "auth" ? "حسابك ما عنده صلاحية «وثّق»." : "تأكد من الاتصال ثم اضغط «تحديث الآن».") + '</p></div>';
+    var d = msUI.data; if(!d || d.year !== msUI.year) return html + '<div class="ws-state"><p>جارٍ التحميل…</p></div>';
+    var c = msCalc(d), y = d.year, pv = d.prev, st = d.status || {};
+    var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? "آخر إدخال " + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
+    html += '<div class="report-section-card rp-card"><h3>عدد المتابعين</h3>' + msTable(["المنصة", pv, y, "النمو"], folRows, "المجموع") + '</div>';
+    html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels") ? "تلقائي" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
+    html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], p[0] === "assoc" ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
+      '<p class="ms-note">«أخبار الجمعية» تُعدّ من صفحة الأخبار في awamiach.sa. الأقسام الثلاثة الباقية تُدخل من «أرقام السنوات» تحت.</p></div>';
+    // أرقام إضافية: وصول وتفاعل إنستقرام، أعلى المنشورات، النمو الشهري
+    var sum = {}, days = 0, insErr = "";
+    d.snaps.forEach(function(s){ if(s.plat !== "instagram" || s.day.slice(0, 4) !== y) return; var e = {}; try{ e = JSON.parse(s.extra || "{}"); }catch(x){} if(e.err){ insErr = e.err; return; } days++; ["reach", "views", "total_interactions", "profile_views", "accounts_engaged", "shares", "saves"].forEach(function(k){ sum[k] = (sum[k] || 0) + (e[k] || 0); }); });
+    var igP = c.posts(y, "instagram") || 0, igR = c.posts(y, "reels") || 0, eng = d.igCount.filter(function(r){ return r.y === y; }).reduce(function(a, r){ return a + (r.likes || 0) + (r.comments || 0); }, 0);
+    html += '<div class="report-section-card rp-card"><h3>أرقام إضافية — إنستقرام ' + y + '</h3><div class="ms-kpis">' +
+      [["الإعجابات والتعليقات", eng], ["متوسط التفاعل للمنشور", (igP + igR) ? Math.round(eng / (igP + igR)) : null], ["الوصول", days ? sum.reach : null], ["المشاهدات", days ? sum.views : null], ["التفاعلات الكلية", days ? sum.total_interactions : null], ["زيارات الملف", days ? sum.profile_views : null]]
+        .map(function(k){ return '<div><b>' + msNum(k[1]) + '</b><span>' + k[0] + '</span></div>'; }).join("") + '</div>' +
+      '<p class="ms-note">' + (insErr ? "الوصول والمشاهدات تحتاج صلاحية الإحصائيات (instagram_business_manage_insights) في مفتاح إنستقرام — جدّد المفتاح بهالصلاحية وتبدأ تنحسب." : days ? "الوصول والمشاهدات محسوبة من " + days + " يوم (تبدأ من يوم التشغيل)." : "الوصول والمشاهدات تبدأ تنحسب من الغد.") + '</p>';
+    if(d.top.length) html += '<p class="ws-label">أعلى 5 منشورات تفاعلاً</p><div class="ms-top">' + d.top.map(function(t){ return '<a href="' + escapeHTML(t.link) + '" target="_blank" rel="noopener">' + (t.img ? '<img src="' + escapeHTML(t.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '<span>❤ ' + msNum(t.likes) + ' · 💬 ' + msNum(t.comments) + '</span><small>' + escapeHTML(t.day) + '</small></a>'; }).join("") + '</div>';
+    var months = []; for(var m = 1; m <= 12; m++){ var key = y + "-" + (m < 10 ? "0" : "") + m, n = 0; d.igMonth.forEach(function(r){ if(r.m === key) n += r.n; }); var w = 0; d.siteMonth.forEach(function(r){ if(r.m === key) w += r.n; }); months.push([key, n, w]); }
+    var mx = Math.max.apply(null, months.map(function(x){ return x[1]; }).concat([1]));
+    html += '<p class="ws-label">منشورات إنستقرام بالشهر (وبين القوسين أخبار الموقع)</p><div class="ms-months">' + months.map(function(x){ return '<div><i style="height:' + Math.round(60 * x[1] / mx) + 'px"></i><b>' + x[1] + '</b><small>' + x[0].slice(5) + ' (' + x[2] + ')</small></div>'; }).join("") + '</div></div>';
+    // الإدخال اليدوي
+    if(can("docs.add") || can("docs.review")){
+      var manual = MS_PL.filter(function(p){ return !MS_AUTO[p[0]]; }), today = new Date().toISOString().slice(0, 10);
+      html += '<div class="report-section-card rp-card"><h3>إدخال المتابعين (مرة بالشهر)</h3><p class="ms-note">افتح التطبيق، انسخ رقم المتابعين، واكتبه هنا. آخر رقم في السنة هو اللي يدخل التقرير.</p><div class="ms-man">' +
+        manual.map(function(p){ var s = null; d.snaps.forEach(function(x){ if(x.plat === p[0] && x.followers != null) s = x; }); var old = !s || (Date.now() - Date.parse(s.day)) > 31 * 864e5;
+          return '<div class="ms-mrow' + (old ? " old" : "") + '"><b>' + p[1] + '</b><span>' + (s ? msNum(s.followers) + ' · ' + s.day : "ما فيه إدخال") + '</span><input type="number" min="0" inputmode="numeric" placeholder="العدد الحالي" data-ms-in="' + p[0] + '"><button type="button" class="btn-secondary" data-ms="save" data-pl="' + p[0] + '">حفظ</button></div>'; }).join("") +
+        '</div><input type="hidden" id="msDay" value="' + today + '"></div>';
+      html += '<div class="report-section-card rp-card"><h3><button type="button" class="ms-tg" data-ms="base">' + (msUI.showBase ? "▾" : "▸") + ' أرقام السنوات (من التقارير والإدخال السنوي)</button></h3>';
+      if(msUI.showBase){
+        var keys = MS_PL.map(function(p){ return ["f:" + p[0], "متابعين — " + p[1]]; }).concat(MS_POSTS.map(function(p){ return ["p:" + p[0], "نشرات — " + p[1]]; }), MS_WEB.map(function(p){ return ["w:" + p[0], "الموقع — " + p[1]]; }));
+        html += '<p class="ms-note">هذي الأرقام تُستخدم لما ما يكون فيه سحب تلقائي للسنة. عدّل الرقم واضغط خارج الخانة يُحفظ.</p><div class="dc-table-wrap"><table class="ms-t"><tr><th>البند</th><th>' + pv + '</th><th>' + y + '</th></tr>' +
+          keys.map(function(k){ return '<tr><td>' + k[1] + '</td>' + [pv, y].map(function(yr){ var v = c.bv(yr, k[0]); return '<td><input type="number" min="0" class="ms-bin" data-ms-base="' + yr + '|' + k[0] + '" value="' + (v == null ? "" : v) + '"></td>'; }).join("") + '</tr>'; }).join("") + '</table></div>';
+      }
+      html += '</div>';
+    }
+    var bf = [];
+    if(st.bfIg && !st.bfIg.done) bf.push("أرشيف إنستقرام (وصل " + (st.igOldest || "—") + ")");
+    if(st.bfSite && !st.bfSite.done) bf.push("أرشيف الموقع (وصل " + (st.siteOldest || "—") + ")");
+    html += '<p class="ms-note ms-foot">آخر سحب تلقائي: ' + escapeHTML(st.day || "لم يبدأ بعد") + (st.last && st.last.igErr ? ' — خطأ إنستقرام: ' + escapeHTML(st.last.igErr) : '') + (bf.length ? ' · جارٍ سحب ' + bf.join(" و") + '، ويكمل تلقائياً مع كل تحديث.' : '') + '</p>';
+    return html;
+  }
+  function msExport(){
+    if(typeof window.XLSX === "undefined" || !msUI.data){ showToast("Excel غير جاهز — حاول بعد ثواني"); return; }
+    var d = msUI.data, c = msCalc(d), y = d.year, pv = d.prev, wb = window.XLSX.utils.book_new();
+    var sheet = function(name, head, rows){ var aoa = [["ت", head, pv, y, "الفارق"]], t0 = 0, t1 = 0; rows.forEach(function(r, i){ aoa.push([i + 1, r[0], r[1], r[2], r[1] != null && r[2] != null ? r[2] - r[1] : ""]); t0 += r[1] || 0; t1 += r[2] || 0; }); aoa.push(["", "المجموع", t0, t1, t1 - t0]); window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(aoa), name); };
+    sheet("المتابعين", "المنصة", MS_PL.map(function(p){ return [p[1], c.fol(pv, p[0]), c.fol(y, p[0])]; }));
+    sheet("النشرات", "المنصة", MS_POSTS.map(function(p){ return [p[1], c.posts(pv, p[0]), c.posts(y, p[0])]; }));
+    sheet("نشرات الموقع", "القسم", MS_WEB.map(function(p){ return [p[1], c.web(pv, p[0]), c.web(y, p[0])]; }));
+    window.XLSX.writeFile(wb, "إحصائيات الإعلام " + y + ".xlsx");
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-ms]"); if(!b || !currentUser) return;
+    var a = b.dataset.ms;
+    if(a === "refresh"){ msUI.data = null; msLoad(true); docRender(); }
+    else if(a === "xlsx") msExport();
+    else if(a === "base"){ msUI.showBase = !msUI.showBase; docRender(); }
+    else if(a === "save"){
+      var inp = document.querySelector('[data-ms-in="' + b.dataset.pl + '"]'), v = inp && inp.value.trim();
+      if(!v || isNaN(v)){ showToast("اكتب العدد"); return; }
+      b.disabled = true;
+      msPost("/api/media/manual", { plat: b.dataset.pl, day: document.getElementById("msDay").value, followers: Number(v) }).then(function(j){ if(j && j.ok){ showToast("انحفظ"); msLoad(); } else { b.disabled = false; showToast("ما انحفظ — تأكد من صلاحيتك"); } }).catch(function(){ b.disabled = false; showToast("تعذّر الاتصال"); });
+    }
+  });
+  document.addEventListener("change", function(e){
+    var t = e.target; if(!t || !currentUser) return;
+    if(t.id === "msYear"){ msUI.year = t.value; msUI.data = null; msLoad(); docRender(); return; }
+    if(t.dataset && t.dataset.msBase){ var pr = t.dataset.msBase.split("|"); msPost("/api/media/base", { year: pr[0], k: pr[1], v: t.value === "" ? "" : Number(t.value) }).then(function(j){ if(j && j.ok){ showToast("انحفظ"); msLoad(); } else showToast("ما انحفظ"); }); }
+  });
+
   function docRender(soft){
     var root = document.getElementById("docsRoot");
     if(!root || !currentUser) return;
@@ -18455,7 +18603,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!doc.ready){ root.innerHTML = '<div class="ws-state"><p>جارٍ التحميل…</p></div>'; return; }
     var ae = document.activeElement;
     if(soft && ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-    var tabs = [["add", "وثّق", "docs.add"], ["annual", "التقرير السنوي", "docs.view"], ["exec", "التقرير التنفيذي", "docs.view"], ["review", "المراجعة والاعتماد", "docs.review"], ["export", "الحزمة والتصدير", "docs.export"]].filter(function(t){ return can(t[2]); });
+    var tabs = [["add", "وثّق", "docs.add"], ["annual", "التقرير السنوي", "docs.view"], ["exec", "التقرير التنفيذي", "docs.view"], ["review", "المراجعة والاعتماد", "docs.review"], ["export", "الحزمة والتصدير", "docs.export"], ["media", "إحصائيات الإعلام", "docs.view"]].filter(function(t){ return can(t[2]); });
     if(!tabs.some(function(t){ return t[0] === docUI.tab; })) docUI.tab = tabs[0] ? tabs[0][0] : "";
     var pendN = can("docs.review") ? doc.entries.filter(function(e){ return e.status === "pending"; }).length : 0;
     var html = '<div class="events-subnav dc-nav">' + tabs.map(function(t){ return '<button type="button" data-doc="tab" data-tab="' + t[0] + '" class="' + (docUI.tab === t[0] ? "active" : "") + '">' + t[1] + (t[0] === "review" && pendN ? ' <i class="dc-badge">' + pendN + '</i>' : '') + '</button>'; }).join("") + '</div>';
@@ -18468,6 +18616,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(docUI.tab === "exec") html += docReportHTML("exec");
     else if(docUI.tab === "review") html += docReviewHTML();
     else if(docUI.tab === "export") html += docExportHTML();
+    else if(docUI.tab === "media") html += msHTML();
     var y = window.scrollY;
     root.innerHTML = html;
     if(soft) window.scrollTo(0, y);

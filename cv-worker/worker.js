@@ -297,10 +297,12 @@ async function staffOk(t) {
     const f = (((await r.json())[0] || {}).document || {}).fields || {};
     const perms = ((f.perms || {}).arrayValue || {}).values || [];
     const ok = (f.role || {}).stringValue === "admin" || perms.some(v => v.stringValue === "cv.view");
-    STAFF.set(t, { ok, admin: (f.role || {}).stringValue === "admin", exp: Math.min(P.exp * 1000, Date.now() + 300e3) });
+    STAFF.set(t, { ok, admin: (f.role || {}).stringValue === "admin", perms: perms.map(v => v.stringValue), exp: Math.min(P.exp * 1000, Date.now() + 300e3) });
     return ok;
   } catch (e) { return false; }
 }
+// صلاحية محددة من صلاحيات البوابة (أو أدمن) — لإحصائيات الإعلام ضمن «وثّق»
+async function staffCan(t, list) { if (!t) return false; await staffOk(t); const c = STAFF.get(t); return !!(c && (c.admin || (c.perms || []).some(x => list.includes(x)))); }
 async function staffAdmin(t) { if (!await staffOk(t)) return false; const c = STAFF.get(t); return !!(c && c.admin); }
 // ---------- إحصائيات الزوار ----------
 const PAGES = { "/": "الصفحة الرئيسية", "/bayanat": "تسجيل بيانات المناسبات", "/submit.html": "تسجيل بيانات المناسبات", "/policy": "سياسة النشر", "/cv": "رفع السيرة الذاتية", "/cv/hired": "بلاغ التوظيف", "/hr": "بوابة المدربين", "/sponsor": "رعاية التقويم", "/live": "عدّاد التسجيل" };
@@ -555,6 +557,122 @@ async function suggFeed(text) {
 }
 async function iph(req) { return (await sha((req.headers.get("CF-Connecting-IP") || "") + "|zara")).slice(0, 16); }
 
+
+// ===== إحصائيات الإعلام (وثّق ← إحصائيات الإعلام): لقطة يومية تلقائية + إدخال يدوي للمنصات بلا API =====
+// إنستقرام تلقائي (المتابعون، عدد المنشورات والريلز، الوصول/المشاهدات إن سمح المفتاح) + أخبار موقع الجمعية بالعدّ.
+// اللقطة تُؤخذ مرة باليوم عند أول زيارة للبوابة (بدون Cron)، والأرشيف القديم يُسحب على دفعات صغيرة.
+const MEDIA_FROM = "2024-01-01";
+const MEDIA_SEED = { "2024": { "f:instagram": 8304, "f:whatsapp": 4288, "f:tiktok": 1775, "f:snapchat": 1561, "f:x": 775, "f:facebook": 655, "f:telegram": 125, "f:linkedin": 116, "p:instagram": 900, "p:reels": 40, "p:x": 900, "p:facebook": 900, "w:community": 30, "w:obit": 86, "w:opinion": 31, "w:assoc": 148 },
+  "2025": { "f:instagram": 9438, "f:whatsapp": 5532, "f:tiktok": 2043, "f:snapchat": 1580, "f:x": 816, "f:facebook": 692, "f:telegram": 132, "f:linkedin": 123, "p:instagram": 817, "p:reels": 48, "p:x": 817, "p:facebook": 817, "w:community": 36, "w:obit": 101, "w:opinion": 51, "w:assoc": 117 } };
+const MEDIA_PLATS = ["instagram", "whatsapp", "tiktok", "snapchat", "x", "facebook", "telegram", "linkedin"];
+const ksaDay = (t) => new Date((t || Date.now()) + 3 * 3600e3).toISOString().slice(0, 10);
+async function mediaSchema(db) {
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS media_snap (day TEXT, plat TEXT, followers INTEGER, posts INTEGER, extra TEXT, src TEXT, by TEXT, PRIMARY KEY (day, plat))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS ig_media (id TEXT PRIMARY KEY, ts INTEGER, day TEXT, kind TEXT, likes INTEGER, comments INTEGER, link TEXT, img TEXT, cap TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS site_posts (url TEXT PRIMARY KEY, day TEXT, title TEXT, img TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS media_base (year TEXT, k TEXT, v INTEGER, by TEXT, t INTEGER, PRIMARY KEY (year, k))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+  ]);
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM media_base").first();
+  if (!n || !n.n) { const st = []; for (const y in MEDIA_SEED) for (const k in MEDIA_SEED[y]) st.push(db.prepare("INSERT OR IGNORE INTO media_base (year, k, v, by, t) VALUES (?,?,?,?,?)").bind(y, k, MEDIA_SEED[y][k], "التقرير السنوي " + y, now())); await db.batch(st); }
+}
+async function metaGet(db, k) { try { const r = await db.prepare("SELECT v FROM meta WHERE k = ?").bind(k).first(); return r ? JSON.parse(r.v) : null; } catch (e) { return null; } }
+const metaSet = (db, k, v) => db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)").bind(k, JSON.stringify(v)).run();
+function igBase(tok) { return /^IG/.test(tok) ? "https://graph.instagram.com/v21.0/me" : "https://graph.facebook.com/v21.0/" + IG_USER; }
+const IG_MF = "id,timestamp,media_type,media_product_type,like_count,comments_count,permalink,thumbnail_url,media_url,caption";
+function igRow(db, m) {
+  const kind = m.media_product_type === "REELS" ? "reel" : m.media_product_type === "STORY" ? "story" : "post";
+  const ts = Date.parse(m.timestamp || "") || 0;
+  return db.prepare("INSERT OR REPLACE INTO ig_media (id, ts, day, kind, likes, comments, link, img, cap) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(m.id, ts, ksaDay(ts), kind, m.like_count == null ? null : m.like_count, m.comments_count == null ? null : m.comments_count, m.permalink || "", (m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url) || "", String(m.caption || "").replace(/#[^\s#]+/g, "").replace(/\s+/g, " ").trim().slice(0, 140));
+}
+async function igPage(tok, after) {
+  return (await fetch(igBase(tok) + "/media?fields=" + IG_MF + "&limit=100" + (after ? "&after=" + encodeURIComponent(after) : "") + "&access_token=" + encodeURIComponent(tok))).json();
+}
+async function mediaDaily(env, db, day) {
+  const tok = await igToken(env, db), out = { day };
+  if (tok) {
+    try {
+      const me = await (await fetch(igBase(tok) + "?fields=followers_count,media_count&access_token=" + encodeURIComponent(tok))).json();
+      const extra = {};
+      // الوصول والمشاهدات والتفاعل ليوم أمس — تحتاج صلاحية الإحصائيات في المفتاح؛ إن غابت تبقى فارغة
+      const until = Math.floor(Date.parse(day + "T00:00:00+03:00") / 1000), since = until - 86400;
+      try {
+        const ins = await (await fetch(igBase(tok) + "/insights?metric=reach,views,profile_views,accounts_engaged,total_interactions,likes,comments,shares,saves&period=day&metric_type=total_value&since=" + since + "&until=" + until + "&access_token=" + encodeURIComponent(tok))).json();
+        if (ins.data) ins.data.forEach(d => { extra[d.name] = (d.total_value && d.total_value.value) || 0; }); else extra.err = (ins.error && (ins.error.code + " " + String(ins.error.message || "").slice(0, 80))) || "insights";
+      } catch (e) { extra.err = "insights"; }
+      if (me.followers_count != null) await db.prepare("INSERT OR REPLACE INTO media_snap (day, plat, followers, posts, extra, src, by) VALUES (?,?,?,?,?,?,?)").bind(day, "instagram", me.followers_count, me.media_count == null ? null : me.media_count, JSON.stringify(extra), "api", "").run();
+      else out.igErr = (me.error && (me.error.code + " " + String(me.error.message || "").slice(0, 80))) || "api";
+      // المنشورات الجديدة (وتحديث الإعجابات لآخر 100)
+      const j = await igPage(tok, "");
+      if (j.data && j.data.length) await db.batch(j.data.map(m => igRow(db, m)));
+    } catch (e) { out.igErr = String(e).slice(0, 80); }
+  }
+  try {
+    for (let n = 1; n <= 4; n++) {
+      const items = await awPage(n); if (!items.length) break;
+      const urls = items.map(i => i.url), have = (await db.prepare("SELECT COUNT(*) AS n FROM site_posts WHERE url IN (" + urls.map(() => "?").join(",") + ")").bind(...urls).first()).n;
+      await db.batch(items.map(i => db.prepare("INSERT OR IGNORE INTO site_posts (url, day, title, img) VALUES (?,?,?,?)").bind(i.url, i.date || "", i.t, i.img || "")));
+      if (have) break;
+    }
+  } catch (e) { out.siteErr = String(e).slice(0, 80); }
+  return out;
+}
+async function mediaBackfill(env, db) {
+  // الأرشيف من بداية 2024 — دفعات صغيرة كل مرة حتى يكتمل
+  const ig = (await metaGet(db, "media_bf_ig")) || { after: "", done: false }, st = (await metaGet(db, "media_bf_site")) || { page: 1, done: false };
+  if (!ig.done) {
+    const tok = await igToken(env, db);
+    if (!tok) ig.done = true;
+    for (let i = 0; tok && i < 6 && !ig.done; i++) {
+      const j = await igPage(tok, ig.after);
+      if (!j.data) { ig.err = (j.error && j.error.message) || "api"; break; }
+      if (j.data.length) await db.batch(j.data.map(m => igRow(db, m)));
+      const last = j.data[j.data.length - 1], next = j.paging && j.paging.cursors && j.paging.next ? j.paging.cursors.after : "";
+      if (!next || !last || String(last.timestamp || "").slice(0, 10) < MEDIA_FROM) ig.done = true; else ig.after = next;
+    }
+    await metaSet(db, "media_bf_ig", ig);
+  }
+  if (!st.done) {
+    for (let i = 0; i < 4 && !st.done; i++) {
+      const pages = await Promise.all([st.page, st.page + 1].map(n => awPage(n).catch(() => [])));
+      const items = pages[0].concat(pages[1]);
+      if (items.length) await db.batch(items.map(x => db.prepare("INSERT OR IGNORE INTO site_posts (url, day, title, img) VALUES (?,?,?,?)").bind(x.url, x.date || "", x.t, x.img || "")));
+      const last = items[items.length - 1];
+      if (!items.length || (last && last.date && last.date < MEDIA_FROM) || st.page > 200) st.done = true; else st.page += 2;
+    }
+    await metaSet(db, "media_bf_site", st);
+  }
+  return { ig, site: st };
+}
+async function mediaTick(env) {
+  const db = env.DB; await mediaSchema(db);
+  const day = ksaDay(), lock = await metaGet(db, "media_lock");
+  if (lock && Date.now() - lock < 120e3) return;
+  const last = await metaGet(db, "media_day"), ig = await metaGet(db, "media_bf_ig"), st = await metaGet(db, "media_bf_site");
+  if (last === day && ig && ig.done && st && st.done) return;
+  await metaSet(db, "media_lock", Date.now());
+  try {
+    if (last !== day) { const r = await mediaDaily(env, db, day); await metaSet(db, "media_day", day); await metaSet(db, "media_last", Object.assign({ t: Date.now() }, r)); }
+    else await mediaBackfill(env, db);
+  } finally { await db.prepare("DELETE FROM meta WHERE k = 'media_lock'").run(); }
+}
+async function mediaStats(env, year) {
+  const db = env.DB; await mediaSchema(db);
+  const prev = String(+year - 1), all = r => (r && r.results) || [];
+  const snaps = all(await db.prepare("SELECT day, plat, followers, posts, extra, src, by FROM media_snap WHERE day >= ? AND day <= ? ORDER BY day").bind(prev + "-01-01", year + "-12-31").all());
+  const base = all(await db.prepare("SELECT year, k, v, by, t FROM media_base WHERE year IN (?, ?)").bind(prev, year).all());
+  const igCount = all(await db.prepare("SELECT substr(day, 1, 4) AS y, kind, COUNT(*) AS n, SUM(COALESCE(likes, 0)) AS likes, SUM(COALESCE(comments, 0)) AS comments FROM ig_media WHERE day >= ? AND day <= ? GROUP BY y, kind").bind(prev + "-01-01", year + "-12-31").all());
+  const igMonth = all(await db.prepare("SELECT substr(day, 1, 7) AS m, kind, COUNT(*) AS n FROM ig_media WHERE day >= ? AND day <= ? GROUP BY m, kind").bind(year + "-01-01", year + "-12-31").all());
+  const top = all(await db.prepare("SELECT id, day, kind, likes, comments, link, img, cap FROM ig_media WHERE day >= ? AND day <= ? ORDER BY COALESCE(likes, 0) + 3 * COALESCE(comments, 0) DESC LIMIT 5").bind(year + "-01-01", year + "-12-31").all());
+  const site = all(await db.prepare("SELECT substr(day, 1, 4) AS y, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY y").bind(prev + "-01-01", year + "-12-31").all());
+  const siteMonth = all(await db.prepare("SELECT substr(day, 1, 7) AS m, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY m").bind(year + "-01-01", year + "-12-31").all());
+  const igOldest = await db.prepare("SELECT MIN(day) AS d FROM ig_media").first(), siteOldest = await db.prepare("SELECT MIN(day) AS d FROM site_posts WHERE day <> ''").first();
+  return { ok: true, year, prev, plats: MEDIA_PLATS, snaps, base, igCount, igMonth, top, site, siteMonth,
+    status: { day: await metaGet(env.DB, "media_day"), last: await metaGet(env.DB, "media_last"), bfIg: await metaGet(env.DB, "media_bf_ig"), bfSite: await metaGet(env.DB, "media_bf_site"), igOldest: igOldest && igOldest.d, siteOldest: siteOldest && siteOldest.d } };
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
@@ -610,6 +728,7 @@ export default {
     }
     if (p === "/api/ig/feed") { // السلايد التلقائي — يتحدّث كل ساعة
       const r = await igFeed(env, env.DB, ctx, url.searchParams.get("fresh") === "1");
+      ctx.waitUntil(mediaTick(env).catch(() => {}));
       return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
     }
     if (p === "/api/ig") { // ?c=كود,كود — 12 كحد أقصى
@@ -852,6 +971,32 @@ export default {
         return json({ ok: true, key }, 200, H);
       }
       if (p === "/api/admin/status") { const ex = await env.DB.prepare("SELECT v FROM meta WHERE k = 'admin'").first(); return json({ ok: true, ready: !!ex }, 200, H); }
+      if (p.startsWith("/api/media/")) { // إحصائيات الإعلام — لمن له «وثّق» في البوابة
+        const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!await staffCan(bt, ["docs.view", "docs.add", "docs.review", "docs.export"])) return jsonRaw({ ok: false, err: "auth" }, 401, H);
+        if (p === "/api/media/stats") {
+          const y = /^\d{4}$/.test(url.searchParams.get("year") || "") ? url.searchParams.get("year") : String(new Date().getFullYear());
+          if (url.searchParams.get("tick") === "1") { try { await mediaTick(env); } catch (e) {} } else ctx.waitUntil(mediaTick(env).catch(() => {}));
+          return jsonRaw(await mediaStats(env, y), 200, H);
+        }
+        if (req.method === "POST" && (p === "/api/media/manual" || p === "/api/media/base")) {
+          if (!await staffCan(bt, ["docs.add", "docs.review"])) return jsonRaw({ ok: false, err: "perm" }, 403, H);
+          await mediaSchema(env.DB);
+          const b = await req.json(), who = String(b.by || "").slice(0, 60);
+          const num = v => v === "" || v == null ? null : Math.max(0, Math.round(+v)) || (+v === 0 ? 0 : null);
+          if (p === "/api/media/manual") {
+            if (!MEDIA_PLATS.includes(b.plat) || !/^\d{4}-\d{2}-\d{2}$/.test(b.day || "")) return jsonRaw({ ok: false, err: "bad" }, 400, H);
+            if (b.del) await env.DB.prepare("DELETE FROM media_snap WHERE day = ? AND plat = ? AND src = 'manual'").bind(b.day, b.plat).run();
+            else await env.DB.prepare("INSERT OR REPLACE INTO media_snap (day, plat, followers, posts, extra, src, by) VALUES (?,?,?,?,?,?,?)").bind(b.day, b.plat, num(b.followers), num(b.posts), "{}", "manual", who).run();
+          } else {
+            if (!/^\d{4}$/.test(b.year || "") || !/^[fpw]:[a-z]{1,20}$/.test(b.k || "")) return jsonRaw({ ok: false, err: "bad" }, 400, H);
+            if (b.v === "" || b.v == null) await env.DB.prepare("DELETE FROM media_base WHERE year = ? AND k = ?").bind(b.year, b.k).run();
+            else await env.DB.prepare("INSERT OR REPLACE INTO media_base (year, k, v, by, t) VALUES (?,?,?,?,?)").bind(b.year, b.k, num(b.v), who, now()).run();
+          }
+          return jsonRaw({ ok: true }, 200, H);
+        }
+        return jsonRaw({ ok: false, err: "404" }, 404, H);
+      }
       if (p.startsWith("/api/admin")) {
         const k = url.searchParams.get("k") || "";
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
