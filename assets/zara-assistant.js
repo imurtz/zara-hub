@@ -34,7 +34,7 @@
     ".za-m.act{background:#e3f5ef;color:#3e9b86;font-size:12.5px;font-weight:600;align-self:center}.za-m.sys{color:#5f7773;font-size:12.5px;align-self:center;text-align:center}" +
     ".za-end{display:none;margin:8px auto 0;border:1px solid #dce9e6;background:#fff;border-radius:999px;font:600 12.5px inherit;color:#5f7773;padding:6px 14px;cursor:pointer}" +
     "#zaCard.live .za-end{display:block}" +
-    "@media(max-width:560px){#zaCard{padding:14px 12px 12px}.za-orb{width:50px;height:50px}.za-f button{padding:0 12px}}" +
+    "@media(max-width:560px){.za-hirow{flex-direction:column;align-items:stretch;gap:8px}.za-opts{justify-content:flex-start}.za-hi{margin-bottom:4px}#zaCard{padding:14px 12px 12px}.za-orb{width:50px;height:50px}.za-f button{padding:0 12px}}" +
     "@media(prefers-reduced-motion:reduce){.za-orb{animation:none!important}}";
   // صوت المساعد: يختاره الموظف (رجل/امرأة) ويُحفظ على جهازه
   var VOICES = { male: "O7RAXQn7KXIEqLr2JNyO", female: "aMmeBf0lzDYlouyfqNjh" };
@@ -86,6 +86,7 @@
   var tools = {
     zara_get_tasks: function(p){ return wsWait(function(){ var o = A().get(p || {}); return o.ws_note ? "مساحة العمل ما زالت تتحمّل" : o; }).then(function(o){ return typeof o === "string" ? o : JSON.stringify(o); }); },
     zara_add_task: function(p){ return wsWait(function(){ return A().add(p || {}); }).then(function(r){ var ok = !/^رفض/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r.replace(/ · المعرّف .*$/, "")); var m = ok && /المعرّف (\S+)/.exec(r); if(m && A().reveal) A().reveal(m[1]); return r; }); },
+    zara_add_reminder: function(p){ return wsWait(function(){ return A().addEvent ? A().addEvent(p || {}) : "رفض: غير متاح"; }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "🔔 " : "") + r); return r; }); },
     zara_show_view: function(p){ var r = A().show ? A().show(p || {}) : "رفض: غير متاح"; return r; },
     zara_delete_task: function(p){ return wsWait(function(){ return A().del ? A().del(p || {}) : "رفض: الحذف غير متاح"; }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "🗑 " : "") + r); return r; }); },
     zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r); if(ok && p && p.id && A().reveal) A().reveal(String(p.id)); return r; }); }
