@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=9" defer></script>
+<script src="/assets/zara-assistant.js?v=10" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2226,6 +2226,11 @@
   .ws-drow .ws-check{width:20px; height:20px; margin-top:2px;}
   .ws-drow-t{flex:1; min-width:0; font-size:13.500px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere;}
   .ws-drow-t small{display:block; font-size:11px; color:var(--ink-soft);}
+  .ws-dx{flex:none; width:22px; height:22px; margin-top:1px; border:0; border-radius:50%; background:transparent; color:var(--ink-soft); font-size:17px; line-height:1; cursor:pointer; opacity:0; transition:opacity .15s ease, background .15s ease, color .15s ease;}
+  .ws-drow:hover .ws-dx, .ws-card:hover .ws-dx, .ws-dx:focus{opacity:1;}
+  .ws-dx:hover{background:#FBEDEC; color:#A93226;}
+  .ws-card-top .ws-dx{margin-inline-start:auto;}
+  @media (pointer:coarse){ .ws-dx{opacity:.55; width:28px; height:28px;} }
   .ws-time{font-weight:600; font-size:12px; color:var(--teal-dark); background:var(--teal-tint); border-radius:6px; padding:0 5px; margin-inline-end:2px; white-space:nowrap;}
   .ws-drow.is-done .ws-drow-t{color:var(--ink-soft); text-decoration:line-through;}
   .ws-drow.is-late .ws-drow-t small{color:#A93226;}
@@ -16766,7 +16771,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var idx = WS_STATUS.findIndex(function(s){ return s.k === t.status; });
     var canEdit = wsCanEditTask(t);
     return '<div class="ws-card' + (late ? " is-late" : "") + '" draggable="' + (canEdit ? "true" : "false") + '" data-ws="open-task" data-id="' + t.id + '">' +
-      '<div class="ws-card-top"><span class="ws-pr ws-pr--' + pr.k + '">' + pr.l + '</span>' + (proj ? '<span class="ws-proj">' + escapeHTML(proj.name) + '</span>' : '') + '</div>' +
+      '<div class="ws-card-top"><span class="ws-pr ws-pr--' + pr.k + '">' + pr.l + '</span>' + (proj ? '<span class="ws-proj">' + escapeHTML(proj.name) + '</span>' : '') + (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + '</div>' +
       '<div class="ws-card-main">' + (canEdit ? '<button type="button" class="ws-check' + (t.status === "done" ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (t.status === "done" ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + (t.status === "done") + '">' + TICON.check + '</button>' : '') +
       '<p class="ws-card-title">' + escapeHTML(t.title) + '</p></div>' +
       (cs ? '<div class="ws-card-camp' + (cs.due.length ? " is-due" : "") + '">' + WSI.coin + (cs.due.length ? 'حان رصد النتائج' : (cs.latest != null ? wsMoney(cs.latest) + (cs.growth != null ? ' <b>' + (cs.growth >= 0 ? "+" : "") + cs.growth + '%</b>' : '') : 'حملة — بانتظار الرصد')) + '</div>' : '') +
@@ -16825,6 +16830,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return html + '</div></div>';
   }
 
+  // نفس صلاحية زر «حذف المهمة»: المدير/مدير المشاريع، أو منشئ المهمة إذا يقدر يعدّلها
+  function wsCanDeleteTask(t){ return !!t && (wsCanManage() || (wsCanEditTask(t) && t.createdBy === currentUser.id)); }
+  function wsAskDelete(id){
+    var t = ws.tasks.find(function(x){ return x.id === id; });
+    if(!t || !wsCanDeleteTask(t)) return;
+    if(!confirm("متأكد تبي تحذف المهمة «" + t.title + "»؟\nالحذف ما يرجع.")) return;
+    var row = document.querySelector('#wsRoot [data-id="' + id + '"].ws-drow, #wsRoot [data-id="' + id + '"].ws-card');
+    if(row){ row.style.opacity = "0"; row.style.transform = "scale(.96)"; }
+    setTimeout(function(){ wsLog("حذف مهمة", t.title); wsDel("wsTasks", t.id); wsRender(); showToast("انحذفت: " + t.title); }, row ? 250 : 0);
+  }
   // وقت المهمة (اختياري) بصيغة HH:MM ويُعرض بنظام 12 ساعة
   function wsIsTime(v){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "")); }
   function wsFmtClock(v){ if(!wsIsTime(v)) return ""; var h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " ص" : " م"); }
@@ -16847,7 +16862,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '">' +
       (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
       '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
-      '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span></div>';
+      '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span>' +
+      (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + '</div>';
   }
   function wsDaysHTML(tasks){
     var today = wsToday(), start = weekStartDate(wsUI.daysCursor || today), names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
@@ -16877,7 +16893,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         (wsCanCreate() ? '<input type="text" class="ws-dadd" data-date="' + ds + '" placeholder="+ أضف ليوم ' + names[i] + ' (مثال: 10:30 اجتماع)" maxlength="200" autocomplete="off"/>' : '') + '</div>';
     }).join("") + '</div>';
     var nodate = tasks.filter(function(t){ return !t.dueDate && t.status !== "done"; }).sort(sortFn);
-    if(nodate.length) html += '<details class="ws-nodate"' + (wsUI.nodateOpen ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
+    if(nodate.length) html += '<details class="ws-nodate"' + ((wsUI.nodateOpen != null ? wsUI.nodateOpen : nodate.length <= 8) ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
     return html;
   }
   // إضافة مباشرة داخل يوم محدد (من خانة «أضف مهمة» تحت كل يوم)
@@ -16941,7 +16957,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       ["campaign", "حملات تنتظر الرصد", qCount(function(t){ var cs = wsCampaignStats(t.campaign); return cs && cs.due.length; }), "R"]
     ];
     html += '<div class="ws-quick"><span class="ws-quick-k">اختصارات</span>' +
-      (wsCanCreate() ? '<div class="ws-quick-add"><input type="text" id="wsQuickAdd" placeholder="مهمة سريعة — اكتب العنوان ثم Enter" autocomplete="off" maxlength="200"/><kbd>/</kbd></div>' : '') +
+      (wsCanCreate() ? '<div class="ws-quick-add"><input type="text" id="wsQuickAdd" placeholder="' + (wsUI.view === "days" ? "مهمة سريعة لليوم — اكتب ثم Enter" : "مهمة سريعة — اكتب العنوان ثم Enter") + '" autocomplete="off" maxlength="200"/><kbd>/</kbd></div>' : '') +
       qDefs.map(function(q){ return '<button type="button" class="ws-qchip' + (wsUI.quick === q[0] ? " on" : "") + (q[0] === "late" && q[2] ? " is-hot" : "") + '" data-ws="quick" data-q="' + q[0] + '" title="اختصار لوحة المفاتيح: ' + q[3] + '">' + q[1] + ' <i>' + q[2] + '</i></button>'; }).join("") +
       '<button type="button" class="ws-more-btn' + (wsUI.more ? " on" : "") + '" data-ws="toggle-more">' + (wsUI.more ? "إخفاء الأدوات" : "المزيد") + '</button>' +
     '</div>';
@@ -17008,7 +17024,17 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return ov;
   }
   function wsOpenDrawer(kind, id){ wsUI.drawer = kind; wsUI.drawerId = id || null; wsUI.bell = false; wsRenderDrawer(true); wsRender(); }
-  function wsCloseDrawer(){ wsUI.drawer = null; wsUI.drawerId = null; wsRenderDrawer(true); }
+  // إذا انفتحت مسودة جديدة (مهمة/مشروع/فعالية) وتسكّرت بدون ما يتغيّر اسمها الافتراضي، تنحذف بدل ما تبقى سجلاً فاضياً
+  function wsDropUntouchedDraft(kind, id){
+    var map = { task: ["wsTasks", ws.tasks, "title", "مهمة جديدة"], project: ["wsProjects", ws.projects, "name", "مشروع جديد"], event: ["wsEvents", ws.events, "title", "فعالية جديدة"] }[kind];
+    if(!map || !id) return;
+    var it = map[1].find(function(x){ return x.id === id; });
+    if(!it || it[map[2]] !== map[3] || !it.createdAt || Date.now() - it.createdAt > 30 * 60000) return;
+    if(kind === "task" && (it.desc || (it.attachments || []).length || (it.comments || []).length || it.dueDate)) return;
+    if(kind === "project" && ws.tasks.some(function(t){ return t.projectId === id; })) return;
+    wsDel(map[0], id);
+  }
+  function wsCloseDrawer(){ var k = wsUI.drawer, i = wsUI.drawerId; wsUI.drawer = null; wsUI.drawerId = null; wsDropUntouchedDraft(k, i); wsRenderDrawer(true); wsRender(); }
   function wsSel(field, cur, opts, extra){
     return '<select data-wsf="' + field + '"' + (extra || "") + '>' + opts.map(function(o){ return '<option value="' + escapeHTML(o[0]) + '"' + (String(cur || "") === String(o[0]) ? " selected" : "") + '>' + escapeHTML(o[1]) + '</option>'; }).join("") + '</select>';
   }
@@ -17291,7 +17317,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         wsOpenDrawer(b.dataset.panel); break;
       case "legacy": { var old = document.getElementById("taskBoardRoot"); if(old){ old.hidden = !old.hidden; if(!old.hidden){ renderTaskBoard(); old.scrollIntoView({ behavior: "smooth" }); } } break; }
       case "close-drawer": wsCloseDrawer(); break;
-      case "open-task": if(e.target.closest("[data-ws='step-task'], [data-ws='check-task']")) break; wsOpenDrawer("task", b.dataset.id); break;
+      case "del-row": e.stopPropagation(); wsAskDelete(b.dataset.id); break;
+      case "open-task": if(e.target.closest("[data-ws='step-task'], [data-ws='check-task'], [data-ws='del-row']")) break; wsOpenDrawer("task", b.dataset.id); break;
       case "check-task": e.stopPropagation(); wsToggleDone(b.dataset.id); break;
       case "open-board": wsUI.fProject = b.dataset.id; wsUI.fAssignee = ""; wsUI.view = "kanban"; wsCloseDrawer(); wsRender(); window.scrollTo({ top: 0, behavior: "smooth" }); break;
       case "exit-board": wsUI.fProject = ""; wsRender(); break;
@@ -17486,11 +17513,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     wsMoveTask(id, col.dataset.wsCol);
   });
   function wsQuickAddTask(title){
-    title = String(title || "").trim();
+    var qt = wsTakeTime(String(title || "").trim());
+    title = String(qt.title || "").trim();
     if(!title || !wsCanCreate()) return;
     var qp = wsProjectOf(wsUI.fProject);
     if(qp && !wsCanManage() && !wsInTeam(qp)){ showToast("إضافة المهام لهذا المشروع لأعضاء فريقه"); return; }
-    var t = { id: wsId("tsk"), title: title, desc: "", assigneeId: currentUser.id, projectId: wsUI.fProject || null, status: "todo", priority: "medium", startDate: wsToday(), dueDate: wsUI.quick === "today" ? wsToday() : "",
+    var t = { id: wsId("tsk"), title: title, desc: "", assigneeId: currentUser.id, projectId: wsUI.fProject || null, status: "todo", priority: "medium", startDate: wsToday(), dueDate: (wsUI.quick === "today" || wsUI.view === "days") ? wsToday() : "", dueTime: qt.time || "",
       attachments: [], comments: [], log: [{ by: currentUser.name, text: "أنشأ المهمة", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
     wsSet("wsTasks", t);
     wsLog("أنشأ مهمة", t.title);

@@ -34,7 +34,7 @@
     ".za-m.act{background:#e3f5ef;color:#3e9b86;font-size:12.5px;font-weight:600;align-self:center}.za-m.sys{color:#5f7773;font-size:12.5px;align-self:center;text-align:center}" +
     ".za-end{display:none;margin:8px auto 0;border:1px solid #dce9e6;background:#fff;border-radius:999px;font:600 12.5px inherit;color:#5f7773;padding:6px 14px;cursor:pointer}" +
     "#zaCard.live .za-end{display:block}" +
-    "@media(max-width:560px){#zaCard{padding:14px 12px 12px}.za-orb{width:50px;height:50px}.za-f button{padding:0 12px}}" +
+    "@media(max-width:560px){.za-hirow{flex-direction:column;align-items:stretch;gap:8px}.za-opts{justify-content:flex-start}.za-hi{margin-bottom:4px}#zaCard{padding:14px 12px 12px}.za-orb{width:50px;height:50px}.za-f button{padding:0 12px}}" +
     "@media(prefers-reduced-motion:reduce){.za-orb{animation:none!important}}";
   // صوت المساعد: يختاره الموظف (رجل/امرأة) ويُحفظ على جهازه
   var VOICES = { male: "O7RAXQn7KXIEqLr2JNyO", female: "aMmeBf0lzDYlouyfqNjh" };
