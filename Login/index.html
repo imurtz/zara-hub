@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=11" defer></script>
+<script src="/assets/zara-assistant.js?v=12" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2231,6 +2231,16 @@
   .ws-adv > summary::-webkit-details-marker{display:none;}
   .ws-adv > summary small{font-weight:400; color:var(--ink-soft); margin-inline-start:6px;}
   .ws-adv[open] > summary{margin-bottom:8px;}
+  .ws-ev, .ws-tile{position:relative;}
+  .ws-acts{position:absolute; top:8px; inset-inline-start:8px; display:flex; gap:4px; opacity:0; transition:opacity .15s ease;}
+  .ws-ev:hover .ws-acts, .ws-tile:hover .ws-acts, .ws-cm:hover .ws-acts, .ws-acts:focus-within{opacity:1;}
+  .ws-act{width:26px; height:26px; border-radius:50%; border:0; display:inline-grid; place-items:center; font-size:14px; line-height:1; cursor:pointer; background:rgba(255,255,255,.92); color:var(--ink-2); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .ws-act--del{font-size:17px;}
+  .ws-act--del:hover{background:#FBEDEC; color:#A93226;}
+  .ws-act:hover{color:var(--ink);}
+  .ws-cm{position:relative;}
+  .ws-acts--cm{top:2px;}
+  @media (pointer:coarse){ .ws-acts{opacity:.85;} }
   .ws-ev--soon{border:none; background:linear-gradient(150deg, #E07A3A, #B5522A); color:#fff;}
   .ws-ev--soon .ws-ev-meta, .ws-ev--soon .ws-ev-count small, .ws-ev--soon .ws-ev-next{color:rgba(255,255,255,.85);}
   .ws-ev--soon .ws-badge{background:rgba(255,255,255,.25); color:#fff;}
@@ -16802,6 +16812,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<span class="ws-ev-title">' + escapeHTML(ev.title) + '</span>' +
       '<span class="ws-ev-meta">' + escapeHTML(ev.category || "فعالية") + ' · ' + wsFmtDate(ev.date) + (wsIsTime(ev.time) ? ' · ' + wsFmtClock(ev.time) : '') + '</span>' +
       (nr ? '<span class="ws-ev-next">🔔 ' + nr + '</span>' : '') +
+      wsActIcons("event", ev.id, wsCanManage(), wsCanManage()) +
       (rd ? '<span class="ws-ready"><span><i style="width:' + rd.pct + '%"></i></span>جاهزية ' + rd.pct + '%</span>' : '') +
     '</button>';
   }
@@ -16873,6 +16884,32 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return html + '</div></div>';
   }
 
+  // أيقونات تعديل/حذف صغيرة داخل البطاقات (span لأن البطاقة نفسها زر)
+  function wsActIcons(kind, id, canEdit, canDel){
+    if(!canEdit && !canDel) return "";
+    return '<span class="ws-acts">' + (canEdit ? '<span role="button" tabindex="0" class="ws-act" data-ws="open-' + kind + '" data-id="' + id + '" title="تعديل">✎</span>' : '') +
+      (canDel ? '<span role="button" tabindex="0" class="ws-act ws-act--del" data-ws="del-' + kind + '-id" data-id="' + id + '" title="حذف">×</span>' : '') + '</span>';
+  }
+  function wsDeleteEventById(id){
+    var ev = ws.events.find(function(x){ return x.id === id; });
+    if(!ev || !wsCanManage()) return false;
+    if(!confirm("متأكد تبي تحذف «" + ev.title + "»؟\nالحذف ما يرجع.")) return false;
+    wsLog("حذف فعالية", ev.title); wsDel("wsEvents", ev.id);
+    ws.tasks.forEach(function(t){ if((t.eventIds || []).indexOf(id) > -1) wsPatchTask(t, { eventIds: t.eventIds.filter(function(x){ return x !== id; }) }, ""); });
+    if(wsUI.drawer === "event" && wsUI.drawerId === id){ wsUI.drawer = null; wsUI.drawerId = null; wsRenderDrawer(true); }
+    wsRender(); showToast("انحذفت: " + ev.title); return true;
+  }
+  function wsDeleteProjectById(id){
+    var pr = ws.projects.find(function(x){ return x.id === id; });
+    if(!pr || !wsCanManage()) return false;
+    var n = ws.tasks.filter(function(t){ return t.projectId === id; }).length;
+    if(!confirm("متأكد تبي تحذف المشروع «" + pr.name + "»؟" + (n ? "\nمهامه (" + n + ") تبقى بدون مشروع." : "") + "\nالحذف ما يرجع.")) return false;
+    wsLog("حذف مشروع", pr.name); wsDel("wsProjects", pr.id);
+    ws.tasks.forEach(function(t){ if(t.projectId === id) wsPatchTask(t, { projectId: null }, ""); });
+    if(wsUI.fProject === id) wsUI.fProject = "";
+    if(wsUI.drawer === "project" && wsUI.drawerId === id){ wsUI.drawer = null; wsUI.drawerId = null; }
+    wsRenderDrawer(true); wsRender(); showToast("انحذف المشروع: " + pr.name); return true;
+  }
   // يضيف فعالية/تذكير طويل الأمد يظهر في المربعات فوق، مع جدول التنبيه
   function wsAddEvent(p){
     if(!wsCanManage()) return "رفض: إضافة الفعاليات والتذكيرات للمدير أو مدير المشاريع";
@@ -17152,7 +17189,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         '<label class="btn-secondary ws-upload">رفع صورة<input type="file" accept="image/png,image/jpeg" id="wsAttFile" hidden/></label>' : '') + '</div>';
     html += '</details>';
     html += '<div class="ws-sec"><div class="ws-sec-head"><b>التعليقات</b></div>' +
-      ((t.comments || []).length ? t.comments.map(function(c){ return '<div class="ws-cm"><span class="ws-av">' + escapeHTML(initials(c.name)) + '</span><div><b>' + escapeHTML(c.name) + '</b><small>' + wsFmtTime(c.at) + '</small><p>' + escapeHTML(c.text).replace(/@([^\s@،.]+(?: [^\s@،.]+)?)/g, '<mark>@$1</mark>') + '</p></div></div>'; }).join("") : '<p class="ws-hint">لا تعليقات بعد.</p>') +
+      ((t.comments || []).length ? t.comments.map(function(c, ci){ var mineC = c.by === currentUser.id || c.name === currentUser.name; return '<div class="ws-cm"><span class="ws-av">' + escapeHTML(initials(c.name)) + '</span><div><b>' + escapeHTML(c.name) + '</b><small>' + wsFmtTime(c.at) + (c.edited ? ' · معدّل' : '') + '</small>' +
+        ((mineC || manage) ? '<span class="ws-acts ws-acts--cm">' + (mineC ? '<button type="button" class="ws-act" data-ws="edit-cm" data-i="' + ci + '" title="تعديل">✎</button>' : '') + '<button type="button" class="ws-act ws-act--del" data-ws="del-cm" data-i="' + ci + '" title="حذف">×</button></span>' : '') + '<p>' + escapeHTML(c.text).replace(/@([^\s@،.]+(?: [^\s@،.]+)?)/g, '<mark>@$1</mark>') + '</p></div></div>'; }).join("") : '<p class="ws-hint">لا تعليقات بعد.</p>') +
       (wsRole() !== "viewer" ? '<div class="ws-cm-form"><textarea rows="2" id="wsCmText" placeholder="اكتب تعليقاً — للإشارة لزميل اختر اسمه من القائمة"></textarea><div class="ws-row"><select id="wsCmMention"><option value="">@ إشارة إلى…</option>' + emps.map(function(e){ return '<option value="' + e.id + '">' + escapeHTML(e.name) + '</option>'; }).join("") + '</select><button type="button" class="btn-primary" data-ws="add-comment">إرسال</button></div></div>' : '') + '</div>';
     html += '<details class="ws-sec ws-log"><summary>سجل التغييرات <i>' + (t.log || []).length + '</i></summary>' + ((t.log || []).slice().reverse().map(function(l){ return '<p><b>' + escapeHTML(l.by) + '</b> ' + escapeHTML(l.text) + '<small>' + wsFmtTime(l.at) + '</small></p>'; }).join("") || '<p class="ws-hint">لا تغييرات مسجّلة.</p>') + '</details>';
     if(can) html = html.replace('<input type="text" class="ws-title-inp"', '<button type="button" class="ws-check ws-check--lg' + (t.status === "done" ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '">' + TICON.check + (t.status === "done" ? " منجزة — إلغاء" : " تمّت المهمة") + '</button><input type="text" class="ws-title-inp"');
@@ -17216,14 +17254,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       html = wsHead("المشاريع", ws.projects.length + " مشروع") + ((wsCanManage() || can("tasks.projects")) ? '<button type="button" class="btn-primary ws-block" data-ws="new-project">' + WSI.plus + ' مشروع جديد وتشكيل فريقه</button>' : '');
       ws.projects.slice().sort(function(a, b){ return ((a.status === "done") - (b.status === "done")) || (wsInTeam(b) - wsInTeam(a)); }).forEach(function(p){
         var st = wsProjectStats(p);
-        html += '<button type="button" class="ws-tile" data-ws="open-project" data-id="' + p.id + '"><b>' + escapeHTML(p.name) + (wsInTeam(p) ? ' <i class="ws-mine">فريقي</i>' : '') + '</b><small>' + ((p.team || []).length ? (p.team || []).length + ' في الفريق · ' : '') + '' + ({ active: "نشط", paused: "متوقف", done: "مكتمل" }[p.status] || "نشط") + (p.dueDate ? " · التسليم " + wsFmtDate(p.dueDate) : "") + ' · ' + st.total + ' مهمة</small><span class="ws-prog"><span><i style="width:' + st.pct + '%"></i></span>' + st.pct + '%</span></button>';
+        html += '<button type="button" class="ws-tile" data-ws="open-project" data-id="' + p.id + '">' + wsActIcons("project", p.id, wsCanManageProject(p), manage) + '<b>' + escapeHTML(p.name) + (wsInTeam(p) ? ' <i class="ws-mine">فريقي</i>' : '') + '</b><small>' + ((p.team || []).length ? (p.team || []).length + ' في الفريق · ' : '') + '' + ({ active: "نشط", paused: "متوقف", done: "مكتمل" }[p.status] || "نشط") + (p.dueDate ? " · التسليم " + wsFmtDate(p.dueDate) : "") + ' · ' + st.total + ' مهمة</small><span class="ws-prog"><span><i style="width:' + st.pct + '%"></i></span>' + st.pct + '%</span></button>';
       });
       if(!ws.projects.length) html += '<p class="ws-hint">لا مشاريع بعد.</p>';
     } else if(name === "events"){
       html = wsHead("الفعاليات والمناسبات", ws.events.length + " فعالية") + (manage ? '<button type="button" class="btn-primary ws-block" data-ws="new-event">' + WSI.plus + ' فعالية جديدة</button>' : '');
       ws.events.slice().sort(function(a, b){ return a.date > b.date ? 1 : -1; }).forEach(function(ev){
         var d = wsDaysTo(ev.date), rd = wsEventReadiness(ev);
-        html += '<button type="button" class="ws-tile' + (d != null && d < 0 ? " is-past" : "") + '" data-ws="open-event" data-id="' + ev.id + '"><b>' + escapeHTML(ev.title) + '</b><small>' + wsFmtDate(ev.date) + ' · ' + (d == null ? "" : d < 0 ? "انتهت" : d === 0 ? "اليوم" : "باقي " + dayWordAr(d)) + '</small>' + (rd ? '<span class="ws-prog"><span><i style="width:' + rd.pct + '%"></i></span>جاهزية ' + rd.pct + '%</span>' : '') + '</button>';
+        html += '<button type="button" class="ws-tile' + (d != null && d < 0 ? " is-past" : "") + '" data-ws="open-event" data-id="' + ev.id + '">' + wsActIcons("event", ev.id, manage, manage) + '<b>' + escapeHTML(ev.title) + '</b><small>' + wsFmtDate(ev.date) + ' · ' + (d == null ? "" : d < 0 ? "انتهت" : d === 0 ? "اليوم" : "باقي " + dayWordAr(d)) + '</small>' + (rd ? '<span class="ws-prog"><span><i style="width:' + rd.pct + '%"></i></span>جاهزية ' + rd.pct + '%</span>' : '') + '</button>';
       });
     } else if(name === "standup"){
       var mine = ws.standups.find(function(s){ return s.userId === currentUser.id; }) || { goals: ["", "", ""], blockers: "" };
@@ -17389,6 +17427,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       case "legacy": { var old = document.getElementById("taskBoardRoot"); if(old){ old.hidden = !old.hidden; if(!old.hidden){ renderTaskBoard(); old.scrollIntoView({ behavior: "smooth" }); } } break; }
       case "close-drawer": wsCloseDrawer(); break;
       case "del-row": e.stopPropagation(); wsAskDelete(b.dataset.id); break;
+      case "del-event-id": e.stopPropagation(); wsDeleteEventById(b.dataset.id); break;
+      case "del-project-id": e.stopPropagation(); wsDeleteProjectById(b.dataset.id); break;
+      case "edit-cm": {
+        if(!t) break; var ci1 = +b.dataset.i, c1 = (t.comments || [])[ci1]; if(!c1) break;
+        var nt = prompt("عدّل التعليق:", c1.text); if(nt == null) break; nt = nt.trim(); if(!nt) break;
+        var cs1 = t.comments.slice(); cs1[ci1] = Object.assign({}, c1, { text: nt.slice(0, 1000), edited: Date.now() });
+        wsPatchTask(t, { comments: cs1 }, "عدّل تعليقاً"); wsRenderDrawer(true); break;
+      }
+      case "del-cm": {
+        if(!t) break; var ci2 = +b.dataset.i, c2 = (t.comments || [])[ci2]; if(!c2) break;
+        if(!confirm("تحذف هذا التعليق؟")) break;
+        wsPatchTask(t, { comments: t.comments.filter(function(x, i){ return i !== ci2; }) }, "حذف تعليقاً"); wsRenderDrawer(true); break;
+      }
       case "open-task": if(e.target.closest("[data-ws='step-task'], [data-ws='check-task'], [data-ws='del-row']")) break; wsOpenDrawer("task", b.dataset.id); break;
       case "check-task": e.stopPropagation(); wsToggleDone(b.dataset.id); break;
       case "open-board": wsUI.fProject = b.dataset.id; wsUI.fAssignee = ""; wsUI.view = "kanban"; wsCloseDrawer(); wsRender(); window.scrollTo({ top: 0, behavior: "smooth" }); break;
@@ -17414,8 +17465,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         wsSet("wsProjects", np); wsLog("أنشأ مشروعاً", np.name); wsOpenDrawer("project", np.id); break;
       }
       case "del-task": if(t && confirm("حذف المهمة «" + t.title + "»؟")){ wsLog("حذف مهمة", t.title); wsDel("wsTasks", t.id); wsCloseDrawer(); wsRender(); } break;
-      case "del-event": if(ev && confirm("حذف الفعالية «" + ev.title + "»؟")){ wsLog("حذف فعالية", ev.title); wsDel("wsEvents", ev.id); wsCloseDrawer(); wsRender(); } break;
-      case "del-project": if(p && confirm("حذف المشروع «" + p.name + "»؟ مهامه تبقى بلا مشروع.")){ wsLog("حذف مشروعاً", p.name); wsDel("wsProjects", p.id); wsCloseDrawer(); wsRender(); } break;
+      case "del-event": if(ev) wsDeleteEventById(ev.id); break;
+      case "del-project": if(p) wsDeleteProjectById(p.id); break;
       case "add-point": {
         if(!t) break;
         var lbl = document.getElementById("wsNewPointLabel").value.trim(), hrs = Number(document.getElementById("wsNewPointHours").value);
@@ -21013,7 +21064,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
               late: !!(t.dueDate && t.dueDate < today && t.status !== "done"), project: pr ? (pr.name || pr.title) : "", assignee: t.assigneeId ? wsEmpName(t.assigneeId) : "" };
           });
           out.ws_projects = ws.projects.filter(function(p){ return p.status !== "archived"; }).map(function(p){ return p.name || p.title; });
-          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "" }; });
+          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { id: e.id, title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "" }; });
           out.can_add_reminders = wsCanManage();
         }
       }
@@ -21137,6 +21188,29 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     window.ZaraAssistant = {
       reveal: reveal, del: del, show: show,
+      editEvent: function(p){
+        if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
+        if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
+        if(!wsCanManage()) return "رفض: تعديل الفعاليات والتذكيرات للمدير أو مدير المشاريع";
+        p = p || {};
+        var ev = ws.events.find(function(x){ return x.id === String(p.id || ""); });
+        if(!ev) return "رفض: ما لقيت التذكير. استدعِ zara_get_tasks وخذ المعرّف من reminders";
+        if(p.action === "delete"){
+          wsLog("حذف فعالية", ev.title + " (عبر المساعد)"); wsDel("wsEvents", ev.id);
+          ws.tasks.forEach(function(t){ if((t.eventIds || []).indexOf(ev.id) > -1) wsPatchTask(t, { eventIds: t.eventIds.filter(function(x){ return x !== ev.id; }) }, ""); });
+          wsRender(); return "تم حذف «" + ev.title + "»";
+        }
+        var patch = {};
+        if(p.title) patch.title = String(p.title).slice(0, 120);
+        if(isValidDateStr(p.date)) patch.date = p.date;
+        if(wsIsTime(p.time)) patch.time = p.time; else if(p.time === "none") patch.time = "";
+        if(p.category) patch.category = String(p.category).slice(0, 40);
+        if(p.notify_days){ var nd = String(p.notify_days).split(/[,،\s]+/).map(Number).filter(function(n){ return !isNaN(n) && n >= 0; }); if(nd.length) patch.notifyDays = nd; }
+        if(!Object.keys(patch).length) return "ما فيه شي يتغيّر";
+        var ne = Object.assign({}, ev, patch, { updatedAt: Date.now() });
+        wsSet("wsEvents", ne); wsLog("عدّل فعالية", ne.title + " (عبر المساعد)"); wsRender();
+        return "تم: «" + ne.title + "» يوم " + ne.date + (ne.time ? " الساعة " + wsFmtClock(ne.time) : "") + " · باقي " + wsEventLeft(ne).txt;
+      },
       addEvent: function(p){
         if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
