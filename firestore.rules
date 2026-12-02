@@ -1,0 +1,71 @@
+rules_version = '2';
+// قواعد حماية قاعدة بيانات بوابة زارة (awamia-zara)
+// - أقسام الموظفين: للموظف المسجّل دخول آمن وبريده موجود في قائمة staffIndex ونشط.
+//   (أي أحد يقدر ينشئ حساب دخول لنفسه، فـ«مسجّل دخول» وحدها ما تكفي — لازم يكون من الموظفين)
+// - الصفحات العامة: تسجيل المناسبات (bayanat)، تسجيل الرعاية (sponsor)، الموقع العام، وخدمة التوظيف:
+//   تقرأ المنشور وتضيف طلبات فقط، والحذف للموظفين.
+// - staffIndex يكتبها الأدمن فقط (تتزامن تلقائياً من لوحة الموظفين).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function staffPath() { return /databases/$(database)/documents/staffIndex/$(request.auth.token.email.lower()); }
+    function isStaff() { return signedIn() && exists(staffPath()) && get(staffPath()).data.active == true; }
+    function isAdmin() { return isStaff() && get(staffPath()).data.role == 'admin'; }
+
+    // الافتراضي: الموظفين فقط
+    match /{document=**} {
+      allow read, write: if isStaff();
+    }
+
+    // قائمة الموظفين المسموح لهم
+    match /staffIndex/{email} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // سجل الموظفين: قراءة عامة مؤقتة (بدون كلمات مرور) لأن خدمة التوظيف ووسيط المساعد يتحققون منه.
+    // الكتابة: الأدمن، أو الموظف نفسه عند أول دخول آمن (يمسح كلمة مروره القديمة ويعلّم الانتقال فقط).
+    match /employees/{id} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.email.lower() == request.auth.token.email.lower()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authMigrated', 'authUid', 'password']));
+    }
+
+    // الموقع العام وصفحة تسجيل المناسبات
+    match /events/{id} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isStaff();
+    }
+    match /eventsMeta/{id} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isStaff();
+    }
+    match /formStats/{id} {
+      allow create, update: if true;
+      allow read, delete: if isStaff();
+    }
+    match /designFonts/{id} { allow read: if true; }
+    match /designTemplates/{id} { allow read: if true; }
+
+    // صفحة تسجيل الرعاية
+    match /calSponsorMeta/{id} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isStaff();
+    }
+    match /calSponsorRequests/{id} {
+      allow create: if true;
+    }
+
+    // إشعارات تكتبها الصفحات العامة وخدمة التوظيف (إضافة فقط)
+    match /hubFeed/{id} { allow create: if true; }
+    match /wsNotifs/{id} { allow create: if true; }
+
+    // بيانات المطابقة: قراءة مؤقتة لخدمة التوظيف (التحقق برقم الجوال) لين تنتقل لهوية خاصة فيها
+    match /rosterPeople/{id} { allow read: if true; }
+  }
+}

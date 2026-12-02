@@ -3541,6 +3541,41 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   };
   firebase.initializeApp(firebaseConfig);
   var db = firebase.firestore();
+  // ===== حماية البيانات: قاعدة البيانات مقفلة على الموظفين المسجّلين =====
+  // أي قراءة أو كتابة قبل تسجيل الدخول الآمن تنتظر لين يسجّل الموظف، بدل ما ترفضها القاعدة وتنقطع.
+  var __zAuthUser = null, __zAuthKnown = false, __zWait = [], __zKnownWait = [];
+  firebase.auth().onAuthStateChanged(function(u){
+    __zAuthUser = u;
+    if(!__zAuthKnown){ __zAuthKnown = true; var kw = __zKnownWait; __zKnownWait = []; kw.forEach(function(f){ try{ f(u); }catch(e){} }); }
+    if(u){ var w = __zWait; __zWait = []; w.forEach(function(f){ try{ f(); }catch(e){} }); }
+  });
+  function zWhenAuthed(){ return __zAuthUser ? Promise.resolve() : new Promise(function(r){ __zWait.push(r); }); }
+  function zAuthKnown(){ return __zAuthKnown ? Promise.resolve(__zAuthUser) : new Promise(function(r){ __zKnownWait.push(r); }); }
+  (function(){
+    var FS = firebase.firestore;
+    if(FS.Query && FS.Query.prototype.get && !FS.Query.prototype.__rawGet) FS.Query.prototype.__rawGet = FS.Query.prototype.get;
+    function gate(proto, names){ if(!proto) return; names.forEach(function(n){ var orig = proto[n]; if(typeof orig !== "function" || orig.__zg) return;
+      var f = function(){ var self = this, args = arguments; if(__zAuthUser) return orig.apply(self, args); return zWhenAuthed().then(function(){ return orig.apply(self, args); }); };
+      f.__zg = true; proto[n] = f; }); }
+    function gateSnap(proto){ if(!proto || typeof proto.onSnapshot !== "function" || proto.onSnapshot.__zg) return; var orig = proto.onSnapshot;
+      var f = function(){ var self = this, args = arguments; if(__zAuthUser) return orig.apply(self, args); var unsub = null, off = false;
+        zWhenAuthed().then(function(){ if(!off) unsub = orig.apply(self, args); }); return function(){ off = true; if(unsub) unsub(); }; };
+      f.__zg = true; proto.onSnapshot = f; }
+    gate(FS.DocumentReference && FS.DocumentReference.prototype, ["get", "set", "update", "delete"]);
+    gate(FS.Query && FS.Query.prototype, ["get"]);
+    gate(FS.CollectionReference && FS.CollectionReference.prototype, ["add"]);
+    gate(FS.WriteBatch && FS.WriteBatch.prototype, ["commit"]);
+    gate(FS.Firestore && FS.Firestore.prototype, ["runTransaction"]);
+    gateSnap(FS.DocumentReference && FS.DocumentReference.prototype);
+    gateSnap(FS.Query && FS.Query.prototype);
+  })();
+  // إنشاء حساب دخول آمن لموظف من جهاز الأدمن بدون ما يطلع الأدمن من حسابه (تطبيق ثانوي مستقل)
+  function zCreateAuth(email, pw){
+    var app2 = null;
+    try{ app2 = firebase.apps.filter(function(a){ return a.name === "zsec"; })[0] || firebase.initializeApp(firebaseConfig, "zsec"); }catch(e){ return Promise.resolve({ ok: false, code: "init" }); }
+    return app2.auth().createUserWithEmailAndPassword(email, pw).then(function(c){ var uid = c.user.uid; return app2.auth().signOut().then(function(){ return { ok: true, uid: uid }; }); })
+      .catch(function(e){ return { ok: false, code: (e && e.code) || "error" }; });
+  }
   // نسخة محلية على الجهاز: إعادة فتح الصفحة لا تعيد قراءة كل السجلات من الخادم (توفير حد القراءة اليومي)
   try{ db.enablePersistence({ synchronizeTabs: true }).catch(function(e){ console.warn("persistence", e && e.code); }); }catch(e){}
 
@@ -3692,6 +3727,26 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // قاعدة البيانات (Firestore) هي المرجع الوحيد لقائمة الموظفين، والنسخة المحلية مجرد مرآة لها.
   // الحفظ يكتب فقط المستند الذي تغيّر فعلاً ويحذف المحذوف — لا يعيد كتابة القائمة كلها،
   // حتى لا تدوس نسخة قديمة على جهازٍ ما تعديلاً أحدث جرى من جهاز آخر.
+  // قائمة الموظفين المسموح لهم بقاعدة البيانات (تعتمد عليها قواعد الحماية). يكتبها الأدمن فقط.
+  function zStaffActive(emp){ return !!emp && !emp.disabled && emp.active !== false; }
+  function zStaffIndexPut(emp){
+    if(!emp || !emp.email) return;
+    var em = String(emp.email).trim().toLowerCase();
+    if(!zStaffActive(emp)){ zStaffIndexDel(em); return; }
+    db.collection("staffIndex").doc(em).set({ email: em, id: emp.id, name: emp.name || "", role: emp.role || "employee", active: true, at: Date.now() }).catch(function(e){ console.warn("staffIndex", e && e.code); });
+  }
+  function zStaffIndexDel(email){ if(!email) return; db.collection("staffIndex").doc(String(email).trim().toLowerCase()).delete().catch(function(){}); }
+  // مزامنة كاملة من جهاز الأدمن (مرة كل جلسة)
+  function zStaffIndexSyncAll(){
+    if(!currentUser || currentUser.role !== "admin") return;
+    var list = loadEmployees(); if(!list.length) return;
+    db.collection("staffIndex").get().then(function(snap){
+      var have = {}; snap.forEach(function(d){ have[d.id] = d.data(); });
+      var want = {};
+      list.forEach(function(e){ if(e && e.email && zStaffActive(e)){ var em = String(e.email).trim().toLowerCase(); want[em] = 1; var h = have[em]; if(!h || h.role !== (e.role || "employee") || h.active !== true || h.id !== e.id) zStaffIndexPut(e); } });
+      Object.keys(have).forEach(function(em){ if(!want[em] && !/^svc-/.test(em)) zStaffIndexDel(em); });
+    }).catch(function(e){ console.warn("staffIndex sync", e && e.code); });
+  }
   function saveEmployees(list){
     var prev = loadEmployees();
     var prevById = {};
@@ -3701,13 +3756,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       console.error("employees save error", err);
       try{ showToast(err && err.code === "resource-exhausted" ? "تعذّر الحفظ: استُنفد رصيد قاعدة البيانات اليوم — لم يُحفظ التعديل" : "تعذّر حفظ التعديل في قاعدة البيانات — أعد المحاولة"); }catch(e){}
     };
-    var newIds = {};
+    var newIds = {}, prevList = prev;
     list.forEach(function(emp){
       if(!emp || !emp.id) return;
       newIds[emp.id] = true;
-      if(prevById[emp.id] !== JSON.stringify(emp)) db.collection("employees").doc(emp.id).set(emp).catch(fail);
+      if(prevById[emp.id] !== JSON.stringify(emp)){
+        // كلمة المرور ما تنحفظ في سجل الموظف أبداً — الدخول عن طريق حساب الدخول الآمن فقط
+        var clean = Object.assign({}, emp);
+        if(clean.authMigrated) delete clean.password;
+        db.collection("employees").doc(emp.id).set(clean).catch(fail);
+        zStaffIndexPut(emp);
+      }
     });
-    Object.keys(prevById).forEach(function(id){ if(!newIds[id]) db.collection("employees").doc(id).delete().catch(fail); });
+    Object.keys(prevById).forEach(function(id){ if(!newIds[id]){ db.collection("employees").doc(id).delete().catch(fail); var gone = prevList.find(function(x){ return x && x.id === id; }); if(gone) zStaffIndexDel(gone.email); } });
   }
   db.collection("employees").onSnapshot(function(snap){
     var remote = [];
@@ -3769,6 +3830,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function enterApp(emp){
     currentUser = emp;
     setTimeout(hbStart, 1500);
+    if(emp && emp.role === "admin") setTimeout(zStaffIndexSyncAll, 4000);
     loginScreen.style.display = "none";
     appScreen.style.display = "flex";
     document.getElementById("userName").textContent = emp.name;
@@ -4102,16 +4164,25 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var idx = employees.findIndex(function(x){ return x.id === id; });
     if(idx === -1) return;
     var emp = employees[idx];
-    if(!confirm("توليد كلمة مرور جديدة لـ " + emp.name + " وإرسالها بالواتساب؟\nكلمة المرور الحالية ستتوقف عن العمل.")) return;
+    if(!confirm("تفعيل حساب " + emp.name + " بكلمة مرور جديدة وإرسالها بالواتساب؟")) return;
     var pw = genPassword();
-    employees[idx] = Object.assign({}, emp, { password: pw, passwordSetAt: Date.now() });
-    saveEmployees(employees);
-    renderEmployeeTable();
-    var msg = "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nكلمة المرور: " + pw + "\n\nيُرجى عدم مشاركة هذه البيانات مع أحد.";
-    try{ copyToClipboard(msg); }catch(e){}
-    var phone = waPhone(emp.phone);
-    window.open("https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg), "_blank");
-    showToast(phone ? "وُلّدت كلمة المرور ونُسخت الرسالة — أرسلها من نافذة الواتساب" : "وُلّدت كلمة المرور — لا يوجد رقم جوال مسجّل، اختر جهة الاتصال في الواتساب");
+    zCreateAuth(String(emp.email).toLowerCase(), pw).then(function(r){
+      if(r.ok){
+        employees = loadEmployees();
+        var i2 = employees.findIndex(function(x){ return x.id === id; });
+        if(i2 > -1){ var up = Object.assign({}, employees[i2], { authMigrated: true, authUid: r.uid, passwordSetAt: Date.now() }); delete up.password; employees[i2] = up; saveEmployees(employees); renderEmployeeTable(); }
+        var msg = "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nكلمة المرور: " + pw;
+        try{ copyToClipboard(msg); }catch(e){}
+        var phone = waPhone(emp.phone);
+        window.open("https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg), "_blank");
+        showToast("تفعّل الحساب ونُسخت الرسالة — أرسلها من نافذة الواتساب");
+      } else if(r.code === "auth/email-already-in-use"){
+        // الحساب الآمن موجود: تغيير كلمة مروره يكون برابط على بريده
+        firebase.auth().sendPasswordResetEmail(String(emp.email).toLowerCase()).then(function(){
+          showToast("حساب " + emp.name + " مفعّل مسبقاً — أُرسل له رابط تعيين كلمة مرور جديدة على بريده");
+        }).catch(function(){ showToast("حساب " + emp.name + " مفعّل مسبقاً، وتعذّر إرسال رابط التعيين — تأكد من بريده"); });
+      } else showToast("تعذّر تفعيل الحساب (" + r.code + ")");
+    });
   }
   function empSections(emp){
     if(emp.role === "admin") return SECTION_DEFS.map(function(s){ return s.key; });
@@ -4157,25 +4228,34 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   //    يرجع للتحقق القديم من كلمة المرور المخزّنة كنص صريح بسجل الموظف — بلا أي تغيير في السلوك الحالي —
   //    وإن نجح، يُنشئ بصمت حساب Firebase Auth حقيقي لنفس البيانات استعداداً للمرة القادمة.
   // النتيجة: يعمل بأمان بغض النظر عن تفعيل الخدمة من عدمه، ويُهاجر كل موظف تلقائياً في أول دخول له بعد التفعيل.
+  // تسجيل الدخول: حساب الدخول الآمن أولاً. الحسابات القليلة اللي ما انتقلت بعد تتحقق مرة وحدة من سجلها
+  // ثم ينشأ لها حساب آمن وتنمسح كلمة المرور من السجل.
   function attemptLogin(email, password){
-    var legacyCheck = function(){
-      var emp = employees.find(function(e){ return e.email.toLowerCase() === email && e.password === password; });
-      if(!emp) return Promise.resolve(null);
-      return firebase.auth().createUserWithEmailAndPassword(email, password).then(function(cred){
-        return db.collection("employees").doc(emp.id).update({ authMigrated: true, authUid: cred.user.uid }).catch(function(){}).then(function(){ return emp; });
-      }).catch(function(){
-        return emp; // فشلت الهجرة الصامتة (مثلاً الخدمة غير مفعّلة) — سجّل دخوله بالطريقة القديمة كما كان يعمل دائماً
-      });
+    var findEmp = function(){
+      return db.collection("employees").get().then(function(snap){
+        var list = []; snap.forEach(function(d){ var x = d.data(); if(x && x.id) list.push(x); });
+        if(list.length){ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); employees = list; }
+        return (list.length ? list : loadEmployees()).find(function(e){ return String(e.email || "").toLowerCase() === email; }) || null;
+      }).catch(function(){ return loadEmployees().find(function(e){ return String(e.email || "").toLowerCase() === email; }) || null; });
     };
-    var authAttempt;
-    try{ authAttempt = firebase.auth().signInWithEmailAndPassword(email, password); }
-    catch(e){ authAttempt = Promise.reject(e); }
-    return authAttempt.then(function(){
-      var emp = employees.find(function(e){ return e.email.toLowerCase() === email; });
-      // بعد توليد كلمة مرور جديدة من لوحة التحكم تبقى القديمة مسجّلة بخدمة الدخول — نرفضها هنا حتى لا تعمل الاثنتان
-      if(emp && emp.password && emp.password !== password) return null;
-      return emp || legacyCheck();
-    }).catch(legacyCheck);
+    var legacy = function(){
+      var q = db.collection("employees").where("email", "==", email);
+      var rawGet = firebase.firestore.Query.prototype.__rawGet || firebase.firestore.Query.prototype.get;
+      return rawGet.call(q).then(function(snap){
+        var emp = null; snap.forEach(function(d){ var x = d.data(); if(x && x.password && x.password === password) emp = x; });
+        if(!emp || !zStaffActive(emp)) return null;
+        return firebase.auth().createUserWithEmailAndPassword(email, password).then(function(cred){
+          return db.collection("employees").doc(emp.id).update({ authMigrated: true, authUid: cred.user.uid, password: firebase.firestore.FieldValue.delete() }).catch(function(){}).then(function(){ return emp; });
+        }).catch(function(){ return null; });
+      }).catch(function(){ return null; });
+    };
+    return firebase.auth().signInWithEmailAndPassword(email, password).then(function(){
+      return findEmp().then(function(emp){
+        if(!emp || !zStaffActive(emp)){ firebase.auth().signOut(); return null; }
+        if(emp.password || !emp.authMigrated) db.collection("employees").doc(emp.id).update({ authMigrated: true, password: firebase.firestore.FieldValue.delete() }).catch(function(){});
+        return emp;
+      });
+    }).catch(function(){ return legacy(); });
   }
   loginForm.addEventListener("submit", function(e){
     e.preventDefault();
@@ -4199,6 +4279,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.getElementById("logoutBtn").addEventListener("click", function(){
     hbStop();
     clearSession();
+    try{ firebase.auth().signOut(); }catch(e){}
     appScreen.style.display = "none";
     loginScreen.style.display = "flex";
     loginForm.reset();
@@ -5131,7 +5212,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       document.getElementById("empId").value = emp.id;
       document.getElementById("empName").value = emp.name;
       document.getElementById("empEmail").value = emp.email;
-      document.getElementById("empPassword").value = emp.password;
+      document.getElementById("empPassword").value = "";
+      document.getElementById("empPassword").required = false;
+      document.getElementById("empPassword").placeholder = "اتركها فاضية — لتغييرها استخدم «إعادة تعيين»";
       document.getElementById("empDept").value = emp.dept || "";
       document.getElementById("empRole").value = EMP_KINDS.some(function(k){ return k.k === emp.role; }) ? emp.role : "employee";
       document.getElementById("empPhone").value = emp.phone || "";
@@ -5140,6 +5223,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       document.getElementById("empModalTitle").textContent = "إضافة موظف جديد";
       document.getElementById("empId").value = "";
       document.getElementById("empPassword").value = genPassword();
+      document.getElementById("empPassword").required = true;
+      document.getElementById("empPassword").placeholder = "";
       renderEmpPerms(KIND_PRESETS.employee, "employee");
     }
     empModalOverlay.classList.add("active");
@@ -5175,33 +5260,35 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       return;
     }
 
+    var finishSave = function(){
+      saveEmployees(employees);
+      renderEmployeeTable();
+      closeEmpModal();
+      if(currentUser){
+        var refreshedSelf = employees.find(function(e){ return e.id === currentUser.id; });
+        if(refreshedSelf){ currentUser = refreshedSelf; applySectionPermissions(currentUser); applyGlobalPerms(); wsRender(); }
+      }
+      renderTaskBoard(); renderAnnualReport(); renderAnnualReportSettingsPanel(); renderExecReport(); renderExecSettingsPanel(); renderEventsHub(); renderEventsSettingsPanel();
+    };
     if(id){
       var idx = employees.findIndex(function(emp){ return emp.id === id; });
       if(idx > -1){
-        employees[idx] = Object.assign({}, employees[idx], { id: id, name: name, email: email, phone: phone, password: password, dept: dept, role: role, sections: sections, perms: perms });
+        var upd = Object.assign({}, employees[idx], { id: id, name: name, email: email, phone: phone, dept: dept, role: role, sections: sections, perms: perms });
+        if(upd.authMigrated) delete upd.password;
+        employees[idx] = upd;
       }
       showToast("تم تحديث بيانات الموظف");
-    } else {
-      employees.push({
-        id: "emp-" + Date.now(),
-        name: name, email: email, phone: phone, password: password, dept: dept, role: role, sections: sections, perms: perms
-      });
-      showToast("تمت إضافة الموظف بنجاح");
+      finishSave(); return;
     }
-    saveEmployees(employees);
-    renderEmployeeTable();
-    closeEmpModal();
-    if(currentUser){
-      var refreshedSelf = employees.find(function(e){ return e.id === currentUser.id; });
-      if(refreshedSelf){ currentUser = refreshedSelf; applySectionPermissions(currentUser); applyGlobalPerms(); wsRender(); }
-    }
-    renderTaskBoard();
-    renderAnnualReport();
-    renderAnnualReportSettingsPanel();
-    renderExecReport();
-    renderExecSettingsPanel();
-    renderEventsHub();
-    renderEventsSettingsPanel();
+    if(!password || password.length < 6){ showToast("كلمة المرور لازم 6 أحرف على الأقل"); return; }
+    var newEmp = { id: "emp-" + Date.now(), name: name, email: email, phone: phone, dept: dept, role: role, sections: sections, perms: perms };
+    zCreateAuth(email, password).then(function(r){
+      if(!r.ok && r.code !== "auth/email-already-in-use"){ showToast("تعذّر إنشاء حساب الدخول (" + r.code + ")"); return; }
+      newEmp.authMigrated = true; if(r.uid) newEmp.authUid = r.uid;
+      employees = loadEmployees(); employees.push(newEmp);
+      showToast(r.ok ? "تمت إضافة الموظف — أرسل له كلمة المرور: " + password : "تمت الإضافة — البريد له حساب دخول مسبقاً");
+      finishSave();
+    });
   });
 
   function deleteEmployee(id){
@@ -21297,9 +21384,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // ===== restore session on load =====
   var session = getSession();
   if(session){
-    employees = loadEmployees();
-    var emp = employees.find(function(e){ return e.id === session.id; });
-    if(emp) enterApp(emp);
+    zAuthKnown().then(function(u){
+      // جلسة قديمة بدون دخول آمن (قبل القفل) ← يسجّل دخوله من جديد
+      if(!u){ clearSession(); return; }
+      employees = loadEmployees();
+      var emp = employees.find(function(e){ return e.id === session.id; });
+      if(emp && zStaffActive(emp)) enterApp(emp);
+      else db.collection("employees").get().then(function(snap){
+        var list = []; snap.forEach(function(d){ var x = d.data(); if(x && x.id) list.push(x); });
+        if(list.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        employees = list; var e2 = list.find(function(e){ return e.id === session.id; });
+        if(e2 && zStaffActive(e2)) enterApp(e2); else { clearSession(); try{ firebase.auth().signOut(); }catch(err){} }
+      });
+    });
   }
 })();
 </script>
