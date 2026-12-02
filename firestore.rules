@@ -79,16 +79,42 @@ service cloud.firestore {
     // التقاويم ورعاتها
     match /calendars/{rest=**} { allow read, write: if sec('calendars'); }
     match /calendarsApproved/{id} { allow read: if sec('calendars') || sec('sponsor'); allow write: if sec('calendars'); }
+    // طلب الرعاية من الصفحة العامة: يدخل «جديد» فقط، والجهة ترفع إيصالها مرة وحدة بعده
     match /calSponsorRequests/{id} {
-      allow create: if true;
+      allow create: if isStaff() || request.resource.data.get('status', '') == 'new';
       allow read: if sec('sponsor') || sec('calendars');
-      allow update, delete: if sec('sponsor');
+      allow update: if sec('sponsor') || (resource.data.get('receiptUrl', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiptUrl', 'receiptName', 'receiptAt', 'purpose']));
+      allow delete: if sec('sponsor');
     }
-    match /calSponsorMeta/{id} { allow read, create, update: if true; allow delete: if isStaff(); }
+    // الأشهر المحجوزة: الصفحة العامة تضيف حجز شهر فاضي فقط، ما تغيّر ولا تمسح حجز موجود
+    match /calSponsorMeta/{id} {
+      allow read: if true;
+      allow create: if isStaff() || request.resource.data.keys().hasOnly(['taken']);
+      allow update: if isStaff() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['taken'])
+        && request.resource.data.taken.diff(resource.data.get('taken', {})).changedKeys().size() == 0
+        && request.resource.data.taken.diff(resource.data.get('taken', {})).removedKeys().size() == 0);
+      allow delete: if isStaff();
+    }
 
     // المناسبات الاجتماعية: تسجيل عام، والحذف وسلة المهملات لأصحاب القسم
-    match /events/{id} { allow read, create, update: if true; allow delete: if sec('events'); }
-    match /eventsMeta/{id} { allow read, create, update: if true; allow delete: if isStaff(); }
+    // المناسبات: التسجيل العام يدخل «بانتظار المراجعة» فقط، والصفحة العامة تعدّل موضع الصورة بس
+    match /events/{id} {
+      allow read: if true;
+      allow create: if isStaff() || (request.resource.data.get('status', '') == 'pending' && request.resource.data.get('source', '') == 'public');
+      allow update: if isStaff() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['_m', 'photo', 'photoPanX', 'photoPanY', 'photoZoomAdj']);
+      allow delete: if sec('events');
+    }
+    // إعدادات الموقع والنماذج للموظفين؛ الصفحة العامة تضيف تخصصاً جديداً أو شعار جامعة فقط
+    match /eventsMeta/{id} {
+      allow read: if true;
+      allow create, update: if isStaff()
+        || (id == 'options' && (resource == null || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['specializations'])
+              && request.resource.data.specializations.hasAll(resource.data.get('specializations', [])))))
+        || (id == 'universityLogos' && (resource == null || (request.resource.data.diff(resource.data).changedKeys().size() == 0
+              && request.resource.data.diff(resource.data).removedKeys().size() == 0)));
+      allow delete: if isStaff();
+    }
     match /eventsTrash/{id} { allow read, write: if sec('events'); }
 
     // إحصائيات النماذج وما تقرأه الصفحات العامة
