@@ -22,7 +22,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=5" defer></script>
+<script src="/assets/zara-assistant.js?v=6" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2199,6 +2199,56 @@
   @media (max-width:640px){ .emp-grid{grid-template-columns:minmax(0, 1fr);} }
 
   /* ===================== اختصارات المهام ===================== */
+
+  /* ---------- عرض الأيام: قائمة تشييك لكل يوم من السبت للجمعة ---------- */
+  .ws-days-bar{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .ws-days-nav{display:flex; align-items:center; gap:6px;}
+  .ws-days-nav b{font-size:14.500px; font-weight:600; min-width:170px; text-align:center;}
+  .ws-days-nav > button:not(.ws-pill){width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:#fff; display:inline-grid; place-items:center; cursor:pointer; color:var(--ink-2);}
+  .ws-days-nav > button.fwd svg{transform:scaleX(-1);}
+  .ws-days-prog{font-size:12.500px; color:var(--ink-soft);}
+  .ws-days-prog b{color:var(--teal-dark);}
+  .ws-days-alert{background:#FBEDEC; border:1px solid #F2D4D1; border-radius:18px; padding:10px 14px 6px; margin-bottom:12px;}
+  .ws-days-alert > b{display:block; font-size:13px; color:#A93226; margin-bottom:4px;}
+  .ws-days{display:grid; grid-template-columns:repeat(auto-fit, minmax(138px, 1fr)); gap:8px; padding-bottom:6px;}
+  .ws-day{min-width:0; background:#fff; border:1px solid var(--line); border-radius:18px; padding:10px 8px 8px; display:flex; flex-direction:column; min-height:170px; box-shadow:var(--shadow-sm);}
+  .ws-day.is-today{border-color:var(--teal); box-shadow:0 0 0 2px var(--teal-tint), var(--shadow-sm);}
+  .ws-day.is-off{background:#FAFAF9;}
+  .ws-day.is-past .ws-day-head{opacity:.6;}
+  .ws-day-head{display:flex; align-items:baseline; justify-content:space-between; gap:6px; padding:2px 4px 8px; border-bottom:1px dashed var(--line); margin-bottom:6px;}
+  .ws-day-head b{font-size:14px; font-weight:600;}
+  .ws-day-head small{font-size:12px; color:var(--ink-soft);}
+  .ws-day.is-today .ws-day-head b{color:var(--teal-dark);}
+  .ws-day-head i{font-style:normal; font-size:11px; font-weight:600; color:var(--teal-dark); background:var(--teal-tint); border-radius:999px; padding:0 7px;}
+  .ws-day-list{display:flex; flex-direction:column; gap:2px; flex:1;}
+  .ws-drow{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-radius:10px; cursor:pointer; transition:background .15s ease, opacity .3s ease, transform .3s ease;}
+  .ws-drow:hover{background:var(--field);}
+  .ws-drow .ws-check{width:20px; height:20px; margin-top:2px;}
+  .ws-drow-t{flex:1; min-width:0; font-size:13.500px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere;}
+  .ws-drow-t small{display:block; font-size:11px; color:var(--ink-soft);}
+  .ws-drow.is-done .ws-drow-t{color:var(--ink-soft); text-decoration:line-through;}
+  .ws-drow.is-late .ws-drow-t small{color:#A93226;}
+  .ws-dot{flex:none; width:7px; height:7px; border-radius:50%; margin-top:9px; background:transparent;}
+  .ws-dot--urgent{background:#C0392B;} .ws-dot--high{background:var(--tan);}
+  .ws-drow.za-flash{animation:zaFlash 1.4s ease 2; background:#fbf6ee;}
+  .ws-dadd{margin-top:6px; width:100%; border:1px dashed transparent; background:transparent; border-radius:10px; padding:7px 8px; font:inherit; font-size:12.500px; color:var(--ink);}
+  .ws-dadd::placeholder{color:var(--ink-soft);}
+  .ws-day:hover .ws-dadd, .ws-dadd:focus{border-color:var(--line); background:var(--field); outline:none;}
+  .ws-dempty{font-size:12px; color:var(--ink-soft); padding:8px 4px;}
+  .ws-nodate{margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:10px 14px;}
+  .ws-nodate summary{cursor:pointer; font-size:13.500px; font-weight:600; color:var(--ink-2); list-style:none;}
+  .ws-nodate summary::-webkit-details-marker{display:none;}
+  .ws-nodate summary i{font-style:normal; font-size:11px; font-weight:600; color:var(--teal-dark); background:var(--teal-tint); border-radius:999px; padding:0 7px; margin-inline-start:6px;}
+  .ws-nodate .ws-day-list{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:2px 14px; margin-top:8px;}
+  .ws-more-btn{flex:none; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:rgba(255,255,255,.7); font:inherit; font-size:12.500px; font-weight:500; color:var(--ink-2); padding:7px 14px; border-radius:999px; cursor:pointer;}
+  .ws-more-btn.on{background:var(--teal-tint); color:var(--teal-dark);}
+  @media (max-width:760px){
+    .ws-days{grid-template-columns:1fr; overflow:visible;}
+    .ws-day{min-height:0;}
+    .ws-day.is-past:not(.has-open){display:none;}
+    .ws-days-nav b{min-width:0;}
+    .ws-dadd{border-color:var(--line); background:var(--field);}
+  }
   .ws-quick{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px;}
   .ws-quick-k{font-size:12px; font-weight:600; color:var(--ink-soft); margin-inline-end:4px;}
   .ws-quick-add{position:relative; flex:1 1 260px; max-width:380px;}
@@ -16482,7 +16532,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   var WS_ROLES = [{ k: "admin", l: "أدمن — صلاحية كاملة" }, { k: "pm", l: "مدير مشاريع" }, { k: "member", l: "عضو — يحدّث مهامه" }, { k: "viewer", l: "مشاهد — قراءة فقط" }];
   var WS_WIP_LIMIT = 3;
   var ws = { tasks: [], projects: [], events: [], assets: [], standups: [], notifs: [], logs: [], roles: {}, started: false, ready: false, err: "" };
-  var wsUI = { view: "kanban", calMode: "month", calCursor: null, fProject: "", fAssignee: null, drawer: null, drawerId: null, bell: false, dragId: null, standupShown: false };
+  var wsUI = { view: (function(){ try{ return localStorage.getItem("zaraHub.wsView") || "days"; }catch(e){ return "days"; } })(), daysCursor: null, more: false, calMode: "month", calCursor: null, fProject: "", fAssignee: null, drawer: null, drawerId: null, bell: false, dragId: null, standupShown: false };
   var WSI = {
     board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="5" height="16" rx="1.6"/><rect x="9.5" y="4" width="5" height="10" rx="1.6"/><rect x="15.5" y="4" width="5" height="13" rx="1.6"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -16773,6 +16823,64 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     return html + '</div></div>';
   }
+
+  // عرض الأيام: كل يوم من السبت للجمعة قائمة تشييك سريعة، مع المتأخر والمهام بدون موعد
+  function wsDayRowHTML(t, showDate){
+    var canEdit = wsCanEditTask(t), done = t.status === "done";
+    var late = !done && t.dueDate && wsDaysTo(t.dueDate) < 0;
+    var proj = t.projectId ? ws.projects.find(function(p){ return p.id === t.projectId; }) : null;
+    var nm = t.assigneeId && t.assigneeId !== currentUser.id ? wsEmpName(t.assigneeId) : "";
+    var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
+    return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '">' +
+      (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
+      '<span class="ws-drow-t">' + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
+      '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span></div>';
+  }
+  function wsDaysHTML(tasks){
+    var today = wsToday(), start = weekStartDate(wsUI.daysCursor || today), names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+    var order = { urgent: 0, high: 1, medium: 2, low: 3 };
+    var sortFn = function(a, b){ return ((a.status === "done") - (b.status === "done")) || (order[a.priority] - order[b.priority]) || ((a.createdAt || 0) - (b.createdAt || 0)); };
+    var days = [];
+    for(var i = 0; i < 7; i++){ var d = new Date(start); d.setDate(start.getDate() + i); days.push(d); }
+    var from = toISODate(days[0]), to = toISODate(days[6]), isThisWeek = today >= from && today <= to;
+    var inWeek = tasks.filter(function(t){ return t.dueDate && t.dueDate >= from && t.dueDate <= to; });
+    var doneN = inWeek.filter(function(t){ return t.status === "done"; }).length;
+    var label = isThisWeek ? "هذا الأسبوع" : (to < today ? "أسبوع سابق" : "أسبوع قادم");
+    var html = '<div class="ws-days-bar"><div class="ws-days-nav"><button type="button" data-ws="days-nav" data-dir="-1" title="الأسبوع السابق">' + WSI.chev + '</button>' +
+      '<b>' + label + ' · ' + formatDayNum(days[0]) + ' ' + formatMonthShortAr(days[0]) + ' – ' + formatDayNum(days[6]) + ' ' + formatMonthShortAr(days[6]) + '</b>' +
+      '<button type="button" class="fwd" data-ws="days-nav" data-dir="1" title="الأسبوع التالي">' + WSI.chev + '</button>' +
+      (isThisWeek ? '' : '<button type="button" class="ws-pill" data-ws="days-today">هذا الأسبوع</button>') + '</div>' +
+      '<span class="ws-days-prog">أنجزت <b>' + doneN + '</b> من ' + inWeek.length + ' هذا الأسبوع</span></div>';
+    if(isThisWeek){
+      var late = tasks.filter(function(t){ return t.status !== "done" && t.dueDate && t.dueDate < from; }).sort(function(a, b){ return a.dueDate > b.dueDate ? 1 : -1; });
+      if(late.length) html += '<div class="ws-days-alert"><b>متأخرة من قبل (' + late.length + ')</b><div class="ws-day-list">' + late.map(function(t){ return wsDayRowHTML(t, true); }).join("") + '</div></div>';
+    }
+    html += '<div class="ws-days">' + days.map(function(d, i){
+      var ds = toISODate(d), list = inWeek.filter(function(t){ return t.dueDate === ds; }).sort(sortFn);
+      var open = list.filter(function(t){ return t.status !== "done"; }).length;
+      return '<div class="ws-day' + (ds === today ? " is-today" : "") + (i === 6 ? " is-off" : "") + (ds < today ? " is-past" : "") + (open ? " has-open" : "") + '" data-date="' + ds + '">' +
+        '<div class="ws-day-head"><span><b>' + names[i] + '</b> <small>' + formatDayNum(d) + ' ' + formatMonthShortAr(d) + (ds === today ? ' · اليوم' : '') + '</small></span>' + (list.length ? '<i>' + (list.length - open) + '/' + list.length + '</i>' : '') + '</div>' +
+        '<div class="ws-day-list">' + (list.length ? list.map(function(t){ return wsDayRowHTML(t, false); }).join("") : '<p class="ws-dempty">' + (ds < today ? "لا مهام" : "فاضي") + '</p>') + '</div>' +
+        (wsCanCreate() ? '<input type="text" class="ws-dadd" data-date="' + ds + '" placeholder="+ أضف ليوم ' + names[i] + '" maxlength="200" autocomplete="off"/>' : '') + '</div>';
+    }).join("") + '</div>';
+    var nodate = tasks.filter(function(t){ return !t.dueDate && t.status !== "done"; }).sort(sortFn);
+    if(nodate.length) html += '<details class="ws-nodate"' + (wsUI.nodateOpen ? " open" : "") + '><summary>بدون موعد<i>' + nodate.length + '</i></summary><div class="ws-day-list">' + nodate.map(function(t){ return wsDayRowHTML(t, false); }).join("") + '</div></details>';
+    return html;
+  }
+  // إضافة مباشرة داخل يوم محدد (من خانة «أضف مهمة» تحت كل يوم)
+  function wsAddOnDay(title, ds){
+    title = String(title || "").trim();
+    if(!title || !wsCanCreate()) return;
+    var qp = wsProjectOf(wsUI.fProject);
+    if(qp && !wsCanManage() && !wsInTeam(qp)){ showToast("إضافة المهام لهذا المشروع لأعضاء فريقه"); return; }
+    var t = { id: wsId("tsk"), title: title, desc: "", assigneeId: currentUser.id, projectId: wsUI.fProject || null, status: "todo", priority: "medium", startDate: wsToday(), dueDate: ds,
+      attachments: [], comments: [], log: [{ by: currentUser.name, text: "أنشأ المهمة", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
+    wsSet("wsTasks", t);
+    wsLog("أنشأ مهمة", t.title);
+    wsRender();
+    var inp = document.querySelector('.ws-dadd[data-date="' + ds + '"]');
+    if(inp) inp.focus();
+  }
   function wsBellHTML(){
     var computed = wsComputedNotifs(), stored = ws.notifs;
     var unread = stored.filter(function(n){ return !n.read; }).length + computed.length;
@@ -16798,11 +16906,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var upcoming = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return d != null && d >= 0; })
       .sort(function(a, b){ var da = wsDaysTo(a.date), db_ = wsDaysTo(b.date); return ((da < 7 ? 0 : 1) - (db_ < 7 ? 0 : 1)) || (da - db_); });
     var html = "";
-    html += '<div class="ws-strip"><div class="ws-strip-head"><b>الفعاليات القادمة</b><span class="ws-strip-actions">' + ((manage || can("tasks.projects")) ? '<button type="button" class="ws-pill ws-pill--deep" data-ws="new-project" title="مشروع يتشارك فيه فريق: تُشكّل فريقه ثم تُدار مهامه في لوحته">' + WSI.plus + ' مشروع مشترك</button>' : '') + (manage ? '<button type="button" class="ws-pill" data-ws="new-event">' + WSI.plus + ' فعالية</button>' : '') + '</span></div>' +
+    if(upcoming.length) html += '<div class="ws-strip"><div class="ws-strip-head"><b>الفعاليات القادمة</b><span class="ws-strip-actions">' + ((manage || can("tasks.projects")) ? '<button type="button" class="ws-pill ws-pill--deep" data-ws="new-project" title="مشروع يتشارك فيه فريق: تُشكّل فريقه ثم تُدار مهامه في لوحته">' + WSI.plus + ' مشروع مشترك</button>' : '') + (manage ? '<button type="button" class="ws-pill" data-ws="new-event">' + WSI.plus + ' فعالية</button>' : '') + '</span></div>' +
       (upcoming.length ? '<div class="ws-strip-row">' + upcoming.map(wsEventCardHTML).join("") + '</div>' : '<p class="ws-empty" style="text-align:start;">لا فعاليات قادمة.</p>') + '</div>';
     var doneN = tasks.filter(function(t){ return t.status === "done"; }).length;
     html += '<div class="ws-bar">' +
-      '<div class="ws-seg ws-seg--main"><button type="button" data-ws="view" data-view="kanban" class="' + (wsUI.view === "kanban" ? "on" : "") + '">' + WSI.board + 'كانبان</button><button type="button" data-ws="view" data-view="calendar" class="' + (wsUI.view === "calendar" ? "on" : "") + '">' + WSI.cal + 'التقويم</button></div>' +
+      '<div class="ws-seg ws-seg--main"><button type="button" data-ws="view" data-view="days" class="' + (wsUI.view === "days" ? "on" : "") + '">' + WSI.cal + 'الأيام</button><button type="button" data-ws="view" data-view="kanban" class="' + (wsUI.view === "kanban" ? "on" : "") + '">' + WSI.board + 'كانبان</button><button type="button" data-ws="view" data-view="calendar" class="' + (wsUI.view === "calendar" ? "on" : "") + '">' + WSI.cal + 'التقويم</button></div>' +
       '<select id="wsFProject" class="ws-sel"><option value="">كل المشاريع</option>' + ws.projects.map(function(p){ return '<option value="' + p.id + '"' + (wsUI.fProject === p.id ? " selected" : "") + '>' + escapeHTML(p.name) + '</option>'; }).join("") + '</select>' +
       '<select id="wsFAssignee" class="ws-sel"><option value="">كل الفريق</option><option value="' + currentUser.id + '"' + (wsUI.fAssignee === currentUser.id ? " selected" : "") + '>مهامي</option><option value="none"' + (wsUI.fAssignee === "none" ? " selected" : "") + '>غير مُسندة</option>' +
         emps.filter(function(e){ return e.id !== currentUser.id; }).map(function(e){ return '<option value="' + e.id + '"' + (wsUI.fAssignee === e.id ? " selected" : "") + '>' + escapeHTML(e.name) + '</option>'; }).join("") + '</select>' +
@@ -16821,15 +16929,18 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     html += '<div class="ws-quick"><span class="ws-quick-k">اختصارات</span>' +
       (wsCanCreate() ? '<div class="ws-quick-add"><input type="text" id="wsQuickAdd" placeholder="مهمة سريعة — اكتب العنوان ثم Enter" autocomplete="off" maxlength="200"/><kbd>/</kbd></div>' : '') +
       qDefs.map(function(q){ return '<button type="button" class="ws-qchip' + (wsUI.quick === q[0] ? " on" : "") + (q[0] === "late" && q[2] ? " is-hot" : "") + '" data-ws="quick" data-q="' + q[0] + '" title="اختصار لوحة المفاتيح: ' + q[3] + '">' + q[1] + ' <i>' + q[2] + '</i></button>'; }).join("") +
-      '<button type="button" class="ws-qchip ws-qhelp" data-ws="keys" title="اختصارات لوحة المفاتيح">⌨</button>' +
+      '<button type="button" class="ws-more-btn' + (wsUI.more ? " on" : "") + '" data-ws="toggle-more">' + (wsUI.more ? "إخفاء الأدوات" : "المزيد") + '</button>' +
     '</div>';
-    html += '<div class="ws-links">' +
+    if(wsUI.more) html += '<div class="ws-links">' +
+      ((manage || can("tasks.projects")) ? '<button type="button" data-ws="new-project">+ مشروع مشترك</button>' : '') +
+      (manage ? '<button type="button" data-ws="new-event">+ فعالية</button>' : '') +
       '<button type="button" data-ws="panel" data-panel="projects">المشاريع <i>' + ws.projects.length + '</i></button>' +
       '<button type="button" data-ws="panel" data-panel="events">الفعاليات <i>' + ws.events.length + '</i></button>' +
       '<button type="button" class="ws-standup-btn" data-ws="panel" data-panel="standup">' + (ws.standups.some(function(s){ return s.userId === currentUser.id; }) ? '✓ ' : '') + 'إنجاز اليوم' + (ws.standups.some(function(s){ return s.blockers; }) && manage ? ' <i class="hot">عوائق</i>' : '') + '</button>' +
       '<button type="button" data-ws="panel" data-panel="assets">القوالب والملفات <i>' + ws.assets.length + '</i></button>' +
       (manage ? '<button type="button" data-ws="panel" data-panel="workload">عبء العمل</button><button type="button" data-ws="panel" data-panel="logs">سجل الحركات</button>' : '') +
 
+      '<button type="button" data-ws="keys">⌨ اختصارات</button>' +
       '<button type="button" class="ws-legacy" data-ws="legacy">المهام السابقة على هذا الجهاز</button>' +
     '</div>';
     var bp = wsProjectOf(wsUI.fProject);
@@ -16841,7 +16952,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         '<div class="ws-pboard-side"><div class="ws-prog ws-prog--lg"><span><i style="width:' + bst.pct + '%"></i></span>' + bst.pct + '%</div><small>' + bst.done + ' من ' + bst.total + ' مهمة' + (bp.dueDate ? ' · التسليم ' + wsFmtDate(bp.dueDate) : '') + '</small>' +
         '<div class="ws-row"><button type="button" class="ws-pill" data-ws="open-project" data-id="' + bp.id + '">' + (wsCanManageProject(bp) ? "الفريق والتفاصيل" : "التفاصيل") + '</button><button type="button" class="ws-pill" data-ws="exit-board">كل المهام</button></div></div></div>';
     }
-    html += wsUI.view === "calendar" ? wsCalendarHTML(tasks) : wsKanbanHTML(tasks);
+    html += wsUI.view === "calendar" ? wsCalendarHTML(tasks) : wsUI.view === "days" ? wsDaysHTML(tasks) : wsKanbanHTML(tasks);
     var sc = root.querySelector(".ws-strip-row"), sx = sc ? sc.scrollLeft : 0;
     root.innerHTML = html;
     var sc2 = root.querySelector(".ws-strip-row");
@@ -17130,7 +17241,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     var act = b.dataset.ws, t = wsCurTask(), ev = wsCurEvent(), p = wsCurProject();
     switch(act){
-      case "view": wsUI.view = b.dataset.view; wsRender(); break;
+      case "view": wsUI.view = b.dataset.view; try{ localStorage.setItem("zaraHub.wsView", wsUI.view); }catch(err){} wsRender(); break;
+      case "days-nav": { var dc = new Date((wsUI.daysCursor || wsToday()) + "T00:00:00"); dc.setDate(dc.getDate() + 7 * Number(b.dataset.dir)); wsUI.daysCursor = toISODate(dc); wsRender(); break; }
+      case "days-today": wsUI.daysCursor = null; wsRender(); break;
+      case "toggle-more": wsUI.more = !wsUI.more; wsRender(); break;
       case "quick": wsUI.quick = wsUI.quick === b.dataset.q ? "" : b.dataset.q; wsRender(); break;
       case "keys": showToast("N مهمة جديدة · / مهمة سريعة · K كانبان · C تقويم · M مهامي · D اليوم · W الأسبوع · L متأخرة · R رصد الحملات · P المشاريع · Esc إغلاق"); break;
       case "cal-mode": wsUI.calMode = b.dataset.mode; wsRender(); break;
@@ -17371,6 +17485,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   document.addEventListener("keydown", function(e){
     if(!currentUser || !ws.ready) return;
+    if(e.target && e.target.classList && e.target.classList.contains("ws-dadd")){
+      if(e.key === "Enter"){ e.preventDefault(); var dv = e.target.value; e.target.value = ""; wsAddOnDay(dv, e.target.dataset.date); }
+      else if(e.key === "Escape") e.target.blur();
+      return;
+    }
     if(e.target && e.target.id === "wsQuickAdd"){
       if(e.key === "Enter"){ e.preventDefault(); var v = e.target.value; e.target.value = ""; wsQuickAddTask(v); }
       else if(e.key === "Escape") e.target.blur();
@@ -17387,9 +17506,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(k === "n" || k === "ى"){ e.preventDefault(); wsNewTask({}); }
     else if(k === "k" || k === "ن"){ wsUI.view = "kanban"; wsRender(); }
     else if(k === "c" || k === "ؤ"){ wsUI.view = "calendar"; wsRender(); }
+    else if(k === "j" || k === "ت"){ wsUI.view = "days"; wsRender(); }
     else if(k === "p" || k === "ح"){ wsOpenDrawer("projects"); }
     else if(qmap[k]){ wsUI.quick = wsUI.quick === qmap[k] ? "" : qmap[k]; wsRender(); }
   });
+  document.addEventListener("toggle", function(e){ if(e.target && e.target.classList && e.target.classList.contains("ws-nodate")) wsUI.nodateOpen = e.target.open; }, true);
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && wsUI.drawer && !(wsUI.drawer === "standup" && wsUI.drawerId === "auto")) wsCloseDrawer(); });
   // تذكيرات الحملات والفعاليات تُحسب من الوقت الحالي — نعيد الرسم كل 5 دقائق ليظهر ما حان موعده
   setInterval(function(){ if(ws.ready && currentUser && !wsUI.drawer) wsRender(); }, 300000);
@@ -20856,10 +20977,28 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var id = String((p && p.id) || ""), t = ws.tasks.find(function(x){ return x.id === id; });
       if(!t) return "رفض: ما لقيت المهمة. استدعِ zara_get_tasks وتأكد من المعرّف";
       if(!(wsCanManage() || (wsCanEditTask(t) && t.createdBy === currentUser.id))) return "رفض: حذف هذه المهمة لمن أنشأها أو للمدير فقط";
-      var card = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"]');
+      var card = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"], #wsRoot .ws-drow[data-id="' + id + '"]');
       if(card){ card.style.transition = "opacity .35s, transform .35s"; card.style.opacity = "0"; card.style.transform = "scale(.96)"; }
       setTimeout(function(){ wsLog("حذف مهمة", t.title + " (عبر المساعد)"); wsDel("wsTasks", t.id); wsRender(); }, card ? 350 : 0);
       return "تم حذف «" + t.title + "»";
+    }
+    // يغيّر طريقة العرض لطلب الموظف: الأيام/كانبان/التقويم، أسبوع أو تاريخ محدد، وفلتر سريع
+    function show(p){
+      if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
+      p = p || {};
+      var tab = document.querySelector('.nav-tab[data-section="tasks"]');
+      if(tab && !tab.classList.contains("active")) tab.click();
+      var v = ({ days: "days", kanban: "kanban", calendar: "calendar" })[p.view] || wsUI.view;
+      wsUI.view = v; try{ localStorage.setItem("zaraHub.wsView", v); }catch(e){}
+      var dt = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : null;
+      if(v === "days") wsUI.daysCursor = dt;
+      if(v === "calendar" && dt){ wsUI.calCursor = dt; wsUI.calMode = p.calendar_mode === "month" ? "month" : "week"; }
+      var q = { mine: "mine", today: "today", week: "week", late: "late", none: "" }[p.filter];
+      if(q !== undefined) wsUI.quick = q;
+      if(p.filter === "none" || p.clear_filters){ wsUI.fProject = ""; wsUI.fAssignee = ""; wsUI.quick = ""; }
+      wsRender();
+      var root = document.getElementById("wsRoot"); if(root) root.scrollIntoView({ behavior: "smooth", block: "start" });
+      return "تم: العرض الحين " + ({ days: "بالأيام", kanban: "كانبان", calendar: "التقويم" })[v] + (dt ? " عند " + dt : "") + (q ? " مع فلتر " + q : "");
     }
     // يفتح قسم المهام ويُبرز المهمة اللي أضافها/عدّلها المساعد قدّام الموظف مباشرة
     function reveal(id){
@@ -20868,7 +21007,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(tab && !tab.classList.contains("active")) tab.click();
       var tries = 0;
       (function seek(){
-        var c = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"]');
+        if(tries === 0 && wsUI.view === "days"){ var rt = ws.tasks.find(function(x){ return x.id === id; }); if(rt && rt.dueDate){ var cw = toISODate(weekStartDate(wsUI.daysCursor || wsToday())), tw = toISODate(weekStartDate(rt.dueDate)); if(cw !== tw){ wsUI.daysCursor = rt.dueDate; wsRefresh(); } } else if(rt && !rt.dueDate){ wsUI.nodateOpen = true; wsRefresh(); } }
+        var c = document.querySelector('#wsRoot .ws-card[data-id="' + id + '"], #wsRoot .ws-drow[data-id="' + id + '"]');
         if(!c && tries === 4 && (wsUI.fProject || wsUI.fAssignee || wsUI.quick)){ wsUI.fProject = ""; wsUI.fAssignee = ""; wsUI.quick = ""; wsRefresh(); }
         if(!c){ if(tries++ < 12) setTimeout(seek, 250); return; }
         c.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -20877,7 +21017,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       })();
     }
     window.ZaraAssistant = {
-      reveal: reveal, del: del,
+      reveal: reveal, del: del, show: show,
       me: function(){ return currentUser ? { id: currentUser.id, name: currentUser.name, role: roleLabel() } : null; },
       today: function(){ return wsToday(); },
       get: get, add: add, update: update,

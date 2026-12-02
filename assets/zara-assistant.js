@@ -74,6 +74,7 @@
   var tools = {
     zara_get_tasks: function(p){ return wsWait(function(){ var o = A().get(p || {}); return o.ws_note ? "مساحة العمل ما زالت تتحمّل" : o; }).then(function(o){ return typeof o === "string" ? o : JSON.stringify(o); }); },
     zara_add_task: function(p){ return wsWait(function(){ return A().add(p || {}); }).then(function(r){ var ok = !/^رفض/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r.replace(/ · المعرّف .*$/, "")); var m = ok && /المعرّف (\S+)/.exec(r); if(m && A().reveal) A().reveal(m[1]); return r; }); },
+    zara_show_view: function(p){ var r = A().show ? A().show(p || {}) : "رفض: غير متاح"; return r; },
     zara_delete_task: function(p){ return wsWait(function(){ return A().del ? A().del(p || {}) : "رفض: الحذف غير متاح"; }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "🗑 " : "") + r); return r; }); },
     zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r); if(ok && p && p.id && A().reveal) A().reveal(String(p.id)); return r; }); }
   };
