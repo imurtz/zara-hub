@@ -305,7 +305,7 @@ async function staffOk(t) {
 async function staffCan(t, list) { if (!t) return false; await staffOk(t); const c = STAFF.get(t); return !!(c && (c.admin || (c.perms || []).some(x => list.includes(x)))); }
 async function staffAdmin(t) { if (!await staffOk(t)) return false; const c = STAFF.get(t); return !!(c && c.admin); }
 // ---------- إحصائيات الزوار ----------
-const PAGES = { "/": "الصفحة الرئيسية", "/bayanat": "تسجيل بيانات المناسبات", "/submit.html": "تسجيل بيانات المناسبات", "/policy": "سياسة النشر", "/cv": "رفع السيرة الذاتية", "/cv/hired": "بلاغ التوظيف", "/hr": "بوابة المدربين", "/sponsor": "رعاية التقويم", "/live": "عدّاد التسجيل" };
+const PAGES = { "/": "الصفحة الرئيسية", "/bayanat": "تسجيل بيانات المناسبات", "/submit.html": "تسجيل بيانات المناسبات", "/policy": "سياسة النشر", "/cv": "رفع السيرة الذاتية", "/cv/hired": "بلاغ التوظيف", "/hr": "بوابة المدربين", "/sponsor": "رعاية التقويم", "/live": "عدّاد التسجيل", "/turath": "الصور التاريخية" };
 const RIY = 3 * 3600e3, DAY = 864e5;
 async function trackIn(raw, ua, env) {
   if (/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slurp|headless/i.test(ua)) return;
@@ -558,6 +558,27 @@ async function suggFeed(text) {
 async function iph(req) { return (await sha((req.headers.get("CF-Connecting-IP") || "") + "|zara")).slice(0, 16); }
 
 
+// ===== الصور التاريخية (gzara.org/turath): صور قديمة للعوامية والقطيف يرفعها الأهالي — R2 خاص (CV_BUCKET تحت heritage/) + D1 =====
+const HER_MAX = 10 * 1024 * 1024; // حد الصورة الواحدة: 10 ميقا
+const HER_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/tiff": "tif" };
+const HER_ST = ["new", "approved", "rejected"];
+async function herSchema(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS heritage (id TEXT PRIMARY KEY, t INTEGER, place TEXT, source TEXT, taken TEXT, name TEXT, phone TEXT, ip TEXT, file_key TEXT, thumb_key TEXT, file_type TEXT, file_name TEXT, size INTEGER, w INTEGER, h INTEGER, status TEXT DEFAULT 'new', note TEXT, updated INTEGER, by TEXT)").run();
+}
+async function herFeed(text) {
+  try {
+    const at = now(), id = "f-hr-" + at.toString(36) + tok(5), day = new Date(at + 3 * 36e5).toISOString().slice(0, 10);
+    await fetch(`${FS_BASE}/hubFeed/${id}?key=${FS_KEY}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: { id: { stringValue: id }, at: { integerValue: String(at) }, day: { stringValue: day }, perm: { stringValue: "heritage.view" }, sec: { stringValue: "heritage" }, ic: { stringValue: "🏛️" }, text: { stringValue: text }, by: { stringValue: "الصور التاريخية" }, byId: { stringValue: "ext" } } }) });
+  } catch (e) {}
+}
+function herType(file) {
+  const t = String(file.type || "").toLowerCase(), n = String(file.name || "").toLowerCase();
+  if (HER_TYPES[t]) return t === "image/heif" ? "image/heic" : t;
+  if (/\.jpe?g$/.test(n)) return "image/jpeg"; if (/\.png$/.test(n)) return "image/png"; if (/\.webp$/.test(n)) return "image/webp";
+  if (/\.hei[cf]$/.test(n)) return "image/heic"; if (/\.tiff?$/.test(n)) return "image/tiff";
+  return "";
+}
+
 // ===== إحصائيات الإعلام (وثّق ← إحصائيات الإعلام): لقطة يومية تلقائية + إدخال يدوي للمنصات بلا API =====
 // إنستقرام تلقائي (المتابعون، عدد المنشورات والريلز، الوصول/المشاهدات إن سمح المفتاح) + أخبار موقع الجمعية بالعدّ.
 // اللقطة تُؤخذ مرة باليوم عند أول زيارة للبوابة (بدون Cron)، والأرشيف القديم يُسحب على دفعات صغيرة.
@@ -744,6 +765,28 @@ export default {
       await env.DB.prepare("INSERT INTO suggestions (id, t, cat, text, name, phone, ip, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, now(), cat, text, String(b.name || "").trim().slice(0, 80), String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 15), ip).run();
       ctx.waitUntil(suggFeed(cat + " جديد: " + text.slice(0, 70)));
       return new Response(JSON.stringify({ ok: true, id }), { headers: R });
+    }
+    if (p === "/api/heritage" && req.method === "POST") { // رفع صورة تاريخية — صورة واحدة بالطلب، حدها 10 ميقا، 60 صورة باليوم لكل جهاز
+      const R = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }, out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: R });
+      await herSchema(env.DB);
+      const fd = await req.formData().catch(() => null); if (!fd) return out({ ok: false, err: "bad" }, 400);
+      if (fd.get("hp")) return out({ ok: false, err: "bad" }, 400);
+      const file = fd.get("file"), thumb = fd.get("thumb"), place = clip(fd.get("place"), 120);
+      if (place.length < 2) return out({ ok: false, err: "place" }, 400);
+      if (!file || typeof file === "string") return out({ ok: false, err: "nofile" }, 400);
+      if (file.size > HER_MAX) return out({ ok: false, err: "size" }, 413);
+      const type = herType(file); if (!type) return out({ ok: false, err: "type" }, 415);
+      const ip = await iph(req), n = await env.DB.prepare("SELECT COUNT(*) AS n FROM heritage WHERE ip = ? AND t > ?").bind(ip, now() - 864e5).first();
+      if (n && n.n >= 60) return out({ ok: false, err: "rate" }, 429);
+      const id = "hr-" + now().toString(36) + tok(5), key = `heritage/${id}/orig.${HER_TYPES[type]}`;
+      await env.CV_BUCKET.put(key, file.stream(), { httpMetadata: { contentType: type } });
+      let tkey = "";
+      if (thumb && typeof thumb !== "string" && thumb.size > 0 && thumb.size < 600 * 1024) { tkey = `heritage/${id}/thumb.jpg`; await env.CV_BUCKET.put(tkey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }); }
+      const int = v => Math.max(0, Math.min(100000, Math.round(+v || 0)));
+      await env.DB.prepare("INSERT INTO heritage (id, t, place, source, taken, name, phone, ip, file_key, thumb_key, file_type, file_name, size, w, h, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'new')")
+        .bind(id, now(), place, clip(fd.get("source"), 120), clip(fd.get("taken"), 60), clip(fd.get("name"), 80), String(fd.get("phone") || "").replace(/[^\d+]/g, "").slice(0, 15), ip, key, tkey, type, clip(file.name, 120), file.size, int(fd.get("w")), int(fd.get("h"))).run();
+      if (String(fd.get("first") || "") === "1") ctx.waitUntil(herFeed("صور تاريخية جديدة: " + place + (fd.get("count") > 1 ? " (" + int(fd.get("count")) + " صور)" : "")));
+      return out({ ok: true, id });
     }
     if (p === "/api/awamia") { // حملة المبنى + أخبار الجمعية + التبرع بالدم — من awamiach.sa
       const r = await awamia(env, ctx);
@@ -1043,6 +1086,41 @@ export default {
             if (b.v === "" || b.v == null) await env.DB.prepare("DELETE FROM media_base WHERE year = ? AND k = ?").bind(b.year, b.k).run();
             else await env.DB.prepare("INSERT OR REPLACE INTO media_base (year, k, v, by, t) VALUES (?,?,?,?,?)").bind(b.year, b.k, num(b.v), who, now()).run();
           }
+          return jsonRaw({ ok: true }, 200, H);
+        }
+        return jsonRaw({ ok: false, err: "404" }, 404, H);
+      }
+      if (p.startsWith("/api/heritage-admin/")) { // الصور التاريخية — لمن له صلاحية القسم في البوابة
+        const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!await staffCan(bt, ["heritage.view", "heritage.manage"])) return jsonRaw({ ok: false, err: "auth" }, 401, H);
+        await herSchema(env.DB);
+        const id = url.searchParams.get("id") || "";
+        if (p === "/api/heritage-admin/list") {
+          const rows = (await env.DB.prepare("SELECT id, t, place, source, taken, name, phone, thumb_key, file_type, file_name, size, w, h, status, note, updated, by FROM heritage ORDER BY t DESC LIMIT 2000").all()).results || [];
+          return jsonRaw({ ok: true, rows: rows.map(r => Object.assign(r, { thumb: !!r.thumb_key, thumb_key: undefined })), manage: await staffCan(bt, ["heritage.manage"]) }, 200, H);
+        }
+        if (p === "/api/heritage-admin/img") { // full=1 للأصل، وإلا المصغّرة (أو الأصل لو ما فيه مصغّرة)
+          const r = await env.DB.prepare("SELECT file_key, thumb_key, file_type, file_name FROM heritage WHERE id = ?").bind(id).first();
+          if (!r) return jsonRaw({ ok: false, err: "nofile" }, 404, H);
+          const full = url.searchParams.get("full") === "1" || !r.thumb_key, o = await env.CV_BUCKET.get(full ? r.file_key : r.thumb_key);
+          if (!o) return jsonRaw({ ok: false, err: "nofile" }, 404, H);
+          const hd = Object.assign({ "Content-Type": full ? r.file_type : "image/jpeg", "Cache-Control": "private, max-age=3600" }, H);
+          if (url.searchParams.get("dl") === "1") hd["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(r.file_name || id)}`;
+          return new Response(o.body, { headers: hd });
+        }
+        if (req.method === "POST" && p === "/api/heritage-admin/edit") {
+          if (!await staffCan(bt, ["heritage.manage"])) return jsonRaw({ ok: false, err: "perm" }, 403, H);
+          const b = await req.json().catch(() => ({})), who = clip(b.by, 60);
+          const r = await env.DB.prepare("SELECT file_key, thumb_key FROM heritage WHERE id = ?").bind(b.id || "").first();
+          if (!r) return jsonRaw({ ok: false, err: "notfound" }, 404, H);
+          if (b.del) {
+            try { await env.CV_BUCKET.delete(r.file_key); if (r.thumb_key) await env.CV_BUCKET.delete(r.thumb_key); } catch (e) {}
+            await env.DB.prepare("DELETE FROM heritage WHERE id = ?").bind(b.id).run();
+            return jsonRaw({ ok: true }, 200, H);
+          }
+          const place = clip(b.place, 120); if (place.length < 2) return jsonRaw({ ok: false, err: "place" }, 400, H);
+          await env.DB.prepare("UPDATE heritage SET status = ?, note = ?, place = ?, source = ?, taken = ?, updated = ?, by = ? WHERE id = ?")
+            .bind(HER_ST.includes(b.status) ? b.status : "new", clip(b.note, 500), place, clip(b.source, 120), clip(b.taken, 60), now(), who, b.id).run();
           return jsonRaw({ ok: true }, 200, H);
         }
         return jsonRaw({ ok: false, err: "404" }, 404, H);

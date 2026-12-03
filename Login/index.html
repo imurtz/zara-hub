@@ -2722,6 +2722,54 @@ body.rs-kiosk .nav-groups{display:none !important;}
 #sgRoot .sg-act button.on{background:var(--teal-dark); color:#fff; border-color:var(--teal-dark)}
 #sgRoot .sg-act input{flex:1; min-width:180px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:12.5px}
 #sgRoot .sg-act .del{color:#b3453f; margin-inline-start:auto}
+/* ===== الصور التاريخية ===== */
+#htRoot .ht-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#htRoot .ht-head h2{font-size:22px;margin:0 0 4px}
+#htRoot .ht-head p{margin:0;color:var(--ink-soft);font-size:13px;line-height:1.8}
+#htRoot .ht-head p a{color:var(--teal-dark);font-weight:700}
+#htRoot .ht-link{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--teal-dark);font-weight:600}
+#htRoot .ht-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#htRoot .ht-kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;text-align:start;font:inherit;transition:border-color .2s,box-shadow .2s}
+#htRoot .ht-kpi b{display:block;font-size:24px;color:var(--teal-dark)}
+#htRoot .ht-kpi span{font-size:12.5px;color:var(--ink-soft)}
+#htRoot .ht-kpi.on{border-color:var(--teal);box-shadow:0 0 0 3px rgba(81,119,113,.14)}
+#htRoot .ht-kpi.k-new b{color:#B9771F}
+#htRoot .ht-tools{display:flex;gap:8px;margin-bottom:14px}
+#htRoot .ht-tools input{flex:1;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit;font-size:13.5px;background:#fff}
+#htRoot .ht-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#htRoot .ht-c{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;text-align:start;padding:0;font:inherit;color:inherit;transition:transform .2s,box-shadow .2s;position:relative}
+#htRoot .ht-c:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+#htRoot .ht-c.new{border-color:#E8B05A;box-shadow:0 0 0 3px rgba(232,176,90,.15)}
+#htRoot .ht-im{aspect-ratio:4/3;background:var(--teal-tint) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:12px}
+#htRoot .ht-b{padding:10px 12px 12px}
+#htRoot .ht-b b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#htRoot .ht-b small{display:block;font-size:12px;color:var(--ink-soft);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#htRoot .ht-tag{position:absolute;top:8px;right:8px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#FFF1DC;color:#8A4B16}
+#htRoot .ht-tag.approved{background:#E3F3EA;color:#2F7A52}
+#htRoot .ht-tag.rejected{background:#F6E4E2;color:#A2423B}
+#htRoot .ht-more{display:block;margin:16px auto 0;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 20px;font:inherit;cursor:pointer}
+#htRoot .cv-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+#htLb{position:fixed;inset:0;z-index:9000;background:rgba(18,26,25,.72);display:none;align-items:center;justify-content:center;padding:18px}
+#htLb.on{display:flex}
+#htLb .ht-box{background:#fff;border-radius:24px;width:min(1080px,100%);max-height:calc(100vh - 36px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);overflow:hidden}
+#htLb .ht-pic{background:#151d1c;display:flex;align-items:center;justify-content:center;min-height:320px;position:relative}
+#htLb .ht-pic img{max-width:100%;max-height:calc(100vh - 36px);object-fit:contain;display:block}
+#htLb .ht-pic span{color:#c9d3d1;font-size:13px}
+#htLb .ht-side{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#htLb .ht-x{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:20px;cursor:pointer;z-index:2}
+#htLb label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
+#htLb input,#htLb textarea{box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink)}
+#htLb textarea{min-height:70px;resize:vertical}
+#htLb input:disabled,#htLb textarea:disabled{background:#f7f9f8;color:var(--ink)}
+#htLb .ht-meta{font-size:12.5px;color:var(--ink-soft);line-height:1.9;background:var(--teal-tint);border-radius:12px;padding:9px 12px}
+#htLb .ht-meta a{color:var(--teal-dark);font-weight:700}
+#htLb .ht-st{display:flex;gap:6px;flex-wrap:wrap}
+#htLb .ht-st button,#htLb .ht-act button,#htLb .ht-act a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+#htLb .ht-st button.on{background:var(--teal-dark);color:#fff;border-color:var(--teal-dark)}
+#htLb .ht-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px dashed var(--line)}
+#htLb .ht-act .pri{background:var(--teal-dark);color:#fff;border-color:var(--teal-dark)}
+#htLb .ht-act .del{color:var(--danger);margin-inline-start:auto}
+@media (max-width:760px){#htRoot .ht-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#htRoot .ht-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#htLb{padding:0}#htLb .ht-box{grid-template-columns:1fr;border-radius:0;max-height:100vh;height:100vh;overflow:auto}#htLb .ht-pic{min-height:40vh}#htLb .ht-pic img{max-height:55vh}}
 #stRoot .cv-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
 #stRoot .st-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 #stRoot .st-head h2{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
@@ -3363,6 +3411,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="1.5"/><path d="M8 7.5h8M10 11v5M14 11v5"/><circle cx="12" cy="18.5" r=".6"/></svg></span>
       ملصقات الملفات
     </div>
+    <div class="nav-tab" data-section="heritage">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.5-4 3.5 3 3-2.5 6 5"/><circle cx="15.5" cy="9" r="1.4"/><path d="M7 3h10"/></svg></span>
+      الصور التاريخية
+    </div>
     <div class="nav-tab" data-section="stats">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/></svg></span>
       إحصائيات الزوار
@@ -3428,6 +3480,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     <!-- ===== صندوق المقترحات (للأدمن فقط) — ما يرسله الزوار من gzara.org/suggest، محفوظ في zara-cv ===== -->
     <div class="section-view" id="view-suggest">
       <div id="sgRoot"></div>
+    </div>
+    <!-- ===== الصور التاريخية — ما يرفعه الأهالي من gzara.org/turath، محفوظ في zara-cv ===== -->
+    <div class="section-view" id="view-heritage">
+      <div id="htRoot"></div>
     </div>
     <!-- ===== أوامر صرف ← المبنى الإداري ===== -->
     <div class="section-view" id="view-bldg">
@@ -3812,6 +3868,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "roster", label: "مطابقة البيانات" },
     { key: "photos", label: "معالجة الصور" },
     { key: "labels", label: "ملصقات الملفات" },
+    { key: "heritage", label: "الصور التاريخية" },
     { key: "stats", label: "إحصائيات الزوار", adminOnly: true },
     { key: "suggest", label: "صندوق المقترحات", adminOnly: true }
   ];
@@ -4068,6 +4125,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     ] },
     { key: "labels", label: "ملصقات الملفات", perms: [
       { k: "labels.view", l: "تجهيز وطباعة ملصقات ظهر الملفات" }
+    ] },
+    { key: "heritage", label: "الصور التاريخية — العوامية والقطيف", perms: [
+      { k: "heritage.view", l: "فتح القسم واستعراض الصور وتنزيل الأصل" },
+      { k: "heritage.manage", l: "اعتماد الصور وتعديل بياناتها وحذفها" }
     ] },
     { key: "calendars", label: "التقاويم الميلادية", perms: [
       { k: "calendars.view", l: "فتح القسم واستعراض التقاويم المعتمدة" },
@@ -5056,6 +5117,89 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   });
   document.addEventListener("change", function(ev){ var i = ev.target.closest && ev.target.closest("#sgRoot [data-sg-note]"); if(i) sgSave(i.getAttribute("data-sg-note"), { note: i.value.trim() }); });
 
+  // ===== الصور التاريخية: صور قديمة للعوامية والقطيف يرفعها الأهالي من gzara.org/turath — محفوظة في zara-cv (R2 خاص) =====
+  var HT_ST = [["new", "جديدة"], ["approved", "معتمدة للأرشيف"], ["rejected", "مستبعدة"]];
+  var htUI = { rows: null, f: "all", q: "", err: "", manage: false, th: {}, lim: 60, cur: null, full: {} };
+  function htOpen(){ htUI.err = ""; htRender(); cvFetch("/api/heritage-admin/list").then(function(r){ return r.json(); }).then(function(j){ if(j && j.ok){ htUI.rows = j.rows || []; htUI.manage = !!j.manage; } else htUI.err = j && j.err === "auth" ? "auth" : "load"; htRender(); }).catch(function(){ htUI.err = "load"; htRender(); }); }
+  function htMB(b){ return b ? (b / 1048576).toFixed(1) + " MB" : ""; }
+  function htDate(t){ return new Date(t).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function htList(){
+    var q = htUI.q.trim().toLowerCase();
+    return (htUI.rows || []).filter(function(r){ return (htUI.f === "all" || (r.status || "new") === htUI.f) && (!q || [r.place, r.source, r.taken, r.name, r.note].join(" ").toLowerCase().indexOf(q) > -1); });
+  }
+  function htRender(){
+    var root = document.getElementById("htRoot"); if(!root || !currentUser) return;
+    var e = escapeHTML, rows = htUI.rows || [], cnt = { all: rows.length };
+    rows.forEach(function(r){ var s = r.status || "new"; cnt[s] = (cnt[s] || 0) + 1; });
+    var h = '<div class="ht-head"><div><h2>🏛️ الصور التاريخية</h2><p>صور قديمة للعوامية والقطيف يرفعها الأهالي من <a href="https://gzara.org/turath/" target="_blank" rel="noopener">gzara.org/turath</a> — الأصل محفوظ بجودته كما وصل.</p></div><button type="button" class="ht-link" data-ht="copy">🔗 نسخ رابط الرفع</button></div>';
+    if(htUI.err){ root.innerHTML = h + '<div class="cv-card">' + (htUI.err === "auth" ? "ما قدرنا نتحقق من صلاحيتك على هذا القسم — سجّل خروج وادخل من جديد." : "تعذّر تحميل الصور.") + '</div>'; return; }
+    if(!htUI.rows){ root.innerHTML = h + '<div class="cv-card">جارٍ التحميل…</div>'; return; }
+    h += '<div class="ht-kpis">' + [["all", "كل الصور"]].concat(HT_ST).map(function(x){ return '<button type="button" class="ht-kpi k-' + x[0] + (htUI.f === x[0] ? " on" : "") + '" data-ht="f" data-v="' + x[0] + '"><b>' + (cnt[x[0]] || 0) + '</b><span>' + x[1] + '</span></button>'; }).join("") + '</div>';
+    h += '<div class="ht-tools"><input type="search" id="htQ" value="' + e(htUI.q) + '" placeholder="ابحث بالموقع أو المصور أو التاريخ…" /></div>';
+    var list = htList();
+    if(!list.length){ root.innerHTML = h + '<div class="cv-card">' + (rows.length ? "ما فيه صور تطابق البحث." : "ما وصلت صور للحين. انشر رابط الرفع وتبدأ توصل هنا.") + '</div>'; htBindQ(); return; }
+    h += '<div class="ht-grid">' + list.slice(0, htUI.lim).map(function(r){
+      var st = r.status || "new", lbl = (HT_ST.find(function(x){ return x[0] === st; }) || HT_ST[0])[1], u = htUI.th[r.id];
+      return '<button type="button" class="ht-c' + (st === "new" ? " new" : "") + '" data-ht="open" data-id="' + e(r.id) + '"><span class="ht-tag ' + st + '">' + lbl + '</span><div class="ht-im" data-htim="' + e(r.id) + '"' + (u ? ' style="background-image:url(' + u + ')"' : '') + '>' + (u ? "" : "…") + '</div><div class="ht-b"><b>📍 ' + e(r.place) + '</b><small>' + e([r.taken, r.source].filter(Boolean).join(" · ") || "بدون تاريخ أو مصدر") + '</small></div></button>';
+    }).join("") + '</div>';
+    if(list.length > htUI.lim) h += '<button type="button" class="ht-more" data-ht="more">عرض المزيد (' + (list.length - htUI.lim) + ')</button>';
+    root.innerHTML = h; htBindQ(); htThumbs(list.slice(0, htUI.lim));
+  }
+  function htBindQ(){ var q = document.getElementById("htQ"); if(q) q.oninput = function(){ htUI.q = q.value; clearTimeout(htUI.qt); htUI.qt = setTimeout(function(){ htRender(); var n = document.getElementById("htQ"); if(n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
+  function htBlob(id, full){ return cvFetch("/api/heritage-admin/img?id=" + encodeURIComponent(id) + (full ? "&full=1" : "")).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ return URL.createObjectURL(b); }); }
+  function htThumbs(list){
+    var need = list.filter(function(r){ return !htUI.th[r.id] && !htUI.th["_" + r.id]; }), i = 0;
+    function one(){ var r = need[i++]; if(!r) return; htUI.th["_" + r.id] = 1;
+      htBlob(r.id, false).then(function(u){ htUI.th[r.id] = u; var el = document.querySelector('[data-htim="' + r.id + '"]'); if(el){ el.style.backgroundImage = "url(" + u + ")"; el.textContent = ""; } }).catch(function(){ var el = document.querySelector('[data-htim="' + r.id + '"]'); if(el) el.textContent = "تعذّرت المعاينة"; }).then(one); }
+    for(var k = 0; k < 4; k++) one();
+  }
+  function htLb(){ var d = document.getElementById("htLb"); if(!d){ d = document.createElement("div"); d.id = "htLb"; document.body.appendChild(d); d.addEventListener("click", function(ev){ if(ev.target === d) htClose(); }); } return d; }
+  function htClose(){ var d = document.getElementById("htLb"); if(d) d.classList.remove("on"); htUI.cur = null; document.body.style.overflow = ""; }
+  function htShow(id){
+    var r = (htUI.rows || []).find(function(x){ return x.id === id; }); if(!r) return;
+    htUI.cur = id; var e = escapeHTML, d = htLb(), m = htUI.manage, dis = m ? "" : " disabled", st = r.status || "new", ph = String(r.phone || ""), wa = ph ? "966" + ph.replace(/^\+?966/, "").replace(/^0/, "") : "";
+    d.innerHTML = '<div class="ht-box"><div class="ht-pic"><button type="button" class="ht-x" data-ht="close" aria-label="إغلاق">×</button><span id="htFull">' + (htUI.th[id] ? '<img src="' + htUI.th[id] + '" alt="" />' : "جارٍ تحميل الصورة…") + '</span></div>' +
+      '<div class="ht-side">' +
+        '<div><label>موقع الصورة *</label><input id="htP" maxlength="120" value="' + e(r.place) + '"' + dis + ' /></div>' +
+        '<div><label>المصوّر أو المصدر</label><input id="htS" maxlength="120" value="' + e(r.source || "") + '" placeholder="غير معروف"' + dis + ' /></div>' +
+        '<div><label>تاريخ الصورة</label><input id="htT" maxlength="60" value="' + e(r.taken || "") + '" placeholder="غير معروف"' + dis + ' /></div>' +
+        '<div><label>الحالة</label><div class="ht-st">' + HT_ST.map(function(x){ return '<button type="button" data-ht="st" data-v="' + x[0] + '" class="' + (st === x[0] ? "on" : "") + '"' + dis + '>' + x[1] + '</button>'; }).join("") + '</div></div>' +
+        '<div><label>ملاحظة داخلية</label><textarea id="htN" maxlength="500" placeholder="مثلاً: نطلب من المرسل نسخة أوضح"' + dis + '>' + e(r.note || "") + '</textarea></div>' +
+        '<div class="ht-meta">وصلت: ' + htDate(r.t) + '<br>الملف: ' + e(r.file_name || "") + ' — ' + htMB(r.size) + (r.w ? ' — <span dir="ltr">' + r.w + '×' + r.h + '</span> بكسل' : '') +
+          '<br>المرسل: ' + (r.name ? e(r.name) : "بدون اسم") + (ph ? ' · <a href="tel:' + e(ph) + '" dir="ltr">' + e(ph) + '</a> · <a href="https://api.whatsapp.com/send?phone=' + e(wa) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+          (r.updated ? '<br>آخر تعديل: ' + htDate(r.updated) + (r.by ? ' — ' + e(r.by) : '') : '') + '</div>' +
+        '<div class="ht-act">' + (m ? '<button type="button" class="pri" data-ht="save">حفظ</button>' : '') + '<button type="button" data-ht="dl">⬇ تنزيل الأصل</button>' + (m ? '<button type="button" class="del" data-ht="del">حذف</button>' : '') + '</div>' +
+      '</div></div>';
+    d.classList.add("on"); document.body.style.overflow = "hidden";
+    (htUI.full[id] ? Promise.resolve(htUI.full[id]) : htBlob(id, true).then(function(u){ htUI.full[id] = u; return u; })).then(function(u){ if(htUI.cur !== id) return; var s = document.getElementById("htFull"); if(s) s.innerHTML = '<img src="' + u + '" alt="" />'; }).catch(function(){ var s = document.getElementById("htFull"); if(s && !htUI.th[id]) s.textContent = "تعذّر تحميل الصورة (يمكن صيغتها HEIC — نزّل الأصل وافتحه)."; });
+  }
+  function htSave(patch, quiet){
+    var id = htUI.cur, r = (htUI.rows || []).find(function(x){ return x.id === id; }); if(!r) return;
+    var body = patch.del ? { id: id, del: 1 } : { id: id, place: patch.place != null ? patch.place : r.place, source: patch.source != null ? patch.source : r.source, taken: patch.taken != null ? patch.taken : r.taken, note: patch.note != null ? patch.note : r.note, status: patch.status || r.status || "new", by: currentUser.name || "" };
+    if(!patch.del && String(body.place || "").trim().length < 2){ showToast("موقع الصورة إجباري"); return; }
+    return cvFetch("/api/heritage-admin/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function(x){ return x.json(); }).then(function(j){
+      if(!j.ok){ showToast(j.err === "perm" ? "ما عندك صلاحية التعديل" : "ما انحفظ التعديل"); return; }
+      if(patch.del){ htUI.rows = htUI.rows.filter(function(x){ return x.id !== id; }); htClose(); showToast("انحذفت الصورة"); }
+      else { Object.assign(r, body, { updated: Date.now() }); if(!quiet) showToast("انحفظ ✓"); htShow(id); }
+      htRender();
+    }).catch(function(){ showToast("ما انحفظ التعديل"); });
+  }
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest && ev.target.closest("#htRoot [data-ht], #htLb [data-ht]"); if(!b) return;
+    var a = b.getAttribute("data-ht");
+    if(a === "f"){ htUI.f = b.getAttribute("data-v"); htUI.lim = 60; htRender(); }
+    if(a === "more"){ htUI.lim += 60; htRender(); }
+    if(a === "copy"){ try{ copyToClipboard("https://gzara.org/turath/"); }catch(e){} showToast("نُسخ رابط رفع الصور التاريخية"); }
+    if(a === "open") htShow(b.getAttribute("data-id"));
+    if(a === "close") htClose();
+    if(a === "st") htSave({ status: b.getAttribute("data-v"), place: document.getElementById("htP").value, source: document.getElementById("htS").value, taken: document.getElementById("htT").value, note: document.getElementById("htN").value }, true);
+    if(a === "save") htSave({ place: document.getElementById("htP").value, source: document.getElementById("htS").value, taken: document.getElementById("htT").value, note: document.getElementById("htN").value });
+    if(a === "del" && confirm("تحذف هذي الصورة نهائياً من الأرشيف؟ ما تقدر ترجعها.")) htSave({ del: 1 });
+    if(a === "dl"){ var id = htUI.cur, r = (htUI.rows || []).find(function(x){ return x.id === id; }); b.disabled = true; b.textContent = "جارٍ التنزيل…";
+      (htUI.full[id] ? Promise.resolve(htUI.full[id]) : htBlob(id, true).then(function(u){ htUI.full[id] = u; return u; })).then(function(u){ var l = document.createElement("a"); l.href = u; l.download = (r && r.file_name) || id; document.body.appendChild(l); l.click(); l.remove(); }).catch(function(){ showToast("تعذّر التنزيل"); }).then(function(){ b.disabled = false; b.textContent = "⬇ تنزيل الأصل"; }); }
+  });
+  document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && htUI.cur) htClose(); });
+
   // ===== إحصائيات الزوار (للأدمن فقط): الصفحات العامة gzara.org — مجهولة الهوية، مباشرة كل 10 ثوانٍ =====
   var stUI = { days: 7, page: "", full: null, live: null, err: "", tL: null, tF: null, liveAt: 0 };
   // سجل الإشعارات: كل ما مرّ على الجرس محفوظ دائماً في Firestore (hubFeed = أحداث الأقسام، wsNotifs = إشعارات شخصية) — يُحمَّل عند الطلب فقط
@@ -5209,7 +5353,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { k: "media", l: "المناسبات والإعلام", ic: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M3.5 16l5-4.5 4 3.5 2.5-2 5 4"/>', s: ["events", "designs", "photos"] },
     { k: "cal", l: "التقويم", ic: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8.5 14h2M13.5 14h2M8.5 17h2"/>', s: ["calendars", "sponsor"] },
     { k: "prog", l: "البرامج والمالية", ic: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M16 7.5h4.5M16 11h4.5M17.5 14.5h3"/>', s: ["roster", "cv", "bldg"] },
-    { k: "archive", l: "الأرشفة", ic: '<rect x="8" y="3" width="8" height="18" rx="1.5"/><path d="M8 7.5h8M10 11v5M14 11v5"/>', s: ["labels"] },
+    { k: "archive", l: "الأرشفة", ic: '<rect x="8" y="3" width="8" height="18" rx="1.5"/><path d="M8 7.5h8M10 11v5M14 11v5"/>', s: ["labels", "heritage"] },
     { k: "stats", l: "الإحصائيات", ic: '<path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>', s: ["stats", "suggest"] }
   ];
   var navgOpen = "";
@@ -5274,6 +5418,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(tab.dataset.section === "cv") cvOpen();
       if(tab.dataset.section === "stats") stOpen();
       if(tab.dataset.section === "suggest") sgOpen();
+      if(tab.dataset.section === "heritage") htOpen();
     });
   });
 
