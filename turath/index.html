@@ -55,6 +55,21 @@
   .steps div{background:rgba(255,255,255,.75); border:1px solid #fff; border-radius:20px; padding:14px 16px; display:flex; gap:12px; align-items:center; font-size:14px; color:var(--ink-2); line-height:1.7;}
   .steps b{flex:none; width:34px; height:34px; border-radius:12px; background:var(--teal-deep); color:var(--sun); display:flex; align-items:center; justify-content:center; font-size:15px;}
 
+
+  /* ضمان الحقوق */
+  .rights{margin-top:26px; border-radius:30px; padding:26px 26px 22px; color:#fff; background:linear-gradient(150deg, #3E5E5D 0%, #324C4B 55%, #263B3A 100%); box-shadow:0 24px 60px rgba(50,76,75,.28); position:relative; overflow:hidden;}
+  .rights::after{content:""; position:absolute; width:340px; height:340px; left:-120px; top:-150px; border-radius:50%; background:radial-gradient(circle, rgba(217,180,143,.22), transparent 65%); pointer-events:none;}
+  .rights .rh{display:flex; align-items:center; gap:14px; position:relative;}
+  .rights .sh{flex:none; width:58px; height:58px; border-radius:18px; background:var(--sun); color:var(--teal-deep); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(0,0,0,.18);}
+  .rights .sh svg{width:30px; height:30px;}
+  .rights h2{font-size:23px; font-weight:700; line-height:1.4;}
+  .rights h2 small{display:block; font-size:14px; font-weight:400; color:#D7E2E0; margin-top:2px;}
+  .rights ul{list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; position:relative;}
+  .rights li{display:flex; gap:11px; align-items:flex-start; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:18px; padding:13px 14px; font-size:14.5px; line-height:1.85; color:#EEF3F2;}
+  .rights li b{color:#fff; font-weight:600;}
+  .rights li i{flex:none; width:26px; height:26px; border-radius:50%; background:var(--sun); color:var(--teal-deep); font-style:normal; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; margin-top:2px;}
+  .rights .rf{margin-top:14px; font-size:13px; color:#C9D6D4; position:relative; line-height:1.8;}
+  .rights .rf b{color:var(--sun);}
   /* البطاقة الرئيسية */
   .card{background:var(--paper); border-radius:30px; padding:24px; box-shadow:0 24px 60px rgba(20,28,27,.12); position:relative; margin-top:26px;}
   .card::before{content:""; position:absolute; inset:10px; border:1.5px dashed rgba(184,141,102,.25); border-radius:22px; pointer-events:none;}
@@ -121,7 +136,7 @@
   .done-box .btns button{background:var(--teal-deep);}
 
   @media (max-width:820px){ .hero{grid-template-columns:1fr; gap:10px; margin-top:28px;} .frames{height:250px; max-width:360px; margin:0 auto; width:100%;} .steps{grid-template-columns:1fr;} }
-  @media (max-width:600px){ .card{padding:16px; border-radius:24px;} .card::before{inset:7px;} .ph{grid-template-columns:1fr; padding:10px;} .thumb{aspect-ratio:16 / 10;} .row{grid-template-columns:1fr;} }
+  @media (max-width:600px){ .rights{padding:20px 16px 18px; border-radius:24px;} .rights ul{grid-template-columns:1fr;} .rights h2{font-size:20px;} .card{padding:16px; border-radius:24px;} .card::before{inset:7px;} .ph{grid-template-columns:1fr; padding:10px;} .thumb{aspect-ratio:16 / 10;} .row{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
@@ -146,6 +161,20 @@
     <div><b>3</b>اضغط «أرسل الصور» وخلاص.</div>
   </div>
 
+
+  <section class="rights" aria-labelledby="rightsT">
+    <div class="rh">
+      <span class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <h2 id="rightsT">حقوقك في الصورة محفوظة<small>سواء كنت المصوّر، أو صاحب الصورة، أو اللي وثّقها أو أرشفها</small></h2>
+    </div>
+    <ul>
+      <li><i>1</i><span><b>الصورة تبقى ملكك.</b> رفعها هنا ما ينقل ملكيتها للجمعية، وحقوقها تبقى لصاحبها.</span></li>
+      <li><i>2</i><span><b>اسمك ينذكر دائماً.</b> أي عرض أو نشر للصورة يكون معه اسم المصوّر أو المصدر اللي تكتبه.</span></li>
+      <li><i>3</i><span><b>للتوثيق فقط، بدون أي استخدام تجاري.</b> ما تنباع الصورة ولا تنعطى لأي جهة تجارية.</span></li>
+      <li><i>4</i><span><b>القرار بيدك.</b> تقدر تطلب تعديل اسم صاحب الصورة أو حذفها من الأرشيف في أي وقت، ونتواصل معك على رقمك.</span></li>
+    </ul>
+    <p class="rf">لأي طلب يخص صورك، تواصل مع جمعية العوامية الخيرية على <b dir="ltr">@awamiacharity</b>، أو رد على الرقم اللي نتواصل معك منه.</p>
+  </section>
   <div class="card" id="card">
     <div id="form">
       <div class="note">
@@ -169,7 +198,7 @@
           <div class="row"><input class="in" id="nm" maxlength="80" placeholder="اسمك *" autocomplete="name" /><input class="in" id="phn" maxlength="15" inputmode="tel" placeholder="جوالك * مثلاً 05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" /></div>
         </div>
         <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <label class="agree"><input type="checkbox" id="ok" checked /><span>أوافق إن الجمعية تحفظ هذي الصور في أرشيفها وتستخدمها في توثيق تاريخ المنطقة، مع ذكر المصور أو المصدر إذا كان معروف.</span></label>
+        <label class="agree"><input type="checkbox" id="ok" checked /><span>أوافق إن الجمعية تحفظ هذي الصور في أرشيفها وتستخدمها في توثيق تاريخ المنطقة بدون أي استخدام تجاري، مع ذكر المصوّر أو المصدر، وتبقى ملكيتها لأصحابها حسب <a href="#rightsT" style="color:var(--teal-deep);font-weight:600;text-decoration:underline">ضمان الحقوق</a>.</span></label>
         <button type="button" class="send" id="send">أرسل الصور</button>
         <div class="gerr" id="gerr" role="alert"></div>
       </div>
@@ -233,7 +262,7 @@
           '<div class="fields">' +
             '<div class="f"><label>موقع الصورة <em>*</em> <span>(وين انتصورت؟)</span></label><input class="in" data-k="place" list="places" maxlength="120" placeholder="مثلاً: العوامية — حي الجميمة، أو سوق القطيف" /></div>' +
             '<div class="row">' +
-              '<div class="f"><label>المصوّر أو مصدر الصورة <span>(اختياري)</span></label><input class="in" data-k="source" maxlength="120" placeholder="مثلاً: أرشيف العائلة، أو اسم المصور" /></div>' +
+              '<div class="f"><label>المصوّر أو المصدر <span>(اختياري، وينذكر مع الصورة)</span></label><input class="in" data-k="source" maxlength="120" placeholder="اسم المصور، أو اللي وثّقها أو أرشفها" /></div>' +
               '<div class="f"><label>تاريخ الصورة <span>(اختياري، ولو تقريبي)</span></label><input class="in" data-k="taken" maxlength="60" placeholder="مثلاً: 1975، أو الثمانينات" /></div>' +
             '</div>' +
             '<div class="bar"><i></i></div><div class="msg"></div>' +
