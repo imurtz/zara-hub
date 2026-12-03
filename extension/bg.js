@@ -39,14 +39,55 @@ async function readOne(tabId, a) {
   }
   return r;
 }
+
+// ===== عدد نشرات X بالسنة: بحث X المتقدم (from: + since/until) شهر شهر، وعدّ التغريدات مع التمرير =====
+// الأشهر المنتهية تُعدّ مرة وتُحفظ؛ الشهر الحالي يُعاد كل يوم. أول مرة تاخذ وقت (حتى 8 أشهر في كل تشغيل).
+const X_USER = "Awamiacharity", X_FROM = "2025-01";
+async function xCountPage(user) {
+  const ids = new Set(); let idle = 0, last = 0;
+  for (let i = 0; i < 150 && idle < 4; i++) {
+    document.querySelectorAll('article a[href*="/status/"] time').forEach((t) => { const a = t.closest("a"), m = a && a.getAttribute("href").match(/\/([^/]+)\/status\/(\d+)/); if (m && m[1].toLowerCase() === user.toLowerCase()) ids.add(m[2]); });
+    window.scrollBy(0, 2500); await new Promise((r) => setTimeout(r, 1300));
+    if (ids.size === last) idle++; else { idle = 0; last = ids.size; }
+  }
+  const err = /Something went wrong|حدث خطأ|Rate limit/i.test(document.body.innerText) && !ids.size;
+  return { n: ids.size, err };
+}
+const ym = (d) => d.toISOString().slice(0, 7);
+function nextMonth(m) { const [y, mo] = m.split("-").map(Number); return mo === 12 ? (y + 1) + "-01" : y + "-" + String(mo + 1).padStart(2, "0"); }
+async function xPosts(tabId) {
+  const now = new Date(Date.now() + 3 * 3600e3), cur = ym(now);
+  const { xMonths = {} } = await chrome.storage.local.get(["xMonths"]);
+  let budget = 8;
+  for (let m = X_FROM; m <= cur && budget > 0; m = nextMonth(m)) {
+    const rec = xMonths[m];
+    if (rec && rec.final) continue;
+    if (rec && m === cur && rec.day === ksaDay()) continue;
+    budget--;
+    const q = encodeURIComponent("from:" + X_USER + " since:" + m + "-01 until:" + nextMonth(m) + "-01");
+    await chrome.tabs.update(tabId, { url: "https://x.com/search?q=" + q + "&src=typed_query&f=live" });
+    await waitLoad(tabId, 25000); await sleep(4000);
+    try {
+      const [x] = await chrome.scripting.executeScript({ target: { tabId }, func: xCountPage, args: [X_USER] });
+      const r = x.result || {};
+      if (!r.err) xMonths[m] = { n: r.n, day: ksaDay(), final: m < cur && ksaDay() >= nextMonth(m) + "-03" };
+    } catch (e) {}
+  }
+  await chrome.storage.local.set({ xMonths });
+  const years = {};
+  for (let m = X_FROM; m <= cur; m = nextMonth(m)) { const y = m.slice(0, 4); years[y] = years[y] || { n: 0, months: 0, need: 0 }; years[y].need++; if (xMonths[m]) { years[y].n += xMonths[m].n; years[y].months++; } }
+  Object.keys(years).forEach((y) => { years[y].complete = years[y].months === years[y].need; });
+  return { months: xMonths, years };
+}
 async function collect(reason) {
   if (running) return running;
   running = (async () => {
     const win = await chrome.windows.create({ url: "about:blank", state: "minimized", focused: false });
     const tabId = win.tabs[0].id, results = {};
-    try { for (const a of ACC) results[a.k] = await readOne(tabId, a); }
+    let xp = null;
+    try { for (const a of ACC) results[a.k] = await readOne(tabId, a); try { xp = await xPosts(tabId); } catch (e) {} }
     finally { try { await chrome.windows.remove(win.id); } catch (e) {} }
-    const run = { day: ksaDay(), t: Date.now(), reason, results };
+    const run = { day: ksaDay(), t: Date.now(), reason, results, xYears: xp && xp.years };
     await chrome.storage.local.set({ last: run, pending: run });
     return run;
   })();

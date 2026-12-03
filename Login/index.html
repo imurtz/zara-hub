@@ -19059,7 +19059,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     msExt.saving = true;
     var ks = Object.keys(run.results).filter(function(k){ var r = run.results[k]; return r && r.ready && !r.approx && r.followers != null; });
     var chain = Promise.resolve();
-    ks.forEach(function(k){ chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/manual", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ plat: k, day: run.day, followers: run.results[k].followers, by: "إضافة Chrome" }) }); }); }); });
+    // نشرات X بالسنة (من البحث المتقدم) → أرقام السنوات p:x — فقط السنة اللي اكتمل عدّ أشهرها
+    Object.keys(run.xYears || {}).forEach(function(y){ var xv = run.xYears[y]; if(!xv || !xv.complete) return; ks.push("x:" + y);
+      chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/base", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ year: y, k: "p:x", v: xv.n, by: "إضافة Chrome" }) }); }); }); });
+    ks.forEach(function(k){ if(k.indexOf("x:") === 0) return; chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/manual", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ plat: k, day: run.day, followers: run.results[k].followers, by: "إضافة Chrome" }) }); }); }); });
     chain.then(function(){ window.postMessage({ zaraHub: 1, type: "ack", t: run.t }, location.origin); msExt.saving = false; if(ks.length && docUI.tab === "media"){ msLoad(); } })
       .catch(function(){ msExt.saving = false; });
   }
@@ -19076,6 +19079,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var r = (msExt.last && msExt.last.results) || {};
     h += '<p class="ms-note">الإضافة شغّالة (v' + escapeHTML(msExt.v) + '). تسحب تلقائياً أول ما يشتغل المتصفح كل يوم، والأرقام تنحفظ لما تنفتح البوابة.' + (msExt.last ? ' آخر سحب: ' + escapeHTML(new Date(msExt.last.t).toLocaleString("ar-SA-u-nu-latn")) : '') + '</p>';
     h += '<div class="ms-ext">' + Object.keys(MS_EXT_N).map(function(k){ var x = r[k] || {}; return '<div><b>' + MS_EXT_N[k] + '</b><span>' + (x.ready ? msNum(x.followers) + (x.approx ? ' ≈ <i>تقريبي — أدخل واتساب يدوياً تحت</i>' : '') : '<i>' + escapeHTML(x.err || (msExt.last ? "ما انقرى" : "—")) + '</i>') + '</span></div>'; }).join("") + '</div>';
+    var xy = (msExt.last && msExt.last.xYears) || null;
+    if(xy) h += '<p class="ms-note">نشرات X (عدّ من البحث المتقدم): ' + Object.keys(xy).map(function(y){ var v = xy[y]; return y + ': <b>' + msNum(v.n) + '</b>' + (v.complete ? '' : ' (اكتمل ' + v.months + ' من ' + v.need + ' شهر — يكمل مع السحب الجاي)'); }).join(' · ') + '</p>';
     h += '<button type="button" class="btn-secondary" data-ms="ext-run"' + (msExt.busy ? ' disabled' : '') + '>' + (msExt.busy ? "جارٍ السحب… (دقيقة تقريباً)" : "اسحب الأرقام الحين") + '</button></div>';
     return h;
   }
@@ -19090,7 +19095,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var c = msCalc(d), y = d.year, pv = d.prev, st = d.status || {};
     var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? (s.by === "إضافة Chrome" ? "الإضافة · " : "آخر إدخال ") + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
     html += '<div class="report-section-card rp-card"><h3>عدد المتابعين</h3>' + msTable(["المنصة", pv, y, "النمو"], folRows, "المجموع") + '</div>';
-    html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels" || p[0] === "facebook") ? "تلقائي" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
+    html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels" || p[0] === "facebook") ? "تلقائي" : p[0] === "x" ? "الإضافة" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
     html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], p[0] === "assoc" ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
       '<p class="ms-note">«أخبار الجمعية» تُعدّ من صفحة الأخبار في awamiach.sa. الأقسام الثلاثة الباقية تُدخل من «أرقام السنوات» تحت.</p></div>';
     // أرقام إضافية: وصول وتفاعل إنستقرام، أعلى المنشورات، النمو الشهري

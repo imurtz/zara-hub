@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "زارة — أرقام التواصل",
   "short_name": "أرقام زارة",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "يجمع أرقام متابعي حسابات جمعية العوامية الخيرية (تيك توك، X، لينكدإن، سناب، تيليجرام، واتساب) من متصفحك ويرسلها لإحصائيات الإعلام في بوابة زارة.",
   "permissions": ["tabs", "scripting", "alarms", "storage"],
   "host_permissions": [
