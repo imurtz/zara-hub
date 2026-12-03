@@ -2341,6 +2341,7 @@
   .ws-rem-form{display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:16px; padding:10px; margin-bottom:10px;}
   .ws-rem-form input, .ws-rem-form select{height:40px; border:1px solid var(--line); background:var(--field); border-radius:10px; padding:0 10px; font:inherit; font-size:13.500px;}
   .ws-rem-form #wsRemTitle{flex:1 1 220px;}
+  .ws-rem-note{font-size:12.5px; color:var(--ink-soft); padding:0 4px;}
   .ws-rem-aud{flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px 14px; padding:8px 10px; border:1px dashed var(--line); border-radius:12px; font-size:13px;}
   .ws-rem-aud label{display:inline-flex; align-items:center; gap:6px; cursor:pointer;}
   .ws-rem-form .btn-primary{height:40px; padding:0 18px;}
@@ -16999,6 +17000,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function wsCanManage(){ var r = wsRole(); return r === "admin" || r === "pm"; }
   function wsIsAdmin(){ return !!currentUser && currentUser.role === "admin"; }
+  // التذكير يعدّله/يحذفه اللي سوّاه، والمدير يعدّل الكل
+  function wsCanEditEvent(ev){ return !!ev && !!currentUser && (wsCanManage() || ev.createdBy === currentUser.id); }
   // جمهور التذكير: «الكل» (كل موظفي المهام) أو قائمة موظفين محددين — الأدمن يشوف الكل دائماً
   function wsEventForMe(ev){
     if(!ev) return false;
@@ -17208,7 +17211,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     loadDates().forEach(function(d){
       if(!d || !d.id || !d.date || has(ws.events, d.id)) return;
-      wsSet("wsEvents", { id: d.id, title: d.title || d.name || "موعد", details: d.note || "", date: d.date, time: "", category: "موعد", banner: "", notifyDays: [14, 7, 3, 1, 0], budget: null, vendors: [], createdAt: Date.now(), migrated: true });
+      wsSet("wsEvents", { id: d.id, title: d.title || d.name || "موعد", details: d.note || "", date: d.date, time: "", category: "موعد", banner: "", notifyDays: [14, 7, 3, 1, 0], budget: null, vendors: [], createdAt: Date.now(), migrated: true, aud: [currentUser.id], createdBy: currentUser.id });
       n++;
     });
     try{ localStorage.setItem(FLAG, String(Date.now())); }catch(e){}
@@ -17639,7 +17642,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<span class="ws-ev-title">' + escapeHTML(ev.title) + '</span>' +
       '<span class="ws-ev-meta">' + escapeHTML(ev.category || "فعالية") + ' · ' + wsFmtDate(ev.date) + (wsIsTime(ev.time) ? ' · ' + wsFmtClock(ev.time) : '') + '</span>' +
       (nr ? '<span class="ws-ev-next">🔔 ' + nr + '</span>' : '') +
-      wsActIcons("event", ev.id, wsCanManage(), wsCanManage()) +
+      wsActIcons("event", ev.id, wsCanEditEvent(ev), wsCanEditEvent(ev)) +
       (rd ? '<span class="ws-ready"><span><i style="width:' + rd.pct + '%"></i></span>جاهزية ' + rd.pct + '%</span>' : '') +
     '</button>';
   }
@@ -17719,7 +17722,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function wsDeleteEventById(id){
     var ev = ws.events.find(function(x){ return x.id === id; });
-    if(!ev || !wsCanManage()) return false;
+    if(!ev || !wsCanEditEvent(ev)) return false;
     if(!confirm("متأكد تبي تحذف «" + ev.title + "»؟\nتقدر ترجعه من «سلة المحذوفات» خلال 30 يوم.")) return false;
     wsLog("حذف فعالية", ev.title); wsDel("wsEvents", ev.id);
     ws.tasks.forEach(function(t){ if((t.eventIds || []).indexOf(id) > -1) wsPatchTask(t, { eventIds: t.eventIds.filter(function(x){ return x !== id; }) }, ""); });
@@ -17739,12 +17742,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   // يضيف فعالية/تذكير طويل الأمد يظهر في المربعات فوق، مع جدول التنبيه
   function wsAddEvent(p){
-    if(!wsCanManage()) return "رفض: إضافة الفعاليات والتذكيرات للمدير أو مدير المشاريع";
+    if(wsRole() === "viewer") return "رفض: صلاحيتك في المهام قراءة فقط";
     var title = String(p.title || "").trim().slice(0, 120);
     if(!title || !isValidDateStr(p.date)) return "رفض: لازم اسم وتاريخ";
     var nd = String(p.notify || "10,5,1,0").split(/[,،\s]+/).map(Number).filter(function(n){ return !isNaN(n) && n >= 0; });
     var ev = { id: wsId("evt"), title: title, details: String(p.details || "").slice(0, 1000), date: p.date, time: wsIsTime(p.time) ? p.time : "", category: p.category || "فعالية", banner: "", notifyDays: nd.length ? nd : [10, 5, 1, 0], budget: null, vendors: [], createdAt: Date.now(), createdBy: currentUser.id };
-    ev.aud = Array.isArray(p.aud) && p.aud.length ? p.aud.slice(0, 60) : ["all"]; if(!ev.createdBy) ev.createdBy = currentUser.id;
+    // الموظف: التذكير له هو بس. المدير: للكل أو لموظفين محددين
+    ev.aud = !wsCanManage() ? [currentUser.id] : (Array.isArray(p.aud) && p.aud.length ? p.aud.slice(0, 60) : ["all"]); ev.createdBy = currentUser.id;
     wsSet("wsEvents", ev); wsLog("أضاف تذكيراً", ev.title);
     return ev;
   }
@@ -17891,14 +17895,15 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var upcoming = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return d != null && d >= 0; })
       .sort(function(a, b){ var da = wsDaysTo(a.date), db_ = wsDaysTo(b.date); return ((da < 7 ? 0 : 1) - (db_ < 7 ? 0 : 1)) || (da - db_); });
     var html = "";
-    var canEv = manage;
+    var canEv = wsRole() !== "viewer";
     if(upcoming.length || canEv) html += '<div class="ws-strip"><div class="ws-strip-head"><b>الفعاليات والتذكيرات</b><span class="ws-ev-legend"><i class="l1"></i>يوم <i class="l5"></i>5 أيام <i class="l10"></i>10 أيام <i class="lx"></i>أبعد</span><span class="ws-strip-actions">' + (canEv ? '<button type="button" class="ws-pill ws-pill--deep" data-ws="rem-form">' + WSI.plus + ' تذكير / فعالية</button>' : '') + '</span></div>' +
       (canEv && wsUI.remForm ? '<div class="ws-rem-form"><input type="text" id="wsRemTitle" placeholder="وش المناسبة؟ مثال: حفل التكريم" maxlength="120"/>' +
         '<input type="date" id="wsRemDate" value="' + toISODate(new Date(Date.now() + 7 * 86400000)) + '"/><input type="time" id="wsRemTime"/>' +
         '<select id="wsRemCat"><option>فعالية</option><option>تذكير</option><option>موعد</option><option>حملة</option><option>اجتماع</option></select>' +
         '<select id="wsRemNotify" title="متى أذكّرك"><option value="10,5,1,0">ذكّرني قبل 10 و5 أيام ويوم</option><option value="30,14,7,3,1,0">ذكّرني قبل شهر وأسبوعين وأسبوع</option><option value="3,1,0">ذكّرني قبل 3 أيام ويوم</option><option value="1,0">ذكّرني قبل يوم بس</option></select>' +
-        '<select id="wsRemAud" title="لمن يطلع التذكير"><option value="all">لكل موظفي المهام</option><option value="pick">لموظفين محددين…</option></select>' +
-        '<div class="ws-rem-aud" id="wsRemAudList" hidden>' + wsTaskStaff().map(function(e){ return '<label><input type="checkbox" value="' + escapeHTML(e.id) + '"' + (e.id === currentUser.id ? " checked" : "") + '/> ' + escapeHTML(e.name || e.email) + '</label>'; }).join("") + '</div>' +
+        (manage ? '<select id="wsRemAud" title="لمن يطلع التذكير"><option value="all">لكل موظفي المهام</option><option value="pick">لموظفين محددين…</option><option value="me">لي أنا بس</option></select>' +
+        '<div class="ws-rem-aud" id="wsRemAudList" hidden>' + wsTaskStaff().map(function(e){ return '<label><input type="checkbox" value="' + escapeHTML(e.id) + '"' + (e.id === currentUser.id ? " checked" : "") + '/> ' + escapeHTML(e.name || e.email) + '</label>'; }).join("") + '</div>'
+          : '<span class="ws-rem-note">🔒 التذكير لك أنت بس</span>') +
         '<button type="button" class="btn-primary" data-ws="rem-save">حفظ</button><button type="button" class="ws-pill" data-ws="rem-form">إلغاء</button></div>' : '') +
       (upcoming.length ? '<div class="ws-strip-row">' + upcoming.map(wsEventCardHTML).join("") + '</div>' : '<p class="ws-empty" style="text-align:start;">ما فيه تذكيرات قادمة. اضغط «+ تذكير / فعالية» وحط التاريخ والوقت.</p>') + '</div>';
     var guideSeen = false; try{ guideSeen = localStorage.getItem("zaraHub.wsGuide") === "1"; }catch(e){}
@@ -18074,7 +18079,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return html;
   }
   function wsEventDrawerHTML(ev){
-    var manage = wsCanManage(), dis = manage ? "" : " disabled", rd = wsEventReadiness(ev), d = wsDaysTo(ev.date);
+    var manage = wsCanEditEvent(ev), dis = manage ? "" : " disabled", rd = wsEventReadiness(ev), d = wsDaysTo(ev.date);
     var html = wsHead("تفاصيل الفعالية", d == null ? "" : d < 0 ? "انتهت منذ " + dayWordAr(-d) : d === 0 ? "اليوم" : "باقي " + dayWordAr(d));
     html += '<input type="text" class="ws-title-inp" data-wse="title" value="' + escapeHTML(ev.title) + '" placeholder="عنوان الفعالية"' + dis + '/>';
     html += '<div class="ws-grid2">' + wsField("التاريخ", '<input type="date" data-wse="date" value="' + (ev.date || "") + '"' + dis + '/>') + wsField("الوقت", '<input type="time" data-wse="time" value="' + (ev.time || "") + '"' + dis + '/>') +
@@ -18286,6 +18291,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(!rt){ showToast("اكتب اسم المناسبة"); break; }
         if(!isValidDateStr(rdte)){ showToast("حدّد التاريخ"); break; }
         var audSel = document.getElementById("wsRemAud"), aud = ["all"];
+        if(audSel && audSel.value === "me") aud = [currentUser.id];
         if(audSel && audSel.value === "pick"){
           aud = [].slice.call(document.querySelectorAll("#wsRemAudList input:checked")).map(function(x){ return x.value; });
           if(!aud.length){ showToast("اختر موظف واحد على الأقل"); break; }
@@ -18359,7 +18365,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       case "new-event": {
         if(!wsCanManage()) break;
         var d14 = new Date(); d14.setDate(d14.getDate() + 14);
-        var ne = { id: wsId("evt"), title: "فعالية جديدة", details: "", date: toISODate(d14), time: "", category: "فعالية", banner: "", notifyDays: [14, 7, 3, 1, 0], budget: null, vendors: [], createdAt: Date.now() };
+        var ne = { id: wsId("evt"), title: "فعالية جديدة", details: "", date: toISODate(d14), time: "", category: "فعالية", banner: "", notifyDays: [14, 7, 3, 1, 0], budget: null, vendors: [], createdAt: Date.now(), aud: ["all"], createdBy: currentUser.id };
         wsSet("wsEvents", ne); wsLog("أنشأ فعالية", ne.title); wsOpenDrawer("event", ne.id); break;
       }
       case "new-project": {
@@ -22275,10 +22281,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       editEvent: function(p){
         if(!currentUser) return "رفض: الموظف غير مسجّل دخول";
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }
-        if(!wsCanManage()) return "رفض: تعديل الفعاليات والتذكيرات للمدير أو مدير المشاريع";
         p = p || {};
         var ev = ws.events.find(function(x){ return x.id === String(p.id || ""); });
         if(!ev) return "رفض: ما لقيت التذكير. استدعِ zara_get_tasks وخذ المعرّف من reminders";
+        if(!wsCanEditEvent(ev)) return "رفض: تعديل هذا التذكير لصاحبه أو للمدير";
         if(p.action === "delete"){
           wsLog("حذف فعالية", ev.title + " (عبر المساعد)"); wsDel("wsEvents", ev.id, { via: "المساعد" });
           ws.tasks.forEach(function(t){ if((t.eventIds || []).indexOf(ev.id) > -1) wsPatchTask(t, { eventIds: t.eventIds.filter(function(x){ return x !== ev.id; }) }, ""); });
