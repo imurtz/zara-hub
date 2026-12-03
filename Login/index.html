@@ -1855,6 +1855,18 @@
   .ws-icon-btn > i{position:absolute; top:-3px; inset-inline-end:-3px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#C4483B; color:#fff; font-style:normal; font-size:10.500px; font-weight:600; display:flex; align-items:center; justify-content:center; border:2px solid #fff;}
   .ws-bell-wrap{position:relative;}
   .ws-bell{position:absolute; top:48px; inset-inline-end:0; z-index:40; width:min(340px, 86vw); max-height:60vh; overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:22px; padding:8px; box-shadow:0 2px 4px rgba(20,28,27,.04), 0 24px 60px rgba(20,28,27,.18);}
+  .zs-box{max-width:460px; max-height:88vh; overflow-y:auto;}
+  .zs-sec{border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-top:10px;}
+  .zs-sec > b{display:block; font-size:13.5px; margin-bottom:6px; color:var(--teal-dark);}
+  .zs-chk{display:flex !important; align-items:flex-start; gap:8px; margin:6px 0 !important; font-size:13.5px !important; cursor:pointer;}
+  .zs-chk input{width:auto !important; margin-top:4px;} .zs-chk small{display:block; font-size:11.5px; color:var(--ink-soft);}
+  .zs-pill{display:inline-flex !important; margin:0 !important; cursor:pointer;} .zs-pill input{display:none;}
+  .zs-pill span{display:inline-block; font-size:12px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:#fff;}
+  .zs-pill input:checked + span{background:var(--teal); color:#fff; border-color:var(--teal);}
+  .zs-inline{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0 2px; font-size:12.5px; color:var(--ink-2);}
+  .zs-inline input[type=time], .zs-inline select{width:auto !important; padding:6px 10px !important; font-size:13px !important;}
+  .zs-inline input[type=range]{width:150px !important; padding:0 !important; accent-color:var(--teal);}
+  .za-card--sum{border-color:#E0A33A; box-shadow:0 0 0 3px rgba(224,163,58,.15), 0 14px 40px rgba(20,40,40,.22);}
   .za-set{border-top:1px solid var(--line); margin-top:6px; padding:10px 10px 6px; font-size:12.5px;}
   .za-set > b{display:block; font-size:13px; margin-bottom:6px;}
   .za-row{display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:6px;} .za-row > span{color:var(--ink-soft);}
@@ -17092,46 +17104,128 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     return out.filter(function(n){ return !dismissed[n.key]; });
   }
-  // ===== تنبيهات المواعيد داخل البوابة: قبل وقت المهمة/الفعالية وعند حلوله (صوت + بطاقة + إشعار الجهاز) =====
-  var Z_ALERT_LEADS = [5, 15, 30, 60];
+  // ===== تنبيهات المواعيد داخل البوابة: كل موظف يرتّبها على كيفه (تُحفظ بجهازه وبحسابه) =====
+  var Z_ALERT_LEADS = [5, 10, 15, 30, 60, 120];
+  var Z_ALERT_DEF = { leads: [15], atDue: true, tasks: true, byMe: false, events: true, sound: "bell", volume: 0.7, repeat: 1, snooze: 10,
+    sticky: true, device: true, quiet: false, quietFrom: "22:00", quietTo: "07:00", friday: true, morning: true, morningAt: "08:00" };
+  var Z_SOUNDS = { bell: "جرس", soft: "نغمة هادئة", strong: "منبّه قوي", none: "بدون صوت" };
+  var _zCfgCache = null;
   function zAlertCfg(){
+    if(_zCfgCache) return _zCfgCache;
     var c = {}; try{ c = JSON.parse(localStorage.getItem("zaraHub.alert") || "{}"); }catch(e){}
-    return { lead: Z_ALERT_LEADS.indexOf(c.lead) > -1 ? c.lead : 15, sound: c.sound !== false };
+    if(typeof c.lead === "number" && !c.leads) c.leads = [c.lead];          // ترقية الإعداد القديم
+    if(c.sound === true) c.sound = "bell"; if(c.sound === false) c.sound = "none";
+    var o = Object.assign({}, Z_ALERT_DEF, c);
+    o.leads = (Array.isArray(o.leads) ? o.leads : [15]).filter(function(m){ return Z_ALERT_LEADS.indexOf(m) > -1; }).sort(function(x, y){ return y - x; });
+    if(!Z_SOUNDS[o.sound]) o.sound = "bell";
+    ["quietFrom", "quietTo", "morningAt"].forEach(function(k){ if(!wsIsTime(o[k])) o[k] = Z_ALERT_DEF[k]; });
+    return (_zCfgCache = o);
   }
-  function zAlertSet(p){ try{ localStorage.setItem("zaraHub.alert", JSON.stringify(Object.assign(zAlertCfg(), p))); }catch(e){} }
+  function zAlertSet(p, sync){
+    var o = Object.assign({}, zAlertCfg(), p); delete o.lead; _zCfgCache = null;
+    try{ localStorage.setItem("zaraHub.alert", JSON.stringify(o)); }catch(e){}
+    if(sync !== false && currentUser && !WS_LOCAL){
+      try{ db.collection("wsMeta").doc("alerts_" + currentUser.id).set(Object.assign({ uid: currentUser.id, at: Date.now() }, o)).catch(function(){}); }catch(e){}
+    }
+  }
+  function zAlertPull(){
+    if(!currentUser || WS_LOCAL) return;
+    db.collection("wsMeta").doc("alerts_" + currentUser.id).get().then(function(d){
+      if(d.exists){ var v = d.data(); delete v.uid; delete v.at; zAlertSet(v, false); }
+    }).catch(function(){});
+  }
   function zAlertFired(){ try{ return JSON.parse(localStorage.getItem("zaraHub.alertFired." + wsToday()) || "{}"); }catch(e){ return {}; } }
   function zAlertMark(key, val){
     var f = zAlertFired(); f[key] = val == null ? 1 : val;
     try{ localStorage.setItem("zaraHub.alertFired." + wsToday(), JSON.stringify(f)); }catch(e){}
   }
-  function zAlertSettingsHTML(){
-    var c = zAlertCfg(), perm = (typeof Notification !== "undefined") ? Notification.permission : "unsupported";
-    return '<div class="za-set"><b>⏰ تنبيه المواعيد</b><div class="za-row"><span>نبّهني قبل:</span>' +
-      Z_ALERT_LEADS.map(function(m){ return '<button type="button" class="ws-pill' + (c.lead === m ? ' on' : '') + '" data-ws="alert-lead" data-v="' + m + '">' + (m === 60 ? "ساعة" : m + " د") + '</button>'; }).join("") + '</div>' +
-      '<div class="za-row"><button type="button" class="ws-pill' + (c.sound ? ' on' : '') + '" data-ws="alert-sound">' + (c.sound ? "🔔 الصوت شغّال" : "🔕 بدون صوت") + '</button>' +
-      (perm === "granted" ? '<span class="za-ok">✓ إشعارات الجهاز مفعّلة</span>' : perm === "denied" ? '<span class="za-no">إشعارات الجهاز مقفولة من المتصفح</span>' : perm === "unsupported" ? '' :
-        '<button type="button" class="ws-pill" data-ws="alert-perm">فعّل إشعارات الجهاز</button>') +
-      '<button type="button" class="ws-pill" data-ws="alert-test">جرّب</button></div>' +
-      '<small>التنبيه يشتغل والبوابة مفتوحة في المتصفح، حتى لو كنت في قسم ثاني أو برنامج ثاني.</small></div>';
+  function zLeadLabel(m){ return m === 60 ? "ساعة" : m === 120 ? "ساعتين" : m + " د"; }
+  function zAlertSummary(){
+    var c = zAlertCfg();
+    if(!c.tasks && !c.events && !c.byMe) return "التنبيهات موقفة";
+    return "قبل " + (c.leads.length ? c.leads.slice().reverse().map(zLeadLabel).join(" و") : "—") + (c.atDue ? " وعند الوقت" : "") + " · " + Z_SOUNDS[c.sound] + (c.quiet ? " · هدوء " + wsFmtClock(c.quietFrom) + "–" + wsFmtClock(c.quietTo) : "");
   }
-  function zAlertAskPerm(){
+  function zAlertSettingsHTML(){
+    return '<div class="za-set"><b>⏰ تنبيه المواعيد</b><small>' + escapeHTML(zAlertSummary()) + '</small>' +
+      '<div class="za-row" style="margin-top:6px"><button type="button" class="ws-pill on" data-ws="alert-settings">⚙️ إعدادات التنبيهات</button><button type="button" class="ws-pill" data-ws="alert-test">جرّب</button></div></div>';
+  }
+  function zAlertAskPerm(cb){
     if(typeof Notification === "undefined"){ showToast("متصفحك ما يدعم إشعارات الجهاز"); return; }
-    Notification.requestPermission().then(function(r){ showToast(r === "granted" ? "تفعّلت إشعارات الجهاز" : "ما تفعّلت — تقدر تسمح لها من إعدادات المتصفح"); wsRender(); });
+    Notification.requestPermission().then(function(r){ showToast(r === "granted" ? "تفعّلت إشعارات الجهاز" : "ما تفعّلت — تقدر تسمح لها من إعدادات المتصفح"); if(cb) cb(); });
+  }
+  function zAlertSettingsOpen(){
+    var c = zAlertCfg(), perm = (typeof Notification !== "undefined") ? Notification.permission : "unsupported";
+    var chk = function(k, label, hint){ return '<label class="zs-chk"><input type="checkbox" data-k="' + k + '"' + (c[k] ? " checked" : "") + '/><span>' + label + (hint ? '<small>' + hint + '</small>' : '') + '</span></label>'; };
+    var ov = document.createElement("div"); ov.className = "pwc-ov";
+    ov.innerHTML = '<form class="pwc-box zs-box"><h3>إعدادات التنبيهات</h3><p class="pwc-sub">رتّبها على راحتك — تنحفظ لحسابك وتشتغل على أي جهاز تدخل منه.</p>' +
+      '<div class="zs-sec"><b>وش ينبّهني عليه؟</b>' + chk("tasks", "مهامي اللي لها وقت اليوم") + chk("byMe", "مهام أسندتها لغيري", "تنبيه بموعدها عشان تتابع") + chk("events", "الفعاليات والتذكيرات اللي لها وقت") + chk("morning", "ملخص الصباح", "أول ما تفتح البوابة بعد الوقت المحدد: كم مهمة عندك اليوم") +
+        '<div class="zs-inline" data-show="morning"><span>وقت الملخص</span><input type="time" data-k="morningAt" value="' + c.morningAt + '"/></div></div>' +
+      '<div class="zs-sec"><b>متى ينبّهني؟</b><div class="za-row">' + Z_ALERT_LEADS.map(function(m){ return '<label class="zs-pill"><input type="checkbox" data-lead="' + m + '"' + (c.leads.indexOf(m) > -1 ? " checked" : "") + '/><span>قبل ' + zLeadLabel(m) + '</span></label>'; }).join("") + '</div>' +
+        chk("atDue", "تنبيه ثاني لما يحين الوقت بالضبط") +
+        '<div class="zs-inline"><span>زر التأجيل</span><select data-k="snooze">' + [5, 10, 15, 30].map(function(m){ return '<option value="' + m + '"' + (c.snooze === m ? " selected" : "") + '>' + m + ' دقايق</option>'; }).join("") + '</select></div></div>' +
+      '<div class="zs-sec"><b>الصوت</b><div class="za-row">' + Object.keys(Z_SOUNDS).map(function(k){ return '<label class="zs-pill"><input type="radio" name="zsSound" data-sound="' + k + '"' + (c.sound === k ? " checked" : "") + '/><span>' + Z_SOUNDS[k] + '</span></label>'; }).join("") + '</div>' +
+        '<div class="zs-inline"><span>مستوى الصوت</span><input type="range" min="0.1" max="1" step="0.1" data-k="volume" value="' + c.volume + '"/></div>' +
+        '<div class="zs-inline"><span>يتكرر</span><select data-k="repeat">' + [1, 2, 3, 5].map(function(n){ return '<option value="' + n + '"' + (c.repeat === n ? " selected" : "") + '>' + (n === 1 ? "مرة وحدة" : n + " مرات") + '</option>'; }).join("") + '</select><button type="button" class="ws-pill" data-zs="hear">▶︎ اسمع</button></div></div>' +
+      '<div class="zs-sec"><b>الشكل والإزعاج</b>' + chk("sticky", "البطاقة تبقى لين أسكّرها", "إذا شلت الصح تختفي بعد دقيقة") +
+        chk("device", "إشعار الجهاز", perm === "granted" ? "مفعّل على هذا الجهاز ✓" : perm === "denied" ? "مقفول من المتصفح — فعّله من إعدادات الموقع" : perm === "unsupported" ? "المتصفح ما يدعمه" : "يحتاج إذن المتصفح مرة وحدة") +
+        (perm === "default" ? '<div class="zs-inline"><button type="button" class="ws-pill" data-zs="perm">اسمح بإشعارات الجهاز</button></div>' : '') +
+        chk("quiet", "وقت هدوء", "بدون صوت ولا إشعار جهاز — البطاقة تطلع بهدوء") +
+        '<div class="zs-inline" data-show="quiet"><span>من</span><input type="time" data-k="quietFrom" value="' + c.quietFrom + '"/><span>إلى</span><input type="time" data-k="quietTo" value="' + c.quietTo + '"/></div>' +
+        chk("friday", "نبّهني يوم الجمعة") + '</div>' +
+      '<div class="pwc-act"><button type="submit" class="btn-primary">حفظ</button><button type="button" class="btn-secondary" data-zs="reset">الافتراضي</button><button type="button" class="btn-secondary" data-zs="close">إلغاء</button></div></form>';
+    document.body.appendChild(ov);
+    var f = ov.querySelector("form");
+    var read = function(){
+      var o = {};
+      f.querySelectorAll("[data-k]").forEach(function(el){ var k = el.dataset.k; o[k] = el.type === "checkbox" ? el.checked : (k === "volume" ? +el.value : (k === "repeat" || k === "snooze") ? +el.value : el.value); });
+      o.leads = [].slice.call(f.querySelectorAll("[data-lead]:checked")).map(function(el){ return +el.dataset.lead; });
+      var sd = f.querySelector("[data-sound]:checked"); o.sound = sd ? sd.dataset.sound : "bell";
+      return o;
+    };
+    var sync = function(){ f.querySelectorAll("[data-show]").forEach(function(el){ var src = f.querySelector('[data-k="' + el.dataset.show + '"]'); el.style.display = src && src.checked ? "" : "none"; }); };
+    sync(); f.addEventListener("change", sync);
+    var close = function(){ ov.remove(); };
+    ov.addEventListener("click", function(e){
+      if(e.target === ov) return close();
+      var b = e.target.closest("[data-zs]"); if(!b) return;
+      if(b.dataset.zs === "close") close();
+      if(b.dataset.zs === "hear"){ var o = read(); zAlertBeep(o, true); }
+      if(b.dataset.zs === "perm") zAlertAskPerm(function(){ close(); zAlertSettingsOpen(); });
+      if(b.dataset.zs === "reset"){ zAlertSet(Object.assign({}, Z_ALERT_DEF)); close(); zAlertSettingsOpen(); showToast("رجعت الإعدادات الافتراضية"); }
+    });
+    f.addEventListener("submit", function(e){
+      e.preventDefault();
+      var o = read();
+      if(!o.leads.length && !o.atDue && (o.tasks || o.events || o.byMe)){ showToast("اختر وقت تنبيه واحد على الأقل"); return; }
+      zAlertSet(o); close(); wsRender(); showToast("انحفظت إعدادات التنبيهات");
+      if(o.device && typeof Notification !== "undefined" && Notification.permission === "default") zAlertAskPerm();
+    });
   }
   var _zCtx = null;
-  function zAlertBeep(){
-    if(!zAlertCfg().sound) return;
+  function zAlertBeep(cfg, force){
+    var c = cfg || zAlertCfg();
+    if(c.sound === "none" || (!force && zAlertQuiet(c))) return;
     try{
       _zCtx = _zCtx || new (window.AudioContext || window.webkitAudioContext)();
       if(_zCtx.state === "suspended") _zCtx.resume();
-      var t0 = _zCtx.currentTime;
-      [0, 0.28, 0.56, 1.2, 1.48, 1.76].forEach(function(dt, i){
-        var o = _zCtx.createOscillator(), g = _zCtx.createGain();
-        o.type = "sine"; o.frequency.value = i % 3 === 2 ? 1046 : 880;
-        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.22);
-        o.connect(g); g.connect(_zCtx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.25);
-      });
+      var pat = c.sound === "soft" ? { notes: [[0, 660, .5], [0.45, 880, .6]], len: 1.3, type: "sine" }
+        : c.sound === "strong" ? { notes: [[0, 1046, .14], [0.16, 1046, .14], [0.32, 1046, .14], [0.48, 1046, .14], [0.75, 1318, .14], [0.91, 1318, .14], [1.07, 1318, .14], [1.23, 1318, .14]], len: 1.6, type: "square" }
+        : { notes: [[0, 880, .22], [0.28, 880, .22], [0.56, 1046, .22]], len: 1.2, type: "sine" };
+      var vol = Math.max(0.05, Math.min(1, +c.volume || 0.7)) * (c.sound === "strong" ? 0.18 : 0.35), t0 = _zCtx.currentTime;
+      for(var r = 0; r < Math.max(1, Math.min(5, +c.repeat || 1)); r++){
+        pat.notes.forEach(function(n){
+          var st = t0 + r * pat.len + n[0], o = _zCtx.createOscillator(), g = _zCtx.createGain();
+          o.type = pat.type; o.frequency.value = n[1];
+          g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + n[2]);
+          o.connect(g); g.connect(_zCtx.destination); o.start(st); o.stop(st + n[2] + 0.03);
+        });
+      }
     }catch(e){}
+  }
+  function zAlertQuiet(c){
+    if(!c.quiet) return false;
+    var d = new Date(), hm = (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    return c.quietFrom <= c.quietTo ? (hm >= c.quietFrom && hm < c.quietTo) : (hm >= c.quietFrom || hm < c.quietTo);
   }
   // تحرير الصوت عند أول تفاعل (المتصفحات تمنع الصوت قبل أي ضغطة)
   document.addEventListener("pointerdown", function zUnlock(){ try{ _zCtx = _zCtx || new (window.AudioContext || window.webkitAudioContext)(); if(_zCtx.state === "suspended") _zCtx.resume(); }catch(e){} document.removeEventListener("pointerdown", zUnlock); }, { once: true });
@@ -17153,58 +17247,84 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return st;
   }
   function zAlertShow(a){
-    var st = zAlertStack();
+    var st = zAlertStack(), c = zAlertCfg(), quiet = zAlertQuiet(c);
     if(st.querySelector('[data-key="' + a.key + '"]')) return;
     var card = document.createElement("div");
-    card.className = "za-card za-card--" + (a.now ? "now" : "soon"); card.dataset.key = a.key; card.setAttribute("role", "alert");
-    card.innerHTML = '<div class="za-ic">' + (a.now ? "⏰" : "🔔") + '</div><div class="za-tx"><small>' + (a.kind === "event" ? "فعالية / موعد" : "مهمة") + '</small><b>' + escapeHTML(a.title) + '</b><span>' + escapeHTML(a.when) + '</span></div>' +
-      '<div class="za-btns">' + (a.ref ? '<button type="button" data-za="open">افتح</button>' : '') + (a.snoozeKey ? '<button type="button" data-za="snooze">بعد 10 د</button>' : '') + '<button type="button" data-za="ok">تمام</button></div>';
+    card.className = "za-card za-card--" + (a.kind === "summary" ? "sum" : a.now ? "now" : "soon"); card.dataset.key = a.key; card.setAttribute("role", "alert");
+    var kindLabel = a.kind === "event" ? "فعالية / موعد" : a.kind === "summary" ? "ملخص اليوم" : a.kind === "byme" ? "مهمة أسندتها" : "مهمة";
+    card.innerHTML = '<div class="za-ic">' + (a.kind === "summary" ? "☀️" : a.now ? "⏰" : "🔔") + '</div><div class="za-tx"><small>' + kindLabel + '</small><b>' + escapeHTML(a.title) + '</b><span>' + escapeHTML(a.when) + '</span></div>' +
+      '<div class="za-btns">' + (a.ref ? '<button type="button" data-za="open">افتح</button>' : '') + (a.snoozeKey ? '<button type="button" data-za="snooze">بعد ' + c.snooze + ' د</button>' : '') + '<button type="button" data-za="ok">تمام</button></div>';
+    var done = function(){ card.remove(); if(!st.children.length) zAlertFlashTitle(false); };
     card.addEventListener("click", function(e){
       var b = e.target.closest("[data-za]"); if(!b) return;
       if(b.dataset.za === "open") zAlertOpen(a.ref);
-      if(b.dataset.za === "snooze") zAlertMark(a.snoozeKey, Date.now() + 10 * 60000);
-      card.remove(); if(!st.children.length) zAlertFlashTitle(false);
+      if(b.dataset.za === "snooze") zAlertMark(a.snoozeKey, Date.now() + c.snooze * 60000);
+      done();
     });
     st.appendChild(card);
-    zAlertBeep();
+    if(!c.sticky) setTimeout(done, 60000);
+    zAlertBeep(c);
     if(document.hidden) zAlertFlashTitle(true);
     try{
-      if(typeof Notification !== "undefined" && Notification.permission === "granted"){
-        var n = new Notification((a.now ? "⏰ " : "🔔 ") + a.title, { body: a.when, tag: a.key, requireInteraction: true, icon: "/assets/logo.png", lang: "ar", dir: "rtl" });
+      if(c.device && !quiet && typeof Notification !== "undefined" && Notification.permission === "granted"){
+        var n = new Notification((a.kind === "summary" ? "☀️ " : a.now ? "⏰ " : "🔔 ") + a.title, { body: a.when, tag: a.key, requireInteraction: !!c.sticky, icon: "/assets/logo.png", lang: "ar", dir: "rtl", silent: c.sound === "none" });
         n.onclick = function(){ try{ window.focus(); }catch(e){} zAlertOpen(a.ref); n.close(); };
       }
     }catch(e){}
   }
-  function zMinsAr(m){ m = Math.max(1, Math.ceil(m)); return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m + " دقيقة"; }
+  function zMinsAr(m){ m = Math.max(1, Math.ceil(m)); return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m < 60 ? m + " دقيقة" : (m === 60 ? "ساعة" : m <= 120 ? "ساعة و" + zMinsAr(m - 60) : Math.round(m / 60) + " ساعات"); }
   function zAlertTick(){
     if(!currentUser || !ws.ready) return;
     var cfg = zAlertCfg(), now = Date.now(), today = wsToday(), fired = zAlertFired(), me = currentUser.id;
+    if(!cfg.friday && new Date().getDay() === 5) return;
+    // ملخص الصباح
+    if(cfg.morning && !fired.morning){
+      var d0 = new Date(), hm = (d0.getHours() < 10 ? "0" : "") + d0.getHours() + ":" + (d0.getMinutes() < 10 ? "0" : "") + d0.getMinutes();
+      if(hm >= cfg.morningAt && d0.getHours() < 15){
+        zAlertMark("morning");
+        var mineToday = ws.tasks.filter(function(t){ return t.assigneeId === me && t.status !== "done" && t.dueDate === today; });
+        var lateN = ws.tasks.filter(function(t){ return t.assigneeId === me && t.status !== "done" && t.dueDate && t.dueDate < today; }).length;
+        var timed = mineToday.filter(function(t){ return wsIsTime(t.dueTime); }).sort(function(a, b){ return a.dueTime < b.dueTime ? -1 : 1; });
+        var first = timed[0];
+        zAlertShow({ key: "morning-" + today, kind: "summary", title: mineToday.length ? "عندك اليوم " + (mineToday.length === 1 ? "مهمة وحدة" : mineToday.length === 2 ? "مهمتين" : mineToday.length <= 10 ? mineToday.length + " مهام" : mineToday.length + " مهمة") : "يومك فاضي من المهام",
+          when: [first ? "أولها «" + first.title + "» الساعة " + wsFmtClock(first.dueTime) : "", lateN ? (first ? "و" : "") + "متأخر " + lateN : ""].filter(Boolean).join(" · ") || "يوم موفق", ref: mineToday[0] ? { task: mineToday[0].id } : null });
+      }
+    }
     var items = [];
     ws.tasks.forEach(function(t){
       if(t.status === "done" || t.dueDate !== today || !wsIsTime(t.dueTime)) return;
-      if(!(t.assigneeId === me || (!t.assigneeId && t.createdBy === me))) return;
-      items.push({ id: "t-" + t.id, kind: "task", title: t.title, at: new Date(t.dueDate + "T" + t.dueTime + ":00").getTime(), clock: t.dueTime, ref: { task: t.id } });
+      var mine = t.assigneeId === me || (!t.assigneeId && t.createdBy === me);
+      var byMe = !mine && t.createdBy === me && t.assigneeId && t.assigneeId !== me;
+      if(!((mine && cfg.tasks) || (byMe && cfg.byMe))) return;
+      items.push({ id: "t-" + t.id, kind: byMe ? "byme" : "task", title: byMe ? t.title + " — " + wsEmpName(t.assigneeId) : t.title, at: new Date(t.dueDate + "T" + t.dueTime + ":00").getTime(), clock: t.dueTime, ref: { task: t.id } });
     });
-    ws.events.forEach(function(ev){
+    if(cfg.events) ws.events.forEach(function(ev){
       if(ev.date !== today || !wsIsTime(ev.time)) return;
       items.push({ id: "e-" + ev.id + "-" + ev.time, kind: "event", title: ev.title, at: new Date(ev.date + "T" + ev.time + ":00").getTime(), clock: ev.time, ref: { event: ev.id } });
     });
     items.forEach(function(it){
-      var mins = (it.at - now) / 60000;
-      var snz = fired["snz-" + it.id];
-      if(snz && snz > 1 && now >= snz){ zAlertMark("snz-" + it.id, 1); zAlertShow({ key: "s-" + it.id + "-" + snz, kind: it.kind, title: it.title, when: mins > 0 ? "باقي " + zMinsAr(mins) + " · " + wsFmtClock(it.clock) : "حان وقتها · " + wsFmtClock(it.clock), ref: it.ref, now: mins <= 0, snoozeKey: "snz-" + it.id }); return; }
-      if(mins > 0 && mins <= cfg.lead && !fired["soon-" + it.id]){
-        zAlertMark("soon-" + it.id);
-        zAlertShow({ key: "soon-" + it.id, kind: it.kind, title: it.title, when: "باقي " + zMinsAr(mins) + " · الساعة " + wsFmtClock(it.clock), ref: it.ref, snoozeKey: "snz-" + it.id });
-      } else if(mins <= 0 && mins > -30 && !fired["now-" + it.id]){
-        zAlertMark("now-" + it.id); zAlertMark("soon-" + it.id);
-        zAlertShow({ key: "now-" + it.id, kind: it.kind, title: it.title, when: "حان وقتها الحين · " + wsFmtClock(it.clock), ref: it.ref, now: true, snoozeKey: "snz-" + it.id });
+      var mins = (it.at - now) / 60000, snzKey = "snz-" + it.id, snz = fired[snzKey];
+      if(snz && snz > 1){
+        if(now >= snz){ zAlertMark(snzKey, 1); zAlertShow({ key: "s-" + it.id + "-" + snz, kind: it.kind, title: it.title, when: mins > 0 ? "باقي " + zMinsAr(mins) + " · " + wsFmtClock(it.clock) : "حان وقتها · " + wsFmtClock(it.clock), ref: it.ref, now: mins <= 0, snoozeKey: snzKey }); }
+        return;
+      }
+      if(mins > 0){
+        // أكبر وقت تنبيه وصلناه ولم يُطلق — ويُعلّم الأكبر منه أنه أُطلق حتى ما تتكدّس التنبيهات
+        var due = cfg.leads.filter(function(L){ return mins <= L && !fired["soon-" + L + "-" + it.id]; });
+        if(due.length){
+          cfg.leads.forEach(function(L){ if(mins <= L) zAlertMark("soon-" + L + "-" + it.id); });
+          zAlertShow({ key: "soon-" + due[due.length - 1] + "-" + it.id, kind: it.kind, title: it.title, when: "باقي " + zMinsAr(mins) + " · الساعة " + wsFmtClock(it.clock), ref: it.ref, snoozeKey: snzKey });
+        }
+      } else if(cfg.atDue && mins > -30 && !fired["now-" + it.id]){
+        zAlertMark("now-" + it.id);
+        zAlertShow({ key: "now-" + it.id, kind: it.kind, title: it.title, when: "حان وقتها الحين · " + wsFmtClock(it.clock), ref: it.ref, now: true, snoozeKey: snzKey });
       }
     });
   }
   var _zAlertT = 0;
   function zAlertsStart(){
     if(_zAlertT) return;
+    _zCfgCache = null; zAlertPull();
     _zAlertT = setInterval(zAlertTick, 20000);
     setTimeout(zAlertTick, 4000);
     document.addEventListener("visibilitychange", function(){ if(!document.hidden){ zAlertFlashTitle(false); zAlertTick(); } });
@@ -17907,10 +18027,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
       case "cal-day": wsUI.calMode = "week"; wsUI.calCursor = b.dataset.date; wsRender(); break;
       case "toggle-bell": wsUI.bell = !wsUI.bell; wsRender(); break;
-      case "alert-lead": zAlertSet({ lead: +b.dataset.v }); wsRender(); break;
-      case "alert-sound": zAlertSet({ sound: !zAlertCfg().sound }); wsRender(); break;
-      case "alert-perm": zAlertAskPerm(); break;
-      case "alert-test": zAlertShow({ key: "test-" + Date.now(), kind: "task", title: "تجربة تنبيه", when: "هذا شكل التنبيه لما يقرب وقت مهمة", ref: null }); break;
+      case "alert-settings": wsUI.bell = false; wsRender(); zAlertSettingsOpen(); break;
+      case "alert-test": zAlertShow({ key: "test-" + Date.now(), kind: "task", title: "تجربة تنبيه", when: "هذا شكل التنبيه لما يقرب وقت مهمة", ref: null, snoozeKey: "snz-test" }); break;
       case "read-all": {
         ws.notifs.filter(function(n){ return !n.read; }).forEach(function(n){ wsSet("wsNotifs", Object.assign({}, n, { read: true })); });
         var dm = {}; wsComputedNotifs().forEach(function(n){ dm[n.key] = 1; });
