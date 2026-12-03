@@ -814,6 +814,8 @@ export default {
       if (fd.get("hp")) return out({ ok: false, err: "bad" }, 400);
       const file = fd.get("file"), thumb = fd.get("thumb"), place = clip(fd.get("place"), 120);
       if (place.length < 2) return out({ ok: false, err: "place" }, 400);
+      const who = clip(fd.get("name"), 80), rawPh = digits(String(fd.get("phone") || "")), pn = phoneNorm(rawPh), intl = /^\s*(\+|00)/.test(rawPh) && /^\d{9,15}$/.test(rawPh.replace(/\D/g, "").replace(/^00/, ""));
+      if (who.length < 2 || !(/^05\d{8}$/.test(pn) || intl)) return out({ ok: false, err: "who" }, 400); // الاسم والجوال إجباريين
       if (!file || typeof file === "string") return out({ ok: false, err: "nofile" }, 400);
       if (file.size > HER_MAX) return out({ ok: false, err: "size" }, 413);
       const type = herType(file); if (!type) return out({ ok: false, err: "type" }, 415);
@@ -825,7 +827,7 @@ export default {
       if (thumb && typeof thumb !== "string" && thumb.size > 0 && thumb.size < 600 * 1024) { tkey = `heritage/${id}/thumb.jpg`; await env.CV_BUCKET.put(tkey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }); }
       const int = v => Math.max(0, Math.min(100000, Math.round(+v || 0)));
       await env.DB.prepare("INSERT INTO heritage (id, t, place, source, taken, name, phone, ip, file_key, thumb_key, file_type, file_name, size, w, h, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'new')")
-        .bind(id, now(), place, clip(fd.get("source"), 120), clip(fd.get("taken"), 60), clip(fd.get("name"), 80), String(fd.get("phone") || "").replace(/[^\d+]/g, "").slice(0, 15), ip, key, tkey, type, clip(file.name, 120), file.size, int(fd.get("w")), int(fd.get("h"))).run();
+        .bind(id, now(), place, clip(fd.get("source"), 120), clip(fd.get("taken"), 60), who, /^05\d{8}$/.test(pn) ? pn : "+" + rawPh.replace(/\D/g, "").replace(/^00/, "").slice(0, 15), ip, key, tkey, type, clip(file.name, 120), file.size, int(fd.get("w")), int(fd.get("h"))).run();
       if (String(fd.get("first") || "") === "1") ctx.waitUntil(herFeed("صور تاريخية جديدة: " + place + (fd.get("count") > 1 ? " (" + int(fd.get("count")) + " صور)" : "")));
       return out({ ok: true, id });
     }
