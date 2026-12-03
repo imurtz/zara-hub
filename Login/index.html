@@ -5143,7 +5143,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var root = document.getElementById("htRoot"); if(!root || !currentUser) return;
     var e = escapeHTML, rows = htUI.rows || [], cnt = { all: rows.length };
     rows.forEach(function(r){ var s = r.status || "new"; cnt[s] = (cnt[s] || 0) + 1; });
-    var h = '<div class="ht-head"><div><h2>🏛️ الصور التاريخية</h2><p>صور قديمة للعوامية والقطيف يرفعها الأهالي من <a href="https://gzara.org/turath/" target="_blank" rel="noopener">gzara.org/turath</a> — الأصل محفوظ بجودته كما وصل.</p></div><button type="button" class="ht-link" data-ht="copy">🔗 نسخ رابط الرفع</button></div>';
+    var h = '<div class="ht-head"><div><h2>🏛️ الصور التاريخية</h2><p>صور قديمة للعوامية والقطيف يرفعها الأهالي من <a href="https://gzara.org/turath/" target="_blank" rel="noopener">gzara.org/turath</a> — الأصل محفوظ بجودته كما وصل.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + (htUI.manage ? '<button type="button" class="ht-link" data-ht="od" title="للربط مع Power Automate — لا ترسله لأحد">☁️ رابط الون درايف</button>' : '') + '<button type="button" class="ht-link" data-ht="copy">🔗 نسخ رابط الرفع</button></div></div>';
     if(htUI.err){ root.innerHTML = h + '<div class="cv-card">' + (htUI.err === "auth" ? "ما قدرنا نتحقق من صلاحيتك على هذا القسم — سجّل خروج وادخل من جديد." : "تعذّر تحميل الصور.") + '</div>'; return; }
     if(!htUI.rows){ root.innerHTML = h + '<div class="cv-card">جارٍ التحميل…</div>'; return; }
     h += '<div class="ht-kpis">' + [["all", "كل الصور"]].concat(HT_ST).map(function(x){ return '<button type="button" class="ht-kpi k-' + x[0] + (htUI.f === x[0] ? " on" : "") + '" data-ht="f" data-v="' + x[0] + '"><b>' + (cnt[x[0]] || 0) + '</b><span>' + x[1] + '</span></button>'; }).join("") + '</div>';
@@ -5202,6 +5202,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(a === "f"){ htUI.f = b.getAttribute("data-v"); htUI.lim = 60; htRender(); }
     if(a === "more"){ htUI.lim += 60; htRender(); }
     if(a === "copy"){ try{ copyToClipboard("https://gzara.org/turath/"); }catch(e){} showToast("نُسخ رابط رفع الصور التاريخية"); }
+    if(a === "od") cvFetch("/api/heritage-admin/feed-link").then(function(r){ return r.json(); }).then(function(j){ if(!j.ok){ showToast("رابط الون درايف لمن عنده صلاحية اعتماد الصور"); return; } try{ copyToClipboard(j.url); }catch(e){} prompt("رابط الون درايف (انتسخ) — الصقه في Power Automate ولا ترسله لأحد. يحتوي فقط الصور المعتمدة:", j.url); }).catch(function(){ showToast("تعذّر جلب الرابط"); });
     if(a === "open") htShow(b.getAttribute("data-id"));
     if(a === "close") htClose();
     if(a === "st") htSave({ status: b.getAttribute("data-v"), place: document.getElementById("htP").value, source: document.getElementById("htS").value, taken: document.getElementById("htT").value, note: document.getElementById("htN").value }, true);

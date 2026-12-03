@@ -564,7 +564,27 @@ const HER_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp
 const HER_ST = ["new", "approved", "rejected"];
 async function herSchema(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS heritage (id TEXT PRIMARY KEY, t INTEGER, place TEXT, source TEXT, taken TEXT, name TEXT, phone TEXT, ip TEXT, file_key TEXT, thumb_key TEXT, file_type TEXT, file_name TEXT, size INTEGER, w INTEGER, h INTEGER, status TEXT DEFAULT 'new', note TEXT, updated INTEGER, by TEXT)").run();
+  try { await db.prepare("ALTER TABLE heritage ADD COLUMN approved INTEGER").run(); } catch (e) {} // وقت الاعتماد — يرتّب رابط الون درايف
 }
+// رابط الون درايف (Power Automate): مفتاح سري واحد في D1، وروابط الصور موقّعة منه
+async function herKey(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
+  let k = await metaGet(db, "heritage_feed"); if (!k) { k = "hf-" + tok(28); await metaSet(db, "heritage_feed", k); }
+  return k;
+}
+async function herSig(key, id) {
+  const ck = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", ck, new TextEncoder().encode(id)))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const herSafe = (t, n) => clip(t, 200).replace(/[\\/:*?"<>|#%{}~&]/g, "-").replace(/\.+$/, "").replace(/\s+/g, " ").trim().slice(0, n);
+// مسار الصورة في الون درايف: مجلد باسم البلدة (أول جزء من الموقع)، واسم الملف فيه الموقع والتاريخ والمصدر
+function herPath(r) {
+  const town = herSafe(String(r.place || "").split(/\s[—–-]\s|،|,/)[0], 40) || "بدون موقع";
+  const ext = HER_TYPES[r.file_type] || "jpg";
+  const name = [r.taken, r.place, r.source ? "تصوير " + r.source : ""].filter(Boolean).map(x => herSafe(x, 60)).filter(Boolean).join(" — ");
+  return town + "/" + (name || "صورة") + " (" + r.id.slice(3) + ")." + ext;
+}
+const xe = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
 async function herFeed(text) {
   try {
     const at = now(), id = "f-hr-" + at.toString(36) + tok(5), day = new Date(at + 3 * 36e5).toISOString().slice(0, 10);
@@ -765,6 +785,27 @@ export default {
       await env.DB.prepare("INSERT INTO suggestions (id, t, cat, text, name, phone, ip, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, now(), cat, text, String(b.name || "").trim().slice(0, 80), String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 15), ip).run();
       ctx.waitUntil(suggFeed(cat + " جديد: " + text.slice(0, 70)));
       return new Response(JSON.stringify({ ok: true, id }), { headers: R });
+    }
+    if (p === "/api/heritage-feed") { // قائمة الصور المعتمدة (RSS) لـ Power Automate ← الون درايف — بمفتاح سري
+      await herSchema(env.DB); const key = await herKey(env.DB);
+      if ((url.searchParams.get("k") || "") !== key) return new Response("forbidden", { status: 403 });
+      const rows = (await env.DB.prepare("SELECT id, place, source, taken, file_type, approved FROM heritage WHERE status = 'approved' AND approved IS NOT NULL ORDER BY approved DESC LIMIT 50").all()).results || [];
+      const base = url.origin;
+      let items = "";
+      for (const r of rows) {
+        const link = `${base}/api/heritage-file?id=${r.id}&s=${await herSig(key, r.id)}`;
+        const info = ["الموقع: " + r.place, "المصور أو المصدر: " + (r.source || "غير معروف"), "تاريخ الصورة: " + (r.taken || "غير معروف")].join("\n");
+        items += `<item><title>${xe(herPath(r))}</title><link>${xe(link)}</link><guid isPermaLink="false">${r.id}</guid><pubDate>${new Date(r.approved).toUTCString()}</pubDate><description>${xe(info)}</description></item>`;
+      }
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>الصور التاريخية — بوابة زارة</title><link>https://gzara.org/turath/</link><description>الصور المعتمدة للأرشيف</description>${items}</channel></rss>`;
+      return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    }
+    if (p === "/api/heritage-file") { // الأصل برابط موقّع — يستخدمه Power Automate للتنزيل في الون درايف
+      await herSchema(env.DB); const key = await herKey(env.DB), id = url.searchParams.get("id") || "";
+      if (!id || (url.searchParams.get("s") || "") !== await herSig(key, id)) return new Response("forbidden", { status: 403 });
+      const r = await env.DB.prepare("SELECT file_key, file_type FROM heritage WHERE id = ? AND status = 'approved'").bind(id).first();
+      const o = r && await env.CV_BUCKET.get(r.file_key); if (!o) return new Response("not found", { status: 404 });
+      return new Response(o.body, { headers: { "Content-Type": r.file_type, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
     }
     if (p === "/api/heritage" && req.method === "POST") { // رفع صورة تاريخية — صورة واحدة بالطلب، حدها 10 ميقا، 300 صورة باليوم لكل جهاز
       const R = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }, out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: R });
@@ -1108,10 +1149,14 @@ export default {
           if (url.searchParams.get("dl") === "1") hd["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(r.file_name || id)}`;
           return new Response(o.body, { headers: hd });
         }
+        if (p === "/api/heritage-admin/feed-link") { // رابط الون درايف — لمن يملك صلاحية الإدارة فقط
+          if (!await staffCan(bt, ["heritage.manage"])) return jsonRaw({ ok: false, err: "perm" }, 403, H);
+          return jsonRaw({ ok: true, url: `${url.origin}/api/heritage-feed?k=${await herKey(env.DB)}` }, 200, H);
+        }
         if (req.method === "POST" && p === "/api/heritage-admin/edit") {
           if (!await staffCan(bt, ["heritage.manage"])) return jsonRaw({ ok: false, err: "perm" }, 403, H);
           const b = await req.json().catch(() => ({})), who = clip(b.by, 60);
-          const r = await env.DB.prepare("SELECT file_key, thumb_key FROM heritage WHERE id = ?").bind(b.id || "").first();
+          const r = await env.DB.prepare("SELECT file_key, thumb_key, status, approved FROM heritage WHERE id = ?").bind(b.id || "").first();
           if (!r) return jsonRaw({ ok: false, err: "notfound" }, 404, H);
           if (b.del) {
             try { await env.CV_BUCKET.delete(r.file_key); if (r.thumb_key) await env.CV_BUCKET.delete(r.thumb_key); } catch (e) {}
@@ -1119,8 +1164,9 @@ export default {
             return jsonRaw({ ok: true }, 200, H);
           }
           const place = clip(b.place, 120); if (place.length < 2) return jsonRaw({ ok: false, err: "place" }, 400, H);
-          await env.DB.prepare("UPDATE heritage SET status = ?, note = ?, place = ?, source = ?, taken = ?, updated = ?, by = ? WHERE id = ?")
-            .bind(HER_ST.includes(b.status) ? b.status : "new", clip(b.note, 500), place, clip(b.source, 120), clip(b.taken, 60), now(), who, b.id).run();
+          const st = HER_ST.includes(b.status) ? b.status : "new", appr = st === "approved" ? (r.status === "approved" && r.approved ? r.approved : now()) : null;
+          await env.DB.prepare("UPDATE heritage SET status = ?, note = ?, place = ?, source = ?, taken = ?, updated = ?, by = ?, approved = ? WHERE id = ?")
+            .bind(st, clip(b.note, 500), place, clip(b.source, 120), clip(b.taken, 60), now(), who, appr, b.id).run();
           return jsonRaw({ ok: true }, 200, H);
         }
         return jsonRaw({ ok: false, err: "404" }, 404, H);
