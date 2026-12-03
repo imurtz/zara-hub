@@ -164,9 +164,9 @@
 
       <div id="rest" hidden>
         <div class="you">
-          <h3>بياناتك <span style="font-weight:400;color:var(--ink-3);font-size:13px">(اختياري)</span></h3>
-          <p>لو حبينا نتواصل معك نسألك عن الصورة أو نطلب نسخة أوضح. تظهر لفريق الجمعية فقط.</p>
-          <div class="row"><input class="in" id="nm" maxlength="80" placeholder="اسمك" autocomplete="name" /><input class="in" id="phn" maxlength="15" inputmode="tel" placeholder="جوالك" autocomplete="tel" dir="ltr" style="text-align:right" /></div>
+          <h3>بياناتك <em style="font-style:normal;color:var(--bad)">*</em></h3>
+          <p>عشان نتواصل معك لو احتجنا نسأل عن الصورة أو نطلب نسخة أوضح. تظهر لفريق الجمعية فقط.</p>
+          <div class="row"><input class="in" id="nm" maxlength="80" placeholder="اسمك *" autocomplete="name" /><input class="in" id="phn" maxlength="15" inputmode="tel" placeholder="جوالك * مثلاً 05xxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right" /></div>
         </div>
         <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <label class="agree"><input type="checkbox" id="ok" checked /><span>أوافق إن الجمعية تحفظ هذي الصور في أرشيفها وتستخدمها في توثيق تاريخ المنطقة، مع ذكر المصور أو المصدر إذا كان معروف.</span></label>
@@ -257,6 +257,14 @@
     $("send").disabled = busy || !n;
   }
 
+  // رقم الجوال: سعودي 05xxxxxxxx (يقبل +966 و966 والأرقام العربية)، أو دولي يبدأ بـ + أو 00
+  function phoneOk(v){
+    var d = String(v || "").replace(/[٠-٩]/g, function(c){ return c.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function(c){ return c.charCodeAt(0) - 1776; });
+    var intl = /^\s*(\+|00)/.test(d); d = d.replace(/\D/g, "").replace(/^00/, "");
+    if(/^9665\d{8}$/.test(d)) d = "0" + d.slice(3); else if(/^5\d{8}$/.test(d)) d = "0" + d;
+    return /^05\d{8}$/.test(d) || (intl && /^\d{9,15}$/.test(d)) ? d : "";
+  }
+  ["nm", "phn"].forEach(function(k){ $(k).addEventListener("input", function(){ this.classList.remove("err"); $("gerr").textContent = ""; }); });
   $("pick").addEventListener("change", function(){ add(this.files); this.value = ""; });
   var drop = $("drop");
   ["dragenter", "dragover"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
@@ -291,7 +299,7 @@
         var j = {}; try{ j = JSON.parse(x.responseText); }catch(e){}
         if(el) el.classList.remove("up");
         if(j.ok){ it.done = true; it.err = ""; }
-        else it.err = { size: "الصورة أكبر من 10 ميقا.", type: "نوع الملف هذا ما ينقبل، أرسلها بصيغة JPG أو PNG.", rate: "وصلت للحد اليومي (300 صورة)، شكراً لك! كمّل بكرة.", place: "اكتب موقع الصورة." }[j.err] || "ما انرسلت، حاول مرة ثانية.";
+        else it.err = { size: "الصورة أكبر من 10 ميقا.", type: "نوع الملف هذا ما ينقبل، أرسلها بصيغة JPG أو PNG.", rate: "وصلت للحد اليومي (300 صورة)، شكراً لك! كمّل بكرة.", place: "اكتب موقع الصورة.", who: "اكتب اسمك ورقم جوالك." }[j.err] || "ما انرسلت، حاول مرة ثانية.";
         res(!!j.ok);
       };
       x.onerror = function(){ if(el) el.classList.remove("up"); it.err = "انقطع الاتصال، حاول مرة ثانية."; res(false); };
@@ -310,6 +318,9 @@
       g.textContent = miss.length > 1 ? "اكتب موقع كل صورة (" + miss.length + " صور بدون موقع)." : "اكتب موقع الصورة، هذي الخانة الوحيدة الإجبارية.";
       return;
     }
+    var nm = $("nm"), ph = $("phn"), pd = phoneOk(ph.value);
+    nm.classList.toggle("err", nm.value.trim().length < 2); ph.classList.toggle("err", !pd);
+    if(nm.value.trim().length < 2 || !pd){ (nm.value.trim().length < 2 ? nm : ph).focus(); g.textContent = nm.value.trim().length < 2 ? "اكتب اسمك، الاسم والجوال إجباريين." : "اكتب رقم جوال صحيح، مثلاً 0501234567."; return; }
     if(!$("ok").checked){ g.textContent = "علّم على الموافقة عشان نقدر نحفظ الصور."; return; }
     busy = true; render(); $("send").textContent = "جارٍ الإرسال…";
     var i = 0, okN = 0, doneN = 0, total = todo.length, lanes = Math.min(3, total);
