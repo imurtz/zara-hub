@@ -2447,6 +2447,10 @@
   .ms-mrow{display:grid; grid-template-columns:110px 1fr 140px auto; gap:8px; align-items:center; padding:8px 10px; border-radius:12px; background:#F7F9F8;}
   .ms-mrow.old{background:#FFF6E8;} .ms-mrow span{font-size:12.5px; color:var(--ink-soft);}
   .ms-mrow input{padding:7px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; min-width:0;}
+  .ms-steps{margin:10px 0 0; padding-inline-start:20px; font-size:13px; line-height:2;}
+  .ms-ext{display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin:10px 0 12px;}
+  .ms-ext div{background:#F6F8F7; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px;}
+  .ms-ext b{font-size:12px; color:var(--ink-soft); font-weight:600;} .ms-ext span{font-size:17px; font-weight:700; font-variant-numeric:tabular-nums;} .ms-ext i{font-style:normal; font-size:11.5px; font-weight:400; color:#B4552F;}
   .ms-tg{background:none; border:0; font:inherit; font-weight:inherit; cursor:pointer; padding:0; color:inherit;}
   @media (max-width:640px){ .ms-mrow{grid-template-columns:1fr 1fr;} .ms-months small{font-size:8px;} }
   .dc-badge{font-style:normal; font-size:11px; font-weight:600; background:#C4483B; color:#fff; border-radius:999px; padding:0 7px; margin-inline-start:4px;}
@@ -19044,6 +19048,36 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return '<div class="dc-table-wrap"><table class="ms-t"><tr><th>ت</th><th>' + head[0] + '</th><th>' + head[1] + '</th><th>' + head[2] + '</th><th>' + head[3] + '</th></tr>' + body +
       '<tr class="ms-tot"><td></td><td>' + totalLabel + '</td><td>' + (has[0] ? msNum(tot[0]) : "—") + '</td><td>' + (has[1] ? msNum(tot[1]) : "—") + '</td>' + msDiff(has[0] ? tot[0] : null, has[1] ? tot[1] : null) + '</tr></table></div>';
   }
+  // ===== إضافة Chrome «زارة — أرقام التواصل»: تجمع أرقام المنصات بلا API من متصفح الموظف وتسلّمها هنا للحفظ =====
+  var MS_EXT_N = { tiktok: "TikTok", x: "X", linkedin: "LinkedIn", snapchat: "SnapChat", telegram: "Telegram", whatsapp: "WhatsApp (القناة)" };
+  var msExt = { present: false, v: "", last: null, busy: false, saving: false };
+  function msExtSave(run, tries){
+    if(!run || !run.results) return;
+    if(!currentUser){ if((tries || 0) < 30) setTimeout(function(){ msExtSave(run, (tries || 0) + 1); }, 2000); return; }
+    if(!(can("docs.add") || can("docs.review")) || msExt.saving) return;
+    msExt.saving = true;
+    var ks = Object.keys(run.results).filter(function(k){ var r = run.results[k]; return r && r.ready && !r.approx && r.followers != null; });
+    var chain = Promise.resolve();
+    ks.forEach(function(k){ chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/manual", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ plat: k, day: run.day, followers: run.results[k].followers, by: "إضافة Chrome" }) }); }); }); });
+    chain.then(function(){ window.postMessage({ zaraHub: 1, type: "ack", t: run.t }, location.origin); msExt.saving = false; if(ks.length && docUI.tab === "media"){ msLoad(); } })
+      .catch(function(){ msExt.saving = false; });
+  }
+  window.addEventListener("message", function(e){
+    if(e.source !== window || !e.data || !e.data.zaraExt) return;
+    var d = e.data; msExt.present = true; msExt.v = d.v || "";
+    if(d.type === "hello"){ msExt.last = d.last || msExt.last; if(d.pending) msExtSave(d.pending); }
+    if(d.type === "result"){ msExt.busy = false; if(d.run && d.run.results){ msExt.last = d.run; msExtSave(d.run); } else showToast("تعذّر السحب من الإضافة"); }
+    if(docUI.tab === "media" && typeof docRender === "function") docRender();
+  });
+  function msExtHTML(){
+    var h = '<div class="report-section-card rp-card"><h3>إضافة Chrome — أرقام المنصات بلا API</h3>';
+    if(!msExt.present) return h + '<p class="ms-note">تجمع أرقام تيك توك وX ولينكدإن وسناب وتيليجرام وواتساب من متصفحك مرة باليوم وتحفظها هنا تلقائياً — بدون كلمات مرور ولا مفاتيح.</p><ol class="ms-steps"><li>نزّل <a href="/extension/zara-stats-ext.zip" download>ملف الإضافة</a> وفك ضغطه.</li><li>افتح <b dir="ltr">chrome://extensions</b> وفعّل «وضع المطوّر» (Developer mode).</li><li>اضغط «تحميل إضافة غير مضغوطة» (Load unpacked) واختر المجلد.</li><li>تأكد إنك داخل حسابات الجمعية في تيك توك وX ولينكدإن على نفس المتصفح، ثم حدّث هالصفحة.</li></ol></div>';
+    var r = (msExt.last && msExt.last.results) || {};
+    h += '<p class="ms-note">الإضافة شغّالة (v' + escapeHTML(msExt.v) + '). تسحب تلقائياً أول ما يشتغل المتصفح كل يوم، والأرقام تنحفظ لما تنفتح البوابة.' + (msExt.last ? ' آخر سحب: ' + escapeHTML(new Date(msExt.last.t).toLocaleString("ar-SA-u-nu-latn")) : '') + '</p>';
+    h += '<div class="ms-ext">' + Object.keys(MS_EXT_N).map(function(k){ var x = r[k] || {}; return '<div><b>' + MS_EXT_N[k] + '</b><span>' + (x.ready ? msNum(x.followers) + (x.approx ? ' ≈ <i>تقريبي — لا يُحفظ</i>' : '') : '<i>' + escapeHTML(x.err || (msExt.last ? "ما انقرى" : "—")) + '</i>') + '</span></div>'; }).join("") + '</div>';
+    h += '<button type="button" class="btn-secondary" data-ms="ext-run"' + (msExt.busy ? ' disabled' : '') + '>' + (msExt.busy ? "جارٍ السحب… (دقيقة تقريباً)" : "اسحب الأرقام الحين") + '</button></div>';
+    return h;
+  }
   function msHTML(){
     if(!msUI.data && !msUI.busy && !msUI.err) msLoad();
     var years = [], cy = new Date().getFullYear(); for(var yy = cy; yy >= 2025; yy--) years.push(String(yy));
@@ -19053,7 +19087,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(msUI.err) return html + '<div class="ws-state"><b>تعذّر تحميل الإحصائيات</b><p>' + (msUI.err === "auth" ? "حسابك ما عنده صلاحية «وثّق»." : "تأكد من الاتصال ثم اضغط «تحديث الآن».") + '</p></div>';
     var d = msUI.data; if(!d || d.year !== msUI.year) return html + '<div class="ws-state"><p>جارٍ التحميل…</p></div>';
     var c = msCalc(d), y = d.year, pv = d.prev, st = d.status || {};
-    var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? "آخر إدخال " + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
+    var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? (s.by === "إضافة Chrome" ? "الإضافة · " : "آخر إدخال ") + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
     html += '<div class="report-section-card rp-card"><h3>عدد المتابعين</h3>' + msTable(["المنصة", pv, y, "النمو"], folRows, "المجموع") + '</div>';
     html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels" || p[0] === "facebook") ? "تلقائي" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
     html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], p[0] === "assoc" ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
@@ -19070,6 +19104,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var months = []; for(var m = 1; m <= 12; m++){ var key = y + "-" + (m < 10 ? "0" : "") + m, n = 0; d.igMonth.forEach(function(r){ if(r.m === key) n += r.n; }); var w = 0; d.siteMonth.forEach(function(r){ if(r.m === key) w += r.n; }); months.push([key, n, w]); }
     var mx = Math.max.apply(null, months.map(function(x){ return x[1]; }).concat([1]));
     html += '<p class="ws-label">منشورات إنستقرام بالشهر (وبين القوسين أخبار الموقع)</p><div class="ms-months">' + months.map(function(x){ return '<div><i style="height:' + Math.round(60 * x[1] / mx) + 'px"></i><b>' + x[1] + '</b><small>' + x[0].slice(5) + ' (' + x[2] + ')</small></div>'; }).join("") + '</div></div>';
+    html += msExtHTML();
     // الإدخال اليدوي
     if(can("docs.add") || can("docs.review")){
       var manual = MS_PL.filter(function(p){ return !MS_AUTO[p[0]]; }), today = new Date().toISOString().slice(0, 10);
@@ -19107,6 +19142,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(a === "refresh"){ msUI.data = null; msLoad(true); docRender(); }
     else if(a === "xlsx") msExport();
     else if(a === "base"){ msUI.showBase = !msUI.showBase; docRender(); }
+    else if(a === "ext-run"){ msExt.busy = true; window.postMessage({ zaraHub: 1, type: "run" }, location.origin); docRender(); }
     else if(a === "save"){
       var inp = document.querySelector('[data-ms-in="' + b.dataset.pl + '"]'), v = inp && inp.value.trim();
       if(!v || isNaN(v)){ showToast("اكتب العدد"); return; }
