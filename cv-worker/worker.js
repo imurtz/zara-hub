@@ -979,14 +979,6 @@ export default {
         const r = await env.DB.prepare("SELECT day, extra FROM media_snap WHERE plat = 'instagram' AND src = 'api' ORDER BY day DESC LIMIT 1").first();
         let e = {}; try { e = JSON.parse((r && r.extra) || "{}"); } catch (x) {}
         const l = await metaGet(env.DB, "media_last"), a = await metaGet(env.DB, "media_bf_ig"), b = await metaGet(env.DB, "media_bf_site");
-        if (url.searchParams.get("debug") === "1") { // تشخيص صلاحيات الإحصائيات (بدون كشف المفتاح)
-          const tok = await igToken(env, env.DB), until = Math.floor(Date.now() / 1000) - 3600, since = until - 86400, q = (path) => fetch(igBase(tok) + path + (path.includes("?") ? "&" : "?") + "access_token=" + encodeURIComponent(tok)).then(x => x.json()).then(j => j.error ? "ERR " + j.error.code + " " + String(j.error.message).slice(0, 90) : "OK " + JSON.stringify(j).slice(0, 160)).catch(x => "X " + x);
-          return jsonRaw({ type: /^IG/.test(tok) ? "IG" : /^EAA/.test(tok) ? "EAA" : "?", fromEnv: tok === env.IG_TOKEN, lastT: l && l.t, srcMatch: !!(l && l.src === (env.IG_TOKEN || "").slice(-12)),
-            me: await q("?fields=user_id,username,followers_count"), perms: /^IG/.test(tok) ? "-" : await fetch("https://graph.facebook.com/v21.0/me/permissions?access_token=" + encodeURIComponent(tok)).then(x => x.json()).then(j => (j.data || []).map(d => d.permission + ":" + d.status).join(",") || JSON.stringify(j.error || j).slice(0, 120)), dbg: /^IG/.test(tok) ? "-" : await fetch("https://graph.facebook.com/v21.0/debug_token?input_token=" + encodeURIComponent(tok) + "&access_token=" + encodeURIComponent(tok)).then(x => x.json()).then(j => j.data ? { type: j.data.type, app: j.data.application, exp: j.data.expires_at, scopes: j.data.scopes, gran: (j.data.granular_scopes || []).map(g => g.scope + ":" + (g.target_ids || []).join("|")) } : (j.error && j.error.message)),
-            reach: await q("/insights?metric=reach&period=day&metric_type=total_value&since=" + since + "&until=" + until),
-            views: await q("/insights?metric=views&period=day&metric_type=total_value&since=" + since + "&until=" + until),
-            reachOld: await q("/insights?metric=reach&period=day") }, 200, { "Access-Control-Allow-Origin": "*" });
-        }
         return jsonRaw({ ok: true, day: r && r.day, insights: r ? !e.err : null, insightsErr: e.err || "", igErr: (l && l.igErr) || "", archive: { ig: !!(a && a.done), site: !!(b && b.done) } }, 200, Object.assign({ "Access-Control-Allow-Origin": "*" }));
       }
       if (p.startsWith("/api/media/")) { // إحصائيات الإعلام — لمن له «وثّق» في البوابة
