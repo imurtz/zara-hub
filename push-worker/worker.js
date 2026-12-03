@@ -127,7 +127,7 @@ async function run(env, nowMs) {
   ]);
   const sentLog = logDoc && logDoc.fields ? obj(logDoc.fields) : {};
   const prefs = {}; metas.filter(m => m._id.indexOf("alerts_") === 0).forEach(m => { prefs[m._id.slice(7)] = m; });
-  const names = {}; staffIdx.forEach(s => { if (s.id) names[s.id] = s.name || ""; });
+  const names = {}, roles = {}; staffIdx.forEach(s => { if (s.id) { names[s.id] = s.name || ""; roles[s.id] = s.role || ""; } });
   const users = [...new Set(tokens.map(t => t.uid).filter(Boolean))];
   const newLog = {}, results = [];
   const fire = async (uid, key, msg) => {
@@ -161,6 +161,9 @@ async function run(env, nowMs) {
     }
     if (p.events) for (const ev of events) {
       if (!isTime(ev.time)) continue;
+      // جمهور التذكير: «الكل» أو موظفين محددين (والأدمن يوصله الكل)
+      const aud = Array.isArray(ev.aud) ? ev.aud : [];
+      if (aud.length && aud.indexOf("all") < 0 && aud.indexOf(uid) < 0 && roles[uid] !== "admin") continue;
       items.push({ id: "e_" + ev.id + "_" + ev.time, title: ev.title, at: atMs(L.date, ev.time), clock: ev.time, url: "/Login/?event=" + encodeURIComponent(ev.id), kind: ev.category || "فعالية" });
     }
     for (const it of items) {

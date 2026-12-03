@@ -43,23 +43,32 @@ service cloud.firestore {
     // المهام الوظيفية
     // الحذف ما يمر إلا ومعه نسخة في سلة المحذوفات بنفس العملية
     function trashedWith(col, id) { return existsAfter(/databases/$(database)/documents/wsTrash/$(col + '__' + id)); }
-    match /wsTasks/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsTasks', id); }
+    // المهام خاصة: الأدمن يشوف الكل، والموظف يشوف بس اللي سوّاها أو المسندة له
+    function taskMine(d) { return d.get('createdBy', '') == me().id || d.get('assigneeId', '') == me().id; }
+    match /wsTasks/{id} {
+      allow read: if isAdmin() || (sec('tasks') && taskMine(resource.data));
+      allow create: if isAdmin() || (sec('tasks') && taskMine(request.resource.data));
+      allow update: if isAdmin() || (sec('tasks') && taskMine(resource.data)
+        && request.resource.data.get('createdBy', '') == resource.data.get('createdBy', ''));
+      allow delete: if (isAdmin() || (sec('tasks') && resource.data.get('createdBy', '') == me().id)) && trashedWith('wsTasks', id);
+    }
     match /wsProjects/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsProjects', id); }
     match /wsEvents/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsEvents', id); }
     match /wsStandups/{id} { allow read, write: if sec('tasks'); }
     match /wsMeta/{rest=**} { allow read, write: if sec('tasks'); }
-    match /wsLogs/{id} { allow read, write: if sec('tasks'); }
+    match /wsLogs/{id} { allow read, update, delete: if isAdmin(); allow create: if sec('tasks'); }
     match /wsAssets/{id} { allow read, create, update: if sec('tasks'); allow delete: if sec('tasks') && trashedWith('wsAssets', id); }
     // سلة المحذوفات: تنكتب باسم اللي حذف، والاسترجاع يغيّر حقوله بس، والحذف النهائي للأدمن
+    function trashMine(d) { return d.get('by', '') == me().id || d.get('data', {}).get('assigneeId', '') == me().id; }
     match /wsTrash/{id} {
-      allow read: if sec('tasks');
+      allow read: if isAdmin() || (sec('tasks') && trashMine(resource.data));
       allow create: if sec('tasks') && request.resource.data.by == me().id;
-      allow update: if sec('tasks') && (
+      allow update: if sec('tasks') && (isAdmin() || trashMine(resource.data)) && (
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['restoredAt', 'restoredBy', 'restoredByName'])
         || (resource.data.restoredAt != null && request.resource.data.by == me().id));
       allow delete: if isAdmin();
     }
-    match /jobTasks/{id} { allow read, write: if sec('tasks'); }
+    match /jobTasks/{id} { allow read, write: if isAdmin(); }   // اللوحة القديمة المخفية: للأدمن فقط
 
     // وثّق
     match /docEntries/{id} { allow read, write: if sec('docs'); }
