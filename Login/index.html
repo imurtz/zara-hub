@@ -2451,6 +2451,7 @@
   .ms-ext{display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin:10px 0 12px;}
   .ms-ext div{background:#F6F8F7; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px;}
   .ms-ext b{font-size:12px; color:var(--ink-soft); font-weight:600;} .ms-ext span{font-size:17px; font-weight:700; font-variant-numeric:tabular-nums;} .ms-ext i{font-style:normal; font-size:11.5px; font-weight:400; color:#B4552F;}
+  .ms-mrow.ms-wa{grid-template-columns:110px 1fr; } .ms-wa-in{grid-column:1 / -1; display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;} .ms-wa-in input{padding:7px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; min-width:0;} .ms-mrow.ms-wa button{grid-column:1 / -1; justify-self:start;}
   .ms-tg{background:none; border:0; font:inherit; font-weight:inherit; cursor:pointer; padding:0; color:inherit;}
   @media (max-width:640px){ .ms-mrow{grid-template-columns:1fr 1fr;} .ms-months small{font-size:8px;} }
   .dc-badge{font-style:normal; font-size:11px; font-weight:600; background:#C4483B; color:#fff; border-radius:999px; padding:0 7px; margin-inline-start:4px;}
@@ -19074,7 +19075,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!msExt.present) return h + '<p class="ms-note">تجمع أرقام تيك توك وX ولينكدإن وسناب وتيليجرام وواتساب من متصفحك مرة باليوم وتحفظها هنا تلقائياً — بدون كلمات مرور ولا مفاتيح.</p><ol class="ms-steps"><li>نزّل <a href="/extension/zara-stats-ext.zip" download>ملف الإضافة</a> وفك ضغطه.</li><li>افتح <b dir="ltr">chrome://extensions</b> وفعّل «وضع المطوّر» (Developer mode).</li><li>اضغط «تحميل إضافة غير مضغوطة» (Load unpacked) واختر المجلد.</li><li>تأكد إنك داخل حسابات الجمعية في تيك توك وX ولينكدإن على نفس المتصفح، ثم حدّث هالصفحة.</li></ol></div>';
     var r = (msExt.last && msExt.last.results) || {};
     h += '<p class="ms-note">الإضافة شغّالة (v' + escapeHTML(msExt.v) + '). تسحب تلقائياً أول ما يشتغل المتصفح كل يوم، والأرقام تنحفظ لما تنفتح البوابة.' + (msExt.last ? ' آخر سحب: ' + escapeHTML(new Date(msExt.last.t).toLocaleString("ar-SA-u-nu-latn")) : '') + '</p>';
-    h += '<div class="ms-ext">' + Object.keys(MS_EXT_N).map(function(k){ var x = r[k] || {}; return '<div><b>' + MS_EXT_N[k] + '</b><span>' + (x.ready ? msNum(x.followers) + (x.approx ? ' ≈ <i>تقريبي — لا يُحفظ</i>' : '') : '<i>' + escapeHTML(x.err || (msExt.last ? "ما انقرى" : "—")) + '</i>') + '</span></div>'; }).join("") + '</div>';
+    h += '<div class="ms-ext">' + Object.keys(MS_EXT_N).map(function(k){ var x = r[k] || {}; return '<div><b>' + MS_EXT_N[k] + '</b><span>' + (x.ready ? msNum(x.followers) + (x.approx ? ' ≈ <i>تقريبي — أدخل واتساب يدوياً تحت</i>' : '') : '<i>' + escapeHTML(x.err || (msExt.last ? "ما انقرى" : "—")) + '</i>') + '</span></div>'; }).join("") + '</div>';
     h += '<button type="button" class="btn-secondary" data-ms="ext-run"' + (msExt.busy ? ' disabled' : '') + '>' + (msExt.busy ? "جارٍ السحب… (دقيقة تقريباً)" : "اسحب الأرقام الحين") + '</button></div>';
     return h;
   }
@@ -19110,6 +19111,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var manual = MS_PL.filter(function(p){ return !MS_AUTO[p[0]]; }), today = new Date().toISOString().slice(0, 10);
       html += '<div class="report-section-card rp-card"><h3>إدخال المتابعين (مرة بالشهر)</h3><p class="ms-note">افتح التطبيق، انسخ رقم المتابعين، واكتبه هنا. آخر رقم في السنة هو اللي يدخل التقرير.</p><div class="ms-man">' +
         manual.map(function(p){ var s = null; d.snaps.forEach(function(x){ if(x.plat === p[0] && x.followers != null) s = x; }); var old = !s || (Date.now() - Date.parse(s.day)) > 31 * 864e5;
+          if(p[0] === "whatsapp") return '<div class="ms-mrow ms-wa' + (old ? " old" : "") + '"><b>' + p[1] + '</b><span>' + (s ? msNum(s.followers) + ' · ' + s.day : "ما فيه إدخال") + ' — القناة + المجتمعات الثلاثة</span><div class="ms-wa-in">' + [["c", "القناة"], ["1", "مجتمع 1"], ["2", "مجتمع 2"], ["3", "مجتمع 3"]].map(function(w){ return '<input type="number" min="0" inputmode="numeric" placeholder="' + w[1] + '" data-ms-wa="' + w[0] + '">'; }).join("") + '</div><button type="button" class="btn-secondary" data-ms="save" data-pl="whatsapp">حفظ المجموع</button></div>';
           return '<div class="ms-mrow' + (old ? " old" : "") + '"><b>' + p[1] + '</b><span>' + (s ? msNum(s.followers) + ' · ' + s.day : "ما فيه إدخال") + '</span><input type="number" min="0" inputmode="numeric" placeholder="العدد الحالي" data-ms-in="' + p[0] + '"><button type="button" class="btn-secondary" data-ms="save" data-pl="' + p[0] + '">حفظ</button></div>'; }).join("") +
         '</div><input type="hidden" id="msDay" value="' + today + '"></div>';
       html += '<div class="report-section-card rp-card"><h3><button type="button" class="ms-tg" data-ms="base">' + (msUI.showBase ? "▾" : "▸") + ' أرقام السنوات (من التقارير والإدخال السنوي)</button></h3>';
@@ -19145,6 +19147,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(a === "ext-run"){ msExt.busy = true; window.postMessage({ zaraHub: 1, type: "run" }, location.origin); docRender(); }
     else if(a === "save"){
       var inp = document.querySelector('[data-ms-in="' + b.dataset.pl + '"]'), v = inp && inp.value.trim();
+      if(b.dataset.pl === "whatsapp"){ var parts = [].map.call(document.querySelectorAll("[data-ms-wa]"), function(x){ return x.value.trim(); }); if(parts.some(function(x){ return x === "" || isNaN(x); })){ showToast("عبّ الأربع خانات: القناة والمجتمعات الثلاثة"); return; } v = String(parts.reduce(function(a, x){ return a + Number(x); }, 0)); }
       if(!v || isNaN(v)){ showToast("اكتب العدد"); return; }
       b.disabled = true;
       msPost("/api/media/manual", { plat: b.dataset.pl, day: document.getElementById("msDay").value, followers: Number(v) }).then(function(j){ if(j && j.ok){ showToast("انحفظ"); msLoad(); } else { b.disabled = false; showToast("ما انحفظ — تأكد من صلاحيتك"); } }).catch(function(){ b.disabled = false; showToast("تعذّر الاتصال"); });
