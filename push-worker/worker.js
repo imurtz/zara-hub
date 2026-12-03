@@ -1,0 +1,228 @@
+// خدمة تنبيهات الجوال لبوابة زارة (Cloudflare Worker + Cron كل دقيقة)
+// - كل دقيقة: تقرأ مهام وفعاليات اليوم وإعدادات تنبيه كل موظف، وترسل إشعاراً لأجهزته عبر Firebase Cloud Messaging
+//   بنفس قواعد التنبيه داخل البوابة (قبل الموعد بالأوقات اللي اختارها، وعند الوقت، وملخص الصباح، ووقت الهدوء، والجمعة).
+// - POST /test (برمز دخول الموظف): يرسل إشعار تجربة لأجهزته فوراً.
+// الأسرار في إعدادات الـ Worker: SA_JSON = ملف حساب الخدمة من فايربيس كاملاً (لا يُكتب في الكود أبداً).
+const PROJECT = "awamia-zara";
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const ALLOWED_ORIGINS = ["https://gzara.org", "http://localhost:3000"];
+const TZ_MIN = 180; // توقيت الرياض +3
+const DEF = { leads: [15], atDue: true, tasks: true, byMe: false, events: true, sound: "bell", snooze: 10, sticky: true, device: true,
+  quiet: false, quietFrom: "22:00", quietTo: "07:00", friday: true, morning: true, morningAt: "08:00" };
+
+// ---------- أدوات ----------
+const enc = new TextEncoder();
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64urlStr = (s) => b64url(enc.encode(s));
+function b64u(x) { x = x.replace(/-/g, "+").replace(/_/g, "/"); while (x.length % 4) x += "="; return Uint8Array.from(atob(x), c => c.charCodeAt(0)); }
+const json = (o, s, h) => new Response(JSON.stringify(o), { status: s || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, h || {}) });
+function cors(origin) {
+  const o = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Vary": "Origin" };
+}
+const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ""));
+function fmtClock(v) { if (!isTime(v)) return ""; const h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " ص" : " م"); }
+function minsAr(m) { m = Math.max(1, Math.round(m)); return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m < 60 ? m + " دقيقة" : m === 60 ? "ساعة" : m === 120 ? "ساعتين" : Math.round(m / 60) + " ساعات"; }
+// وقت الرياض
+function local(ms) {
+  const d = new Date(ms + TZ_MIN * 60000), p = (n) => (n < 10 ? "0" : "") + n;
+  return { date: d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()), hm: p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()), dow: d.getUTCDay() };
+}
+const atMs = (date, hm) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +hm.slice(0, 2), +hm.slice(3, 5)) - TZ_MIN * 60000;
+
+// ---------- حساب الخدمة → رمز وصول قوقل ----------
+let TOKEN = null, TOKEN_EXP = 0, KEY = null;
+async function accessToken(env) {
+  if (TOKEN && Date.now() < TOKEN_EXP - 60000) return TOKEN;
+  const sa = JSON.parse(env.SA_JSON);
+  if (!KEY) {
+    const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+    KEY = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64urlStr(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64urlStr(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const sig = b64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", KEY, enc.encode(head + "." + claim)));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + head + "." + claim + "." + sig });
+  const d = await r.json();
+  if (!d.access_token) throw new Error("token: " + JSON.stringify(d).slice(0, 200));
+  TOKEN = d.access_token; TOKEN_EXP = Date.now() + (d.expires_in || 3600) * 1000;
+  return TOKEN;
+}
+
+// ---------- فايرستور ----------
+function val(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return +v.integerValue;
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(val);
+  if ("mapValue" in v) return obj(v.mapValue.fields || {});
+  if ("timestampValue" in v) return v.timestampValue;
+  return null;
+}
+const obj = (f) => { const o = {}; for (const k in f) o[k] = val(f[k]); return o; };
+async function fs(env, path, opt) {
+  const t = await accessToken(env);
+  const r = await fetch(FS + path, Object.assign({}, opt, { headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" } }));
+  if (!r.ok && r.status !== 404) throw new Error("fs " + r.status + " " + (await r.text()).slice(0, 200));
+  return r.status === 404 ? null : r.json();
+}
+async function query(env, col, field, value) {
+  const body = { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: value } } }, limit: 500 } };
+  const rows = await fs(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  return (rows || []).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split("/").pop() }, obj(x.document.fields || {})));
+}
+async function list(env, col) {
+  let out = [], page = "";
+  for (let i = 0; i < 10; i++) {
+    const d = await fs(env, "/" + col + "?pageSize=300" + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
+    out = out.concat(((d || {}).documents || []).map(x => Object.assign({ _id: x.name.split("/").pop() }, obj(x.fields || {}))));
+    page = (d || {}).nextPageToken; if (!page) break;
+  }
+  return out;
+}
+
+// ---------- الإرسال ----------
+async function sendTo(env, token, msg) {
+  const t = await accessToken(env);
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: { token, data: msg, webpush: { headers: { Urgency: "high", TTL: "900" } } } }) });
+  if (r.ok) return "ok";
+  const e = await r.json().catch(() => ({}));
+  const code = ((e.error || {}).details || []).map(d => d.errorCode).join(",") + " " + ((e.error || {}).status || "");
+  if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(code)) {
+    await fs(env, "/pushTokens/" + encodeURIComponent(token), { method: "DELETE" }).catch(() => {});
+    return "removed";
+  }
+  return "err " + r.status + " " + code;
+}
+async function sendUser(env, tokens, uid, msg) {
+  const mine = tokens.filter(t => t.uid === uid);
+  const res = [];
+  for (const t of mine) {
+    const r = await sendTo(env, t._id, msg); res.push(r);
+    if (r === "removed") { const i = tokens.indexOf(t); if (i > -1) tokens.splice(i, 1); }
+  }
+  return res;
+}
+
+// ---------- منطق التنبيهات (نفس قواعد البوابة) ----------
+function inQuiet(p, hm) {
+  if (!p.quiet) return false;
+  return p.quietFrom <= p.quietTo ? (hm >= p.quietFrom && hm < p.quietTo) : (hm >= p.quietFrom || hm < p.quietTo);
+}
+async function run(env, nowMs) {
+  const L = local(nowMs);
+  const state = await fs(env, "/pushState/cron");
+  const last = state && state.fields && state.fields.last ? +state.fields.last.integerValue : nowMs - 60000;
+  const from = Math.max(last, nowMs - 10 * 60000), to = nowMs;
+  const [tasks, events, metas, tokens, staffIdx, logDoc] = await Promise.all([
+    query(env, "wsTasks", "dueDate", L.date), query(env, "wsEvents", "date", L.date), list(env, "wsMeta"), list(env, "pushTokens"), list(env, "staffIndex"),
+    fs(env, "/pushLog/" + L.date)
+  ]);
+  const sentLog = logDoc && logDoc.fields ? obj(logDoc.fields) : {};
+  const prefs = {}; metas.filter(m => m._id.indexOf("alerts_") === 0).forEach(m => { prefs[m._id.slice(7)] = m; });
+  const names = {}; staffIdx.forEach(s => { if (s.id) names[s.id] = s.name || ""; });
+  const users = [...new Set(tokens.map(t => t.uid).filter(Boolean))];
+  const newLog = {}, results = [];
+  const fire = async (uid, key, msg) => {
+    const k = key.replace(/[^A-Za-z0-9_]/g, "_").slice(0, 300);
+    if (sentLog[k] || newLog[k]) return;
+    newLog[k] = 1;
+    results.push([uid, key, await sendUser(env, tokens, uid, msg)]);
+  };
+  const inWin = (t) => t > from && t <= to;
+  for (const uid of users) {
+    const p = Object.assign({}, DEF, prefs[uid] || {});
+    p.leads = Array.isArray(p.leads) ? p.leads : [15];
+    if (!p.friday && L.dow === 5) continue;
+    if (p.device === false) continue;
+    if (inQuiet(p, L.hm)) continue;
+    // ملخص الصباح
+    if (p.morning && isTime(p.morningAt) && inWin(atMs(L.date, p.morningAt))) {
+      const mine = tasks.filter(t => t.assigneeId === uid && t.status !== "done");
+      const timed = mine.filter(t => isTime(t.dueTime)).sort((a, b) => (a.dueTime < b.dueTime ? -1 : 1));
+      const n = mine.length;
+      await fire(uid, "m_" + uid, { title: "☀️ " + (n ? "عندك اليوم " + (n === 1 ? "مهمة وحدة" : n === 2 ? "مهمتين" : n <= 10 ? n + " مهام" : n + " مهمة") : "يومك فاضي من المهام"),
+        body: timed[0] ? "أولها «" + timed[0].title + "» الساعة " + fmtClock(timed[0].dueTime) : "يوم موفق", url: "/Login/", tag: "morning-" + L.date });
+    }
+    const items = [];
+    for (const t of tasks) {
+      if (t.status === "done" || !isTime(t.dueTime)) continue;
+      const mine = t.assigneeId === uid || (!t.assigneeId && t.createdBy === uid);
+      const byMe = !mine && t.createdBy === uid && t.assigneeId && t.assigneeId !== uid;
+      if (!((mine && p.tasks) || (byMe && p.byMe))) continue;
+      items.push({ id: "t_" + t.id, title: byMe ? t.title + " — " + (names[t.assigneeId] || "") : t.title, at: atMs(L.date, t.dueTime), clock: t.dueTime, url: "/Login/?task=" + encodeURIComponent(t.id), kind: byMe ? "مهمة أسندتها" : "مهمة" });
+    }
+    if (p.events) for (const ev of events) {
+      if (!isTime(ev.time)) continue;
+      items.push({ id: "e_" + ev.id + "_" + ev.time, title: ev.title, at: atMs(L.date, ev.time), clock: ev.time, url: "/Login/?event=" + encodeURIComponent(ev.id), kind: ev.category || "فعالية" });
+    }
+    for (const it of items) {
+      for (const m of p.leads) {
+        if (inWin(it.at - m * 60000)) await fire(uid, "s" + m + "_" + uid + "_" + it.id, { title: "🔔 " + it.title, body: it.kind + " · باقي " + minsAr(m) + " · الساعة " + fmtClock(it.clock), url: it.url, tag: it.id });
+      }
+      if (p.atDue && inWin(it.at)) await fire(uid, "n_" + uid + "_" + it.id, { title: "⏰ " + it.title, body: it.kind + " · حان وقتها الحين · " + fmtClock(it.clock), url: it.url, tag: it.id, now: "1" });
+    }
+  }
+  // حفظ ما أُرسل + آخر تشغيل
+  const keys = Object.keys(newLog);
+  if (keys.length) {
+    const fields = {}; keys.forEach(k => { fields[k] = { integerValue: "1" }; });
+    await fs(env, "/pushLog/" + L.date + "?" + keys.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&"), { method: "PATCH", body: JSON.stringify({ fields }) });
+  }
+  await fs(env, "/pushState/cron?updateMask.fieldPaths=last&updateMask.fieldPaths=at", { method: "PATCH", body: JSON.stringify({ fields: { last: { integerValue: String(to) }, at: { stringValue: L.date + " " + L.hm } } }) });
+  return { window: [new Date(from).toISOString(), new Date(to).toISOString()], users: users.length, tasks: tasks.length, events: events.length, sent: results };
+}
+
+// ---------- التحقق من رمز دخول الموظف (للتجربة) ----------
+let JWKS = null, JWKS_AT = 0;
+async function verifyId(t) {
+  try {
+    const [h, pl, sg] = String(t || "").split("."); if (!sg) return null;
+    const hd = JSON.parse(new TextDecoder().decode(b64u(h))), P = JSON.parse(new TextDecoder().decode(b64u(pl)));
+    if (P.aud !== PROJECT || P.iss !== "https://securetoken.google.com/" + PROJECT || !(P.exp > Date.now() / 1000) || !P.email) return null;
+    if (!JWKS || Date.now() - JWKS_AT > 3600e3) { JWKS = (await (await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")).json()).keys || []; JWKS_AT = Date.now(); }
+    const jwk = JWKS.find(k => k.kid === hd.kid); if (!jwk) return null;
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return (await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(sg), enc.encode(h + "." + pl))) ? String(P.email).toLowerCase() : null;
+  } catch (e) { return null; }
+}
+
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
+  },
+  async fetch(req, env) {
+    const origin = req.headers.get("Origin") || "", h = cors(origin), url = new URL(req.url);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
+    if (url.pathname === "/health") {
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
+    }
+    if (url.pathname === "/test" && req.method === "POST") {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "مصدر غير مسموح" }, 403, h);
+      const email = await verifyId((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+      if (!email) return json({ error: "لازم تكون موظفاً مسجّل دخول" }, 401, h);
+      const st = await fs(env, "/staffIndex/" + encodeURIComponent(email));
+      const s = st && st.fields ? obj(st.fields) : null;
+      if (!s || s.active !== true) return json({ error: "حسابك غير مفعّل في البوابة" }, 403, h);
+      const tokens = (await list(env, "pushTokens")).filter(t => t.uid === s.id);
+      if (!tokens.length) return json({ error: "ما فيه جهاز مفعّل لك — فعّل تنبيهات الجوال أولاً من نفس الجهاز" }, 404, h);
+      const res = await sendUser(env, tokens, s.id, { title: "🔔 تجربة تنبيه", body: "وصلك؟ كذا بتوصلك تنبيهات مهامك على هذا الجهاز", url: "/Login/", tag: "test-" + Date.now() });
+      return json({ ok: true, devices: tokens.length, results: res }, 200, h);
+    }
+    if (url.pathname === "/run" && req.method === "POST") {
+      // تشغيل يدوي للتشخيص — يحتاج نفس السر في الترويسة
+      if (req.headers.get("X-Run-Key") !== env.RUN_KEY || !env.RUN_KEY) return json({ error: "ممنوع" }, 403, h);
+      return json(await run(env, Date.now()), 200, h);
+    }
+    return json({ ok: true, service: "zara-push" }, 200, h);
+  }
+};

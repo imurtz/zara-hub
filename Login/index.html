@@ -15,6 +15,13 @@
 <meta property="og:image:height" content="600" />
 <meta property="og:url" content="https://gzara.org/Login/" />
 <meta name="twitter:card" content="summary_large_image" />
+<link rel="manifest" href="/Login/manifest.webmanifest" />
+<meta name="theme-color" content="#324C4B" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="زارة الموظفين" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="icon" href="/assets/favicon.png?v=4" sizes="any" />
 <link rel="icon" href="/assets/favicon.svg?v=4" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1855,6 +1862,7 @@
   .ws-icon-btn > i{position:absolute; top:-3px; inset-inline-end:-3px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#C4483B; color:#fff; font-style:normal; font-size:10.500px; font-weight:600; display:flex; align-items:center; justify-content:center; border:2px solid #fff;}
   .ws-bell-wrap{position:relative;}
   .ws-bell{position:absolute; top:48px; inset-inline-end:0; z-index:40; width:min(340px, 86vw); max-height:60vh; overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:22px; padding:8px; box-shadow:0 2px 4px rgba(20,28,27,.04), 0 24px 60px rgba(20,28,27,.18);}
+  .zs-hint{display:block; font-size:12px; color:var(--ink-soft); line-height:1.7;}
   .zs-box{max-width:460px; max-height:88vh; overflow-y:auto;}
   .zs-sec{border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-top:10px;}
   .zs-sec > b{display:block; font-size:13.5px; margin-bottom:6px; color:var(--teal-dark);}
@@ -17166,6 +17174,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="zs-sec"><b>الصوت</b><div class="za-row">' + Object.keys(Z_SOUNDS).map(function(k){ return '<label class="zs-pill"><input type="radio" name="zsSound" data-sound="' + k + '"' + (c.sound === k ? " checked" : "") + '/><span>' + Z_SOUNDS[k] + '</span></label>'; }).join("") + '</div>' +
         '<div class="zs-inline"><span>مستوى الصوت</span><input type="range" min="0.1" max="1" step="0.1" data-k="volume" value="' + c.volume + '"/></div>' +
         '<div class="zs-inline"><span>يتكرر</span><select data-k="repeat">' + [1, 2, 3, 5].map(function(n){ return '<option value="' + n + '"' + (c.repeat === n ? " selected" : "") + '>' + (n === 1 ? "مرة وحدة" : n + " مرات") + '</option>'; }).join("") + '</select><button type="button" class="ws-pill" data-zs="hear">▶︎ اسمع</button></div></div>' +
+      zPushSectionHTML() +
       '<div class="zs-sec"><b>الشكل والإزعاج</b>' + chk("sticky", "البطاقة تبقى لين أسكّرها", "إذا شلت الصح تختفي بعد دقيقة") +
         chk("device", "إشعار الجهاز", perm === "granted" ? "مفعّل على هذا الجهاز ✓" : perm === "denied" ? "مقفول من المتصفح — فعّله من إعدادات الموقع" : perm === "unsupported" ? "المتصفح ما يدعمه" : "يحتاج إذن المتصفح مرة وحدة") +
         (perm === "default" ? '<div class="zs-inline"><button type="button" class="ws-pill" data-zs="perm">اسمح بإشعارات الجهاز</button></div>' : '') +
@@ -17191,6 +17200,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(b.dataset.zs === "close") close();
       if(b.dataset.zs === "hear"){ var o = read(); zAlertBeep(o, true); }
       if(b.dataset.zs === "perm") zAlertAskPerm(function(){ close(); zAlertSettingsOpen(); });
+      if(b.dataset.zs === "push-on") zPushEnable(false).then(function(ok){ if(ok){ close(); zAlertSettingsOpen(); } });
+      if(b.dataset.zs === "push-off") zPushDisable().then(function(){ close(); zAlertSettingsOpen(); });
+      if(b.dataset.zs === "push-test") zPushTest();
       if(b.dataset.zs === "reset"){ zAlertSet(Object.assign({}, Z_ALERT_DEF)); close(); zAlertSettingsOpen(); showToast("رجعت الإعدادات الافتراضية"); }
     });
     f.addEventListener("submit", function(e){
@@ -17321,10 +17333,84 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
     });
   }
+  // ===== تنبيهات الجوال (حتى والبوابة مسكّرة): تسجيل الجهاز في Firebase Cloud Messaging =====
+  var Z_VAPID = "BPVBHwoDBnAH0GUx5yeIuOP3F6CPCLh8kBRFZv9YDx6BXJL3OQcBnpTjT6MxNmU0nEZxEXUdILWd2EdYOwQt75g";                                   // المفتاح العام لشهادة Web Push من إعدادات فايربيس (عام، مو سر)
+  var Z_PUSH_URL = "https://zara-push.murtada-ud.workers.dev";
+  var _zSwReg = null;
+  function zPushSupported(){ return "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined" && location.protocol === "https:"; }
+  function zIsIOS(){ return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function zStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function zPushOn(){ try{ return localStorage.getItem("zaraHub.pushOn") === "1"; }catch(e){ return false; } }
+  function zSwReady(){
+    if(_zSwReg) return Promise.resolve(_zSwReg);
+    return navigator.serviceWorker.register("/Login/sw.js", { scope: "/Login/" }).then(function(r){ _zSwReg = r; return navigator.serviceWorker.ready.then(function(){ return r; }); });
+  }
+  function zLoadMessaging(){
+    if(firebase.messaging) return Promise.resolve();
+    return new Promise(function(ok, no){ var sc = document.createElement("script"); sc.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  }
+  // يجيب رمز الجهاز ويحفظه باسم الموظف (silent = بدون رسائل، للتحديث عند كل دخول)
+  function zPushEnable(silent){
+    if(!zPushSupported()){ if(!silent) showToast(zIsIOS() && !zStandalone() ? "أضف البوابة للشاشة الرئيسية أولاً، وافتحها من هناك" : "هذا المتصفح ما يدعم تنبيهات الخلفية"); return Promise.resolve(false); }
+    if(!Z_VAPID){ if(!silent) showToast("تنبيهات الجوال لسا تحت التجهيز"); return Promise.resolve(false); }
+    var perm = Notification.permission === "granted" ? Promise.resolve("granted") : (silent ? Promise.resolve(Notification.permission) : Notification.requestPermission());
+    return perm.then(function(r){
+      if(r !== "granted"){ if(!silent) showToast("لازم تسمح بالإشعارات عشان توصلك"); return false; }
+      return Promise.all([zSwReady(), zLoadMessaging()]).then(function(a){
+        return firebase.messaging().getToken({ vapidKey: Z_VAPID, serviceWorkerRegistration: a[0] });
+      }).then(function(tok){
+        if(!tok) throw new Error("no-token");
+        try{ localStorage.setItem("zaraHub.pushOn", "1"); localStorage.setItem("zaraHub.pushTok", tok); }catch(e){}
+        return db.collection("pushTokens").doc(tok).set({ uid: currentUser.id, name: currentUser.name || "", ua: navigator.userAgent.slice(0, 160), ios: zIsIOS(), at: Date.now() }).then(function(){
+          if(!silent) showToast("تفعّلت تنبيهات هذا الجهاز ✓"); return true;
+        });
+      }).catch(function(err){ console.warn("push enable", err); if(!silent) showToast("تعذّر التفعيل — " + ((err && err.code) || (err && err.message) || "حاول مرة ثانية")); return false; });
+    });
+  }
+  function zPushDisable(){
+    var tok = null; try{ tok = localStorage.getItem("zaraHub.pushTok"); localStorage.removeItem("zaraHub.pushOn"); localStorage.removeItem("zaraHub.pushTok"); }catch(e){}
+    var p = tok ? db.collection("pushTokens").doc(tok).delete().catch(function(){}) : Promise.resolve();
+    return p.then(function(){ return zLoadMessaging().then(function(){ return firebase.messaging().deleteToken(); }).catch(function(){}); }).then(function(){ showToast("توقفت تنبيهات هذا الجهاز"); });
+  }
+  function zPushTest(){
+    var u = firebase.auth().currentUser; if(!u) return;
+    showToast("جارٍ الإرسال…");
+    u.getIdToken().then(function(t){ return fetch(Z_PUSH_URL + "/test", { method: "POST", headers: { Authorization: "Bearer " + t } }); })
+      .then(function(r){ return r.json(); }).then(function(d){ showToast(d.ok ? "انرسلت التجربة لـ" + d.devices + (d.devices === 1 ? " جهاز" : " أجهزة") + " — شيّك جوالك" : (d.error || "تعذّر الإرسال")); })
+      .catch(function(){ showToast("تعذّر الاتصال بخدمة التنبيهات"); });
+  }
+  function zPushSectionHTML(){
+    var on = zPushOn() && typeof Notification !== "undefined" && Notification.permission === "granted";
+    var hint = !zPushSupported() ? (zIsIOS() && !zStandalone() ? "على الآيفون: افتح البوابة في سفاري ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وافتحها من الأيقونة ثم فعّل من هنا." : "هذا المتصفح ما يدعم التنبيهات والبوابة مسكّرة — جرّب كروم أو سفاري.")
+      : !Z_VAPID ? "قيد التجهيز — تتفعّل قريباً." : on ? "مفعّلة على هذا الجهاز ✓ — توصلك تنبيهات مهامك حتى والبوابة مسكّرة." : "فعّلها على كل جهاز تبي توصلك عليه (جوالك وجهاز المكتب).";
+    return '<div class="zs-sec"><b>📱 على الجوال والبوابة مسكّرة</b><small class="zs-hint">' + hint + '</small>' +
+      (zPushSupported() && Z_VAPID ? '<div class="zs-inline">' + (on ? '<button type="button" class="ws-pill" data-zs="push-test">أرسل تجربة</button><button type="button" class="ws-pill" data-zs="push-off">أوقفها على هذا الجهاز</button>'
+        : '<button type="button" class="ws-pill on" data-zs="push-on">فعّل على هذا الجهاز</button>') + '</div>' : '') + '</div>';
+  }
+  // فتح مهمة/فعالية من رابط الإشعار (?task= أو ?event=) أو من رسالة خدمة الخلفية
+  function zPushHandleUrl(u){
+    try{
+      var q = new URL(u || location.href, location.origin).searchParams, ref = q.get("task") ? { task: q.get("task") } : q.get("event") ? { event: q.get("event") } : null;
+      if(!ref) return;
+      var tries = 0, go = function(){ if(ws.ready) zAlertOpen(ref); else if(tries++ < 40) setTimeout(go, 500); };
+      go();
+      if(!u) history.replaceState(null, "", location.pathname);
+    }catch(e){}
+  }
+  function zPushStart(){
+    if(!zPushSupported()) return;
+    navigator.serviceWorker.addEventListener("message", function(e){
+      var d = e.data || {};
+      if(d.type === "zopen") zPushHandleUrl(d.url);
+      if(d.type === "zpush" && d.msg){ zAlertTick(); }
+    });
+    if(zPushOn()) zPushEnable(true);
+    zPushHandleUrl();
+  }
   var _zAlertT = 0;
   function zAlertsStart(){
     if(_zAlertT) return;
-    _zCfgCache = null; zAlertPull();
+    _zCfgCache = null; zAlertPull(); try{ zPushStart(); }catch(e){}
     _zAlertT = setInterval(zAlertTick, 20000);
     setTimeout(zAlertTick, 4000);
     document.addEventListener("visibilitychange", function(){ if(!document.hidden){ zAlertFlashTitle(false); zAlertTick(); } });
