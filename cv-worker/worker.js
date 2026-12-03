@@ -740,6 +740,20 @@ async function mediaTick(env) {
     else await mediaBackfill(env, db);
   } finally { await db.prepare("DELETE FROM meta WHERE k = 'media_lock'").run(); }
 }
+async function awSections(db) {
+  // أقسام الصفحات بموقع الجمعية: كل قسم صفحة وحدة فيها كل المواد؛ التاريخ من ختم رفع الصورة (uniqid: أول 8 خانات hex = ثواني)
+  const old = await metaGet(db, "site_sec");
+  if (old && Date.now() - old.t < 6 * 3600e3) return old;
+  const SEC = { community: "أخبار-عامة", obit: "أخبار-الوفيات", opinion: "آراء-ومقالات" }, out = { t: Date.now(), y: {} };
+  await Promise.all(Object.keys(SEC).map(async k => {
+    const h = await (await fetch(AW + "/pages/" + encodeURIComponent(SEC[k]) + "/", { headers: { "User-Agent": "Mozilla/5.0 (compatible; gzara.org)" } })).text();
+    const re = /class=generic1_block href="[^"]+"[\s\S]*?url\('([^']*)'\)/g, c = {}; let m, n = 0;
+    while ((m = re.exec(h))) { const u = m[1].match(/\/(?:cover_)?([0-9a-f]{8})[0-9a-f]{5,6}\./); if (!u) continue; const y = new Date(parseInt(u[1], 16) * 1000 + 3 * 3600e3).toISOString().slice(0, 4); c[y] = (c[y] || 0) + 1; n++; }
+    if (n) out.y[k] = c;
+  }));
+  if (!Object.keys(out.y).length) return old;
+  await metaSet(db, "site_sec", out); return out;
+}
 async function mediaStats(env, year) {
   const db = env.DB; await mediaSchema(db);
   const prev = String(+year - 1), all = r => (r && r.results) || [];
@@ -753,7 +767,8 @@ async function mediaStats(env, year) {
   const site = all(await db.prepare("SELECT substr(day, 1, 4) AS y, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY y").bind(prev + "-01-01", year + "-12-31").all());
   const siteMonth = all(await db.prepare("SELECT substr(day, 1, 7) AS m, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY m").bind(year + "-01-01", year + "-12-31").all());
   const igOldest = await db.prepare("SELECT MIN(day) AS d FROM ig_media").first(), siteOldest = await db.prepare("SELECT MIN(day) AS d FROM site_posts WHERE day <> ''").first();
-  return { ok: true, year, prev, plats: MEDIA_PLATS, snaps, base, igCount, igMonth, top, site, siteMonth, fbCount,
+  let siteSec = null; try { siteSec = await awSections(env.DB); } catch (e) {}
+  return { ok: true, year, prev, plats: MEDIA_PLATS, snaps, base, igCount, igMonth, top, site, siteMonth, fbCount, siteSec,
     status: { day: await metaGet(env.DB, "media_day"), last: await metaGet(env.DB, "media_last"), bfIg: await metaGet(env.DB, "media_bf_ig"), bfSite: await metaGet(env.DB, "media_bf_site"), bfFb: await metaGet(env.DB, "media_bf_fb"), fbOldest: fbOldest && fbOldest.d, igOldest: igOldest && igOldest.d, siteOldest: siteOldest && siteOldest.d } };
 }
 

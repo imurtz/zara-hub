@@ -19197,6 +19197,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     };
     var web = function(yr, k){
       if(k === "assoc" && full(d.status.siteOldest, yr)){ var r = d.site.find(function(c){ return c.y === yr; }); return r ? r.n : 0; }
+      var sy = d.siteSec && d.siteSec.y && d.siteSec.y[k]; if(sy && bv(yr, "w:" + k) == null) return sy[yr] || 0; // الرقم المحفوظ (أرقام التقرير) يتقدّم
       return bv(yr, "w:" + k);
     };
     return { fol: fol, posts: posts, web: web, lastIn: lastIn, bv: bv };
@@ -19255,8 +19256,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? (s.by === "إضافة Chrome" ? "الإضافة · " : "آخر إدخال ") + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
     html += '<div class="report-section-card rp-card"><h3>عدد المتابعين</h3>' + msTable(["المنصة", pv, y, "النمو"], folRows, "المجموع") + '</div>';
     html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels" || p[0] === "facebook") ? "تلقائي" : p[0] === "x" ? "الإضافة" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
-    html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], p[0] === "assoc" ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
-      '<p class="ms-note">«أخبار الجمعية» تُعدّ من صفحة الأخبار في awamiach.sa. الأقسام الثلاثة الباقية تُدخل من «أرقام السنوات» تحت.</p></div>';
+    html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], (p[0] === "assoc" || (d.siteSec && d.siteSec.y && d.siteSec.y[p[0]])) ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
+      '<p class="ms-note">كل الأقسام تُعدّ تلقائياً من awamiach.sa: «أخبار الجمعية» بتاريخ الخبر، والأقسام الثلاثة بتاريخ رفع صورة المادة (قد يختلف قليلاً عن تاريخ النشر). أي رقم محفوظ في «أرقام السنوات» يتقدّم على العدّ التلقائي.</p></div>';
     // أرقام إضافية: وصول وتفاعل إنستقرام، أعلى المنشورات، النمو الشهري
     var sum = {}, days = 0, insErr = "";
     d.snaps.forEach(function(s){ if(s.plat !== "instagram" || s.day.slice(0, 4) !== y) return; var e = {}; try{ e = JSON.parse(s.extra || "{}"); }catch(x){} if(e.err){ insErr = e.err; return; } days++; ["reach", "views", "total_interactions", "profile_views", "accounts_engaged", "shares", "saves"].forEach(function(k){ sum[k] = (sum[k] || 0) + (e[k] || 0); }); });
