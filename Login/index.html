@@ -1855,6 +1855,24 @@
   .ws-icon-btn > i{position:absolute; top:-3px; inset-inline-end:-3px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#C4483B; color:#fff; font-style:normal; font-size:10.500px; font-weight:600; display:flex; align-items:center; justify-content:center; border:2px solid #fff;}
   .ws-bell-wrap{position:relative;}
   .ws-bell{position:absolute; top:48px; inset-inline-end:0; z-index:40; width:min(340px, 86vw); max-height:60vh; overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:22px; padding:8px; box-shadow:0 2px 4px rgba(20,28,27,.04), 0 24px 60px rgba(20,28,27,.18);}
+  .za-set{border-top:1px solid var(--line); margin-top:6px; padding:10px 10px 6px; font-size:12.5px;}
+  .za-set > b{display:block; font-size:13px; margin-bottom:6px;}
+  .za-row{display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:6px;} .za-row > span{color:var(--ink-soft);}
+  .za-row .ws-pill{font-size:11.5px; padding:3px 10px;} .za-row .ws-pill.on{background:var(--teal); color:#fff; border-color:var(--teal);}
+  .za-set small{display:block; color:var(--ink-soft); font-size:11px; line-height:1.6;}
+  .za-ok{color:#2e7d32; font-size:11.5px;} .za-no{color:#A93226; font-size:11.5px;}
+  .za-stack{position:fixed; bottom:20px; inset-inline-start:20px; z-index:10000; display:flex; flex-direction:column; gap:10px; width:min(360px, calc(100vw - 24px)); direction:rtl;}
+  .za-card{display:flex; align-items:flex-start; gap:10px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px 14px; box-shadow:0 14px 40px rgba(20,40,40,.22); animation:zaIn .35s cubic-bezier(.2,.9,.3,1.2);}
+  .za-card--now{border-color:#C0392B; box-shadow:0 0 0 3px rgba(192,57,43,.15), 0 14px 40px rgba(20,40,40,.22);}
+  .za-card--soon{border-color:var(--teal);}
+  .za-ic{font-size:24px; line-height:1; animation:zaRing 1s ease 3;}
+  .za-tx{flex:1; min-width:0;} .za-tx small{display:block; font-size:11px; color:var(--ink-soft);} .za-tx b{display:block; font-size:14.5px; margin:1px 0 2px; overflow-wrap:anywhere;} .za-tx span{font-size:12.5px; color:var(--ink-2);}
+  .za-card--now .za-tx span{color:#A93226; font-weight:600;}
+  .za-btns{display:flex; flex-direction:column; gap:4px;} .za-btns button{border:1px solid var(--line); background:#fff; border-radius:999px; font:inherit; font-size:12px; padding:4px 12px; cursor:pointer; white-space:nowrap;}
+  .za-btns button[data-za="open"]{background:var(--teal); color:#fff; border-color:var(--teal);}
+  @keyframes zaIn{from{opacity:0; transform:translateY(16px) scale(.96);} to{opacity:1; transform:none;}}
+  @keyframes zaRing{0%,100%{transform:rotate(0);} 20%{transform:rotate(-18deg);} 40%{transform:rotate(16deg);} 60%{transform:rotate(-10deg);} 80%{transform:rotate(6deg);}}
+  @media (max-width:760px){ .za-stack{inset-inline-start:12px; bottom:84px;} }
   .ws-bell-head{display:flex; align-items:center; justify-content:space-between; padding:8px 10px;}
   .ws-bell-head button{border:none; background:none; font:inherit; font-size:12px; color:var(--teal-dark); cursor:pointer;}
   .ws-ntf{display:block; width:100%; text-align:start; border:none; background:transparent; font:inherit; font-size:13px; line-height:1.7; color:var(--ink-2); padding:9px 12px; border-radius:14px; cursor:pointer;}
@@ -3927,6 +3945,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     jobTasksStart();
     wsStart();
     wsRender();
+    zAlertsStart();
     chatStart();
     chatBadge();
     renderTaskSettingsPanel();
@@ -17073,6 +17092,124 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     return out.filter(function(n){ return !dismissed[n.key]; });
   }
+  // ===== تنبيهات المواعيد داخل البوابة: قبل وقت المهمة/الفعالية وعند حلوله (صوت + بطاقة + إشعار الجهاز) =====
+  var Z_ALERT_LEADS = [5, 15, 30, 60];
+  function zAlertCfg(){
+    var c = {}; try{ c = JSON.parse(localStorage.getItem("zaraHub.alert") || "{}"); }catch(e){}
+    return { lead: Z_ALERT_LEADS.indexOf(c.lead) > -1 ? c.lead : 15, sound: c.sound !== false };
+  }
+  function zAlertSet(p){ try{ localStorage.setItem("zaraHub.alert", JSON.stringify(Object.assign(zAlertCfg(), p))); }catch(e){} }
+  function zAlertFired(){ try{ return JSON.parse(localStorage.getItem("zaraHub.alertFired." + wsToday()) || "{}"); }catch(e){ return {}; } }
+  function zAlertMark(key, val){
+    var f = zAlertFired(); f[key] = val == null ? 1 : val;
+    try{ localStorage.setItem("zaraHub.alertFired." + wsToday(), JSON.stringify(f)); }catch(e){}
+  }
+  function zAlertSettingsHTML(){
+    var c = zAlertCfg(), perm = (typeof Notification !== "undefined") ? Notification.permission : "unsupported";
+    return '<div class="za-set"><b>⏰ تنبيه المواعيد</b><div class="za-row"><span>نبّهني قبل:</span>' +
+      Z_ALERT_LEADS.map(function(m){ return '<button type="button" class="ws-pill' + (c.lead === m ? ' on' : '') + '" data-ws="alert-lead" data-v="' + m + '">' + (m === 60 ? "ساعة" : m + " د") + '</button>'; }).join("") + '</div>' +
+      '<div class="za-row"><button type="button" class="ws-pill' + (c.sound ? ' on' : '') + '" data-ws="alert-sound">' + (c.sound ? "🔔 الصوت شغّال" : "🔕 بدون صوت") + '</button>' +
+      (perm === "granted" ? '<span class="za-ok">✓ إشعارات الجهاز مفعّلة</span>' : perm === "denied" ? '<span class="za-no">إشعارات الجهاز مقفولة من المتصفح</span>' : perm === "unsupported" ? '' :
+        '<button type="button" class="ws-pill" data-ws="alert-perm">فعّل إشعارات الجهاز</button>') +
+      '<button type="button" class="ws-pill" data-ws="alert-test">جرّب</button></div>' +
+      '<small>التنبيه يشتغل والبوابة مفتوحة في المتصفح، حتى لو كنت في قسم ثاني أو برنامج ثاني.</small></div>';
+  }
+  function zAlertAskPerm(){
+    if(typeof Notification === "undefined"){ showToast("متصفحك ما يدعم إشعارات الجهاز"); return; }
+    Notification.requestPermission().then(function(r){ showToast(r === "granted" ? "تفعّلت إشعارات الجهاز" : "ما تفعّلت — تقدر تسمح لها من إعدادات المتصفح"); wsRender(); });
+  }
+  var _zCtx = null;
+  function zAlertBeep(){
+    if(!zAlertCfg().sound) return;
+    try{
+      _zCtx = _zCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if(_zCtx.state === "suspended") _zCtx.resume();
+      var t0 = _zCtx.currentTime;
+      [0, 0.28, 0.56, 1.2, 1.48, 1.76].forEach(function(dt, i){
+        var o = _zCtx.createOscillator(), g = _zCtx.createGain();
+        o.type = "sine"; o.frequency.value = i % 3 === 2 ? 1046 : 880;
+        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.22);
+        o.connect(g); g.connect(_zCtx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.25);
+      });
+    }catch(e){}
+  }
+  // تحرير الصوت عند أول تفاعل (المتصفحات تمنع الصوت قبل أي ضغطة)
+  document.addEventListener("pointerdown", function zUnlock(){ try{ _zCtx = _zCtx || new (window.AudioContext || window.webkitAudioContext)(); if(_zCtx.state === "suspended") _zCtx.resume(); }catch(e){} document.removeEventListener("pointerdown", zUnlock); }, { once: true });
+  var _zTitle = null, _zTitleT = 0;
+  function zAlertFlashTitle(on){
+    if(on){
+      if(_zTitleT) return; _zTitle = document.title; var k = 0;
+      _zTitleT = setInterval(function(){ document.title = (k++ % 2) ? _zTitle : "⏰ موعد قريب — " + _zTitle; }, 1000);
+    } else if(_zTitleT){ clearInterval(_zTitleT); _zTitleT = 0; if(_zTitle) document.title = _zTitle; }
+  }
+  function zAlertOpen(ref){
+    if(!ref) return;
+    var tab = document.querySelector('.nav-tab[data-section="tasks"]'); if(tab) tab.click();
+    setTimeout(function(){ if(ref.task) wsOpenDrawer("task", ref.task); else if(ref.event) wsOpenDrawer("event", ref.event); }, 250);
+  }
+  function zAlertStack(){
+    var st = document.getElementById("zaStack");
+    if(!st){ st = document.createElement("div"); st.id = "zaStack"; st.className = "za-stack"; st.setAttribute("aria-live", "assertive"); document.body.appendChild(st); }
+    return st;
+  }
+  function zAlertShow(a){
+    var st = zAlertStack();
+    if(st.querySelector('[data-key="' + a.key + '"]')) return;
+    var card = document.createElement("div");
+    card.className = "za-card za-card--" + (a.now ? "now" : "soon"); card.dataset.key = a.key; card.setAttribute("role", "alert");
+    card.innerHTML = '<div class="za-ic">' + (a.now ? "⏰" : "🔔") + '</div><div class="za-tx"><small>' + (a.kind === "event" ? "فعالية / موعد" : "مهمة") + '</small><b>' + escapeHTML(a.title) + '</b><span>' + escapeHTML(a.when) + '</span></div>' +
+      '<div class="za-btns">' + (a.ref ? '<button type="button" data-za="open">افتح</button>' : '') + (a.snoozeKey ? '<button type="button" data-za="snooze">بعد 10 د</button>' : '') + '<button type="button" data-za="ok">تمام</button></div>';
+    card.addEventListener("click", function(e){
+      var b = e.target.closest("[data-za]"); if(!b) return;
+      if(b.dataset.za === "open") zAlertOpen(a.ref);
+      if(b.dataset.za === "snooze") zAlertMark(a.snoozeKey, Date.now() + 10 * 60000);
+      card.remove(); if(!st.children.length) zAlertFlashTitle(false);
+    });
+    st.appendChild(card);
+    zAlertBeep();
+    if(document.hidden) zAlertFlashTitle(true);
+    try{
+      if(typeof Notification !== "undefined" && Notification.permission === "granted"){
+        var n = new Notification((a.now ? "⏰ " : "🔔 ") + a.title, { body: a.when, tag: a.key, requireInteraction: true, icon: "/assets/logo.png", lang: "ar", dir: "rtl" });
+        n.onclick = function(){ try{ window.focus(); }catch(e){} zAlertOpen(a.ref); n.close(); };
+      }
+    }catch(e){}
+  }
+  function zMinsAr(m){ m = Math.max(1, Math.ceil(m)); return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m + " دقيقة"; }
+  function zAlertTick(){
+    if(!currentUser || !ws.ready) return;
+    var cfg = zAlertCfg(), now = Date.now(), today = wsToday(), fired = zAlertFired(), me = currentUser.id;
+    var items = [];
+    ws.tasks.forEach(function(t){
+      if(t.status === "done" || t.dueDate !== today || !wsIsTime(t.dueTime)) return;
+      if(!(t.assigneeId === me || (!t.assigneeId && t.createdBy === me))) return;
+      items.push({ id: "t-" + t.id, kind: "task", title: t.title, at: new Date(t.dueDate + "T" + t.dueTime + ":00").getTime(), clock: t.dueTime, ref: { task: t.id } });
+    });
+    ws.events.forEach(function(ev){
+      if(ev.date !== today || !wsIsTime(ev.time)) return;
+      items.push({ id: "e-" + ev.id + "-" + ev.time, kind: "event", title: ev.title, at: new Date(ev.date + "T" + ev.time + ":00").getTime(), clock: ev.time, ref: { event: ev.id } });
+    });
+    items.forEach(function(it){
+      var mins = (it.at - now) / 60000;
+      var snz = fired["snz-" + it.id];
+      if(snz && snz > 1 && now >= snz){ zAlertMark("snz-" + it.id, 1); zAlertShow({ key: "s-" + it.id + "-" + snz, kind: it.kind, title: it.title, when: mins > 0 ? "باقي " + zMinsAr(mins) + " · " + wsFmtClock(it.clock) : "حان وقتها · " + wsFmtClock(it.clock), ref: it.ref, now: mins <= 0, snoozeKey: "snz-" + it.id }); return; }
+      if(mins > 0 && mins <= cfg.lead && !fired["soon-" + it.id]){
+        zAlertMark("soon-" + it.id);
+        zAlertShow({ key: "soon-" + it.id, kind: it.kind, title: it.title, when: "باقي " + zMinsAr(mins) + " · الساعة " + wsFmtClock(it.clock), ref: it.ref, snoozeKey: "snz-" + it.id });
+      } else if(mins <= 0 && mins > -30 && !fired["now-" + it.id]){
+        zAlertMark("now-" + it.id); zAlertMark("soon-" + it.id);
+        zAlertShow({ key: "now-" + it.id, kind: it.kind, title: it.title, when: "حان وقتها الحين · " + wsFmtClock(it.clock), ref: it.ref, now: true, snoozeKey: "snz-" + it.id });
+      }
+    });
+  }
+  var _zAlertT = 0;
+  function zAlertsStart(){
+    if(_zAlertT) return;
+    _zAlertT = setInterval(zAlertTick, 20000);
+    setTimeout(zAlertTick, 4000);
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden){ zAlertFlashTitle(false); zAlertTick(); } });
+    try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf("zaraHub.alertFired.") === 0 && k !== "zaraHub.alertFired." + wsToday()) localStorage.removeItem(k); }); }catch(e){}
+  }
   // ---------- العرض الرئيسي ----------
   var _wsRaf = 0;
   function wsRefresh(){
@@ -17347,7 +17484,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!computed.length && !stored.length) html += '<p class="ws-empty">لا إشعارات</p>';
       computed.forEach(function(n){ html += '<button type="button" class="ws-ntf ws-ntf--' + n.type + ' unread" data-ws="open-ntf" data-key="' + n.key + '" data-ref=\'' + escapeHTML(JSON.stringify(n.ref)) + '\'>' + escapeHTML(n.text) + '<small>تذكير</small></button>'; });
       stored.slice(0, 25).forEach(function(n){ html += '<button type="button" class="ws-ntf' + (n.read ? "" : " unread") + '" data-ws="open-ntf" data-id="' + n.id + '" data-ref=\'' + escapeHTML(JSON.stringify(n.ref || {})) + '\'>' + escapeHTML(n.text) + '<small>' + escapeHTML(n.from || "") + ' · ' + wsFmtTime(n.at) + '</small></button>'; });
-      html += '</div>';
+      html += zAlertSettingsHTML() + '</div>';
     }
     return html + '</div>';
   }
@@ -17770,6 +17907,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
       case "cal-day": wsUI.calMode = "week"; wsUI.calCursor = b.dataset.date; wsRender(); break;
       case "toggle-bell": wsUI.bell = !wsUI.bell; wsRender(); break;
+      case "alert-lead": zAlertSet({ lead: +b.dataset.v }); wsRender(); break;
+      case "alert-sound": zAlertSet({ sound: !zAlertCfg().sound }); wsRender(); break;
+      case "alert-perm": zAlertAskPerm(); break;
+      case "alert-test": zAlertShow({ key: "test-" + Date.now(), kind: "task", title: "تجربة تنبيه", when: "هذا شكل التنبيه لما يقرب وقت مهمة", ref: null }); break;
       case "read-all": {
         ws.notifs.filter(function(n){ return !n.read; }).forEach(function(n){ wsSet("wsNotifs", Object.assign({}, n, { read: true })); });
         var dm = {}; wsComputedNotifs().forEach(function(n){ dm[n.key] = 1; });
