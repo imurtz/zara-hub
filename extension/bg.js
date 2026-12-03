@@ -21,15 +21,18 @@ function waitLoad(tabId, ms) {
   });
 }
 async function readOne(tabId, a) {
-  await chrome.tabs.update(tabId, { url: a.url });
-  await waitLoad(tabId, 25000);
   let r = { k: a.k, err: "timeout" };
-  for (let i = 0; i < 10; i++) {
-    await sleep(1500);
-    try {
-      const [x] = await chrome.scripting.executeScript({ target: { tabId }, func: zaraGrab, args: [a.k] });
-      r = x.result || r; if (r.ready) break;
-    } catch (e) { r = { k: a.k, err: String(e.message || e).slice(0, 100) }; }
+  // محاولتان: بعض المنصات (تيك توك) تعرض أول مرة صفحة تحقق قصيرة ثم تعيد التحميل
+  for (let attempt = 0; attempt < 2 && !r.ready; attempt++) {
+    await chrome.tabs.update(tabId, { url: a.url });
+    await waitLoad(tabId, 25000);
+    for (let i = 0; i < 12; i++) {
+      await sleep(1500);
+      try {
+        const [x] = await chrome.scripting.executeScript({ target: { tabId }, func: zaraGrab, args: [a.k] });
+        r = x.result || r; if (r.ready) break;
+      } catch (e) { r = { k: a.k, err: String(e.message || e).slice(0, 100) }; }
+    }
   }
   if (a.k === "snapchat" && !r.ready) r.err = "ادخل profile.snapchat.com بحساب الجمعية مرة";
   // واتساب: الرقم الدقيق = القناة + المجتمعات الثلاثة، تلتقطه الإضافة لما تفتح معلوماتها في واتساب ويب
@@ -87,7 +90,11 @@ async function collect(reason) {
     const win = await chrome.windows.create({ url: "about:blank", state: "minimized", focused: false });
     const tabId = win.tabs[0].id, results = {};
     let xp = null;
-    try { for (const a of ACC) results[a.k] = await readOne(tabId, a); try { xp = await xPosts(tabId); } catch (e) {} }
+    try {
+      for (const a of ACC) results[a.k] = await readOne(tabId, a);
+      for (const a of ACC) if (!results[a.k].ready && a.k !== "whatsapp") { const again = await readOne(tabId, a); if (again.ready) results[a.k] = again; }
+      try { xp = await xPosts(tabId); } catch (e) {}
+    }
     finally { try { await chrome.windows.remove(win.id); } catch (e) {} }
     const run = { day: ksaDay(), t: Date.now(), reason, results, xYears: xp && xp.years };
     await chrome.storage.local.set({ last: run, pending: run });
