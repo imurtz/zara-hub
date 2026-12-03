@@ -164,6 +164,7 @@ async function run(env, nowMs) {
       // جمهور التذكير: «الكل» أو موظفين محددين أو صاحبه — تذكيرات الموظفين الخاصة ما توصل لغيرهم
       const aud = Array.isArray(ev.aud) ? ev.aud : [];
       if (aud.length && aud.indexOf("all") < 0 && aud.indexOf(uid) < 0 && ev.createdBy !== uid) continue;
+      if (roles[uid] === "admin" && ev.createdBy && ev.createdBy !== uid && aud.indexOf(uid) < 0) continue;
       items.push({ id: "e_" + ev.id + "_" + ev.time, title: ev.title, at: atMs(L.date, ev.time), clock: ev.time, url: "/Login/?event=" + encodeURIComponent(ev.id), kind: ev.category || "فعالية" });
     }
     for (const it of items) {
@@ -206,7 +207,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-03-own", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-03-adm", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {

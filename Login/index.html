@@ -17016,6 +17016,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // لوحتي: تذكيرات «الكل» أو المحددة لي أو اللي سوّيتها — تذكيرات الموظفين الخاصة تروح للوحة «مهام الموظفين» عند الأدمن
   function wsEventForMe(ev){
     if(!ev) return false;
+    // الأدمن: لوحته فيها بس تذكيراته واللي اختاروه فيها بالاسم — تذكيرات الموظفين (حتى «للكل») تروح للوحة «مهام الموظفين»
+    if(wsIsAdmin()) return !ev.createdBy || ev.createdBy === currentUser.id || (Array.isArray(ev.aud) && ev.aud.indexOf(currentUser.id) > -1);
     if(!Array.isArray(ev.aud) || !ev.aud.length || ev.aud.indexOf("all") > -1) return true;
     return ev.aud.indexOf(currentUser.id) > -1 || ev.createdBy === currentUser.id;
   }
