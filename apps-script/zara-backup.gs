@@ -16,6 +16,7 @@ const BASE = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/datab
 const ROOT_NAME = "نسخ زارة الاحتياطية";
 const KEEP = 8;                       // عدد النسخ المحفوظة
 const DEEP = ["calendars"];            // مجموعات معروف إن تحتها مجموعات فرعية (التقاويم ← صفحاتها)
+const GROUPS = ["pages"];             // مجموعات فرعية ممكن أبوها ما له مستند (صفحات التقاويم) — تنقرأ كلها بالاسم من كل المستويات
 const SMALL = 30;                     // وأي مجموعة صغيرة نفتش داخل مستنداتها احتياطاً — الكبيرة نتجاوزها توفيراً للقراءات والوقت
 const SKIP = ["pushLog", "pushState"]; // سجلات تشغيل مؤقتة ما تحتاج نسخ
 
@@ -38,6 +39,13 @@ function backup() {
       folder.createFile(Utilities.newBlob(JSON.stringify({ collection: col, at: new Date().toISOString(), count: docs.length, documents: docs }), "application/json", col + ".json"));
       stats.push(col + ": " + docs.length);
     } catch (e) { errors.push(col + ": " + (e && e.message || e)); }
+  }
+  for (const g of GROUPS) {
+    try {
+      const docs = []; reads += group_(g, docs);
+      folder.createFile(Utilities.newBlob(JSON.stringify({ collectionGroup: g, at: new Date().toISOString(), count: docs.length, documents: docs }), "application/json", "group-" + g + ".json"));
+      stats.push("(فرعية) " + g + ": " + docs.length);
+    } catch (e) { errors.push(g + ": " + (e && e.message || e)); }
   }
   const summary = "نسخة احتياطية لبوابة زارة — " + day + "\n" +
     "المدة: " + Math.round((Date.now() - started) / 1000) + " ثانية · القراءات تقريباً: " + reads + "\n\n" + stats.join("\n") +
@@ -63,6 +71,20 @@ function dump_(parent, col, out) {
       const path = d.name.split("/documents/")[1];
       listCollections_(path).forEach(sub => { reads += dump_(path, sub, out); });
     });
+  }
+  return reads;
+}
+
+// كل مستندات مجموعة فرعية بالاسم من أي مستوى (مرتبة بالمسار عشان الصفحات)
+function group_(id, out) {
+  let reads = 0, last = null;
+  for (let i = 0; i < 50; i++) {
+    const q = { structuredQuery: { from: [{ collectionId: id, allDescendants: true }], orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }], limit: 300 } };
+    if (last) q.structuredQuery.startAt = { values: [{ referenceValue: last }], before: false };
+    const rows = api_("POST", ":runQuery", q).filter(r => r.document);
+    rows.forEach(r => out.push(r.document)); reads += Math.max(1, rows.length);
+    if (rows.length < 300) break;
+    last = rows[rows.length - 1].document.name;
   }
   return reads;
 }
@@ -104,7 +126,7 @@ function prune_(root) {
   list.sort((a, b) => (a.getName() < b.getName() ? 1 : -1)).slice(KEEP).forEach(f => f.setTrashed(true));
 }
 
-/** استرجاع مجموعة من نسخة معيّنة — يكتب المستندات فوق الموجود بنفس المعرّفات (ما يحذف شي جديد). شغّله يدوياً فقط. */
+/** استرجاع مجموعة (أو «group-pages» لصفحات التقاويم) من نسخة معيّنة — يكتب المستندات فوق الموجود بنفس المعرّفات (ما يحذف شي جديد). شغّله يدوياً فقط. */
 function restoreCollection(day, col) {
   const f = root_().getFoldersByName(day);
   if (!f.hasNext()) throw new Error("ما لقيت نسخة بتاريخ " + day);
