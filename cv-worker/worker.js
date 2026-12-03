@@ -766,7 +766,7 @@ export default {
       ctx.waitUntil(suggFeed(cat + " جديد: " + text.slice(0, 70)));
       return new Response(JSON.stringify({ ok: true, id }), { headers: R });
     }
-    if (p === "/api/heritage" && req.method === "POST") { // رفع صورة تاريخية — صورة واحدة بالطلب، حدها 10 ميقا، 60 صورة باليوم لكل جهاز
+    if (p === "/api/heritage" && req.method === "POST") { // رفع صورة تاريخية — صورة واحدة بالطلب، حدها 10 ميقا، 300 صورة باليوم لكل جهاز
       const R = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }, out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: R });
       await herSchema(env.DB);
       const fd = await req.formData().catch(() => null); if (!fd) return out({ ok: false, err: "bad" }, 400);
@@ -777,7 +777,7 @@ export default {
       if (file.size > HER_MAX) return out({ ok: false, err: "size" }, 413);
       const type = herType(file); if (!type) return out({ ok: false, err: "type" }, 415);
       const ip = await iph(req), n = await env.DB.prepare("SELECT COUNT(*) AS n FROM heritage WHERE ip = ? AND t > ?").bind(ip, now() - 864e5).first();
-      if (n && n.n >= 60) return out({ ok: false, err: "rate" }, 429);
+      if (n && n.n >= 300) return out({ ok: false, err: "rate" }, 429);
       const id = "hr-" + now().toString(36) + tok(5), key = `heritage/${id}/orig.${HER_TYPES[type]}`;
       await env.CV_BUCKET.put(key, file.stream(), { httpMetadata: { contentType: type } });
       let tkey = "";

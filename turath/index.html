@@ -150,7 +150,7 @@
         <input type="file" id="pick" accept="image/*,.heic,.heif,.tif,.tiff" multiple />
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></span>
         <strong id="dropT">اختر الصور</strong>
-        <small>أو اسحبها وأفلتها هنا · حتى 20 صورة في المرة</small>
+        <small>أو اسحبها وأفلتها هنا · تقدر تختار مجموعة صور مرة وحدة (لين 100 صورة)</small>
       </label>
 
       <div class="list" id="list"></div>
@@ -176,7 +176,7 @@
 
 <script>
 (function(){
-  var API = "https://zara-cv.murtada-ud.workers.dev/api/heritage", MAX = 10 * 1024 * 1024, MAXN = 20;
+  var API = "https://zara-cv.murtada-ud.workers.dev/api/heritage", MAX = 10 * 1024 * 1024, MAXN = 100;
   var items = [], seq = 0, busy = false;
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -209,7 +209,7 @@
       items.push(it); makeThumb(it);
     });
     render();
-    if(skipped) $("gerr").textContent = items.length >= MAXN ? "تقدر ترسل 20 صورة في المرة، أرسلها وبعدين كمّل الباقي." : "فيه ملفات مو صور ما انضافت.";
+    if(skipped) $("gerr").textContent = items.length >= MAXN ? "تقدر ترسل 100 صورة في المرة، أرسلها وبعدين كمّل الباقي." : "فيه ملفات مو صور ما انضافت.";
     else $("gerr").textContent = "";
     if(window.zt) zt("اختيار صور تاريخية", String(arr.length));
   }
@@ -284,7 +284,7 @@
         var j = {}; try{ j = JSON.parse(x.responseText); }catch(e){}
         if(el) el.classList.remove("up");
         if(j.ok){ it.done = true; it.err = ""; }
-        else it.err = { size: "الصورة أكبر من 10 ميقا.", type: "نوع الملف هذا ما ينقبل، أرسلها بصيغة JPG أو PNG.", rate: "وصلت للحد اليومي (60 صورة)، شكراً لك! كمّل بكرة.", place: "اكتب موقع الصورة." }[j.err] || "ما انرسلت، حاول مرة ثانية.";
+        else it.err = { size: "الصورة أكبر من 10 ميقا.", type: "نوع الملف هذا ما ينقبل، أرسلها بصيغة JPG أو PNG.", rate: "وصلت للحد اليومي (300 صورة)، شكراً لك! كمّل بكرة.", place: "اكتب موقع الصورة." }[j.err] || "ما انرسلت، حاول مرة ثانية.";
         res(!!j.ok);
       };
       x.onerror = function(){ if(el) el.classList.remove("up"); it.err = "انقطع الاتصال، حاول مرة ثانية."; res(false); };
@@ -305,17 +305,20 @@
     }
     if(!$("ok").checked){ g.textContent = "علّم على الموافقة عشان نقدر نحفظ الصور."; return; }
     busy = true; render(); $("send").textContent = "جارٍ الإرسال…";
-    var i = 0, okN = 0, total = todo.length;
-    (function next(){
+    var i = 0, okN = 0, doneN = 0, total = todo.length, lanes = Math.min(3, total);
+    $("send").textContent = "جارٍ الإرسال… 0 من " + total;
+    function lane(){
       if(i >= total){
+        if(--lanes > 0) return;
         busy = false;
         if(okN === total){ if(window.zt) zt("رفع صور تاريخية", String(okN)); finish(okN); return; }
         render(); g.textContent = "انرسلت " + okN + " من " + total + ". اضغط الزر مرة ثانية عشان نحاول الباقي.";
         return;
       }
-      var it = todo[i]; $("send").textContent = "جارٍ إرسال " + (i + 1) + " من " + total + "…";
-      upload(it, i === 0, total).then(function(ok){ if(ok) okN++; i++; render(); $("send").disabled = true; next(); });
-    })();
+      var k = i++, it = todo[k];
+      upload(it, k === 0, total).then(function(ok){ if(ok) okN++; doneN++; render(); $("send").disabled = true; $("send").textContent = "جارٍ الإرسال… " + doneN + " من " + total; lane(); });
+    }
+    for(var L = lanes; L > 0; L--) lane();
   });
 
   function finish(n){
