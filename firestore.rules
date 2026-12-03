@@ -22,7 +22,8 @@ service cloud.firestore {
         'docEntries', 'bldgOrders',
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
-        'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash'
+        'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash',
+        'pushTokens', 'pushLog', 'pushState'
       ]);
     }
 
@@ -123,6 +124,15 @@ service cloud.firestore {
     match /designTemplates/{id} { allow read: if true; }
 
     // سجل النشاط والتنبيهات: أي صفحة تضيف سجل، والقراءة للموظفين
+    // أجهزة تنبيهات الجوال: كل موظف يسجّل جهازه باسمه فقط، وخدمة التنبيهات تقرأ بحساب الخدمة
+    match /pushTokens/{token} {
+      allow create, update: if isStaff() && request.resource.data.uid == me().id;
+      allow delete: if isStaff() && (resource.data.uid == me().id || isAdmin());
+      allow read: if isAdmin();
+    }
+    match /pushLog/{id} { allow read: if isAdmin(); }
+    match /pushState/{id} { allow read: if isAdmin(); }
+
     match /hubFeed/{id} { allow create: if true; }
     match /wsNotifs/{id} { allow create: if true; }
   }
