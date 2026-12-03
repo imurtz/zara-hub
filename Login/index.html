@@ -18770,7 +18770,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // ===== إحصائيات الإعلام: أرقام حسابات التواصل والموقع للتقرير (ص 97–99) — من خدمة zara-cv =====
   // إنستقرام وأخبار الموقع تُسحب تلقائياً يومياً؛ باقي المنصات بإدخال شهري هنا؛ أرقام السنوات السابقة من التقارير
   var MS_PL = [["instagram", "Instagram"], ["whatsapp", "WhatsApp"], ["tiktok", "TikTok"], ["snapchat", "SnapChat"], ["x", "X (Twitter)"], ["facebook", "Facebook"], ["telegram", "Telegram"], ["linkedin", "LinkedIn"]];
-  var MS_AUTO = { instagram: 1 };
+  var MS_AUTO = { instagram: 1, facebook: 1 };
   var MS_POSTS = [["instagram", "Instagram (منشورات)"], ["reels", "Instagram (Reels)"], ["x", "X (Twitter)"], ["facebook", "Facebook"]];
   var MS_WEB = [["community", "أخبار المجتمع"], ["obit", "أخبار الوفيات"], ["opinion", "الآراء والمقالات"], ["assoc", "أخبار الجمعية"]];
   var msUI = { year: String(new Date().getFullYear()), data: null, busy: false, err: "", showBase: false };
@@ -18797,6 +18797,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var igN = function(yr, kind){ var r = d.igCount.find(function(c){ return c.y === yr && c.kind === kind; }); return r ? r.n : 0; };
     var posts = function(yr, k){
       if(k === "instagram" || k === "reels"){ if(full(d.status.igOldest, yr)) return igN(yr, k === "reels" ? "reel" : "post"); }
+      if(k === "facebook" && full(d.status.fbOldest, yr) && d.status.bfFb && d.status.bfFb.done){ var fr = (d.fbCount || []).find(function(c){ return c.y === yr; }); return fr ? fr.n : 0; }
       return bv(yr, "p:" + k);
     };
     var web = function(yr, k){
@@ -18823,7 +18824,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var c = msCalc(d), y = d.year, pv = d.prev, st = d.status || {};
     var folRows = MS_PL.map(function(p){ var s = c.lastIn[y] && c.lastIn[y][p[0]]; return [p[1], MS_AUTO[p[0]] ? "تلقائي" : (s ? "آخر إدخال " + s.day : "يدوي"), c.fol(pv, p[0]), c.fol(y, p[0])]; });
     html += '<div class="report-section-card rp-card"><h3>عدد المتابعين</h3>' + msTable(["المنصة", pv, y, "النمو"], folRows, "المجموع") + '</div>';
-    html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels") ? "تلقائي" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
+    html += '<div class="report-section-card rp-card"><h3>عدد النشرات على مواقع التواصل</h3>' + msTable(["المنصة", pv, y, "الفارق"], MS_POSTS.map(function(p){ return [p[1], (p[0] === "instagram" || p[0] === "reels" || p[0] === "facebook") ? "تلقائي" : "", c.posts(pv, p[0]), c.posts(y, p[0])]; }), "المجموع") + '</div>';
     html += '<div class="report-section-card rp-card"><h3>نشرات موقع الجمعية</h3>' + msTable(["القسم", pv, y, "الفارق"], MS_WEB.map(function(p){ return [p[1], p[0] === "assoc" ? "تلقائي" : "", c.web(pv, p[0]), c.web(y, p[0])]; }), "المجموع") +
       '<p class="ms-note">«أخبار الجمعية» تُعدّ من صفحة الأخبار في awamiach.sa. الأقسام الثلاثة الباقية تُدخل من «أرقام السنوات» تحت.</p></div>';
     // أرقام إضافية: وصول وتفاعل إنستقرام، أعلى المنشورات، النمو الشهري
@@ -18856,7 +18857,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var bf = [];
     if(st.bfIg && !st.bfIg.done) bf.push("أرشيف إنستقرام (وصل " + (st.igOldest || "—") + ")");
     if(st.bfSite && !st.bfSite.done) bf.push("أرشيف الموقع (وصل " + (st.siteOldest || "—") + ")");
-    html += '<p class="ms-note ms-foot">آخر سحب تلقائي: ' + escapeHTML(st.day || "لم يبدأ بعد") + (st.last && st.last.igErr ? ' — خطأ إنستقرام: ' + escapeHTML(st.last.igErr) : '') + (bf.length ? ' · جارٍ سحب ' + bf.join(" و") + '، ويكمل تلقائياً مع كل تحديث.' : '') + '</p>';
+    if(st.bfFb && !st.bfFb.done) bf.push("أرشيف فيسبوك (وصل " + (st.fbOldest || "—") + ")");
+    html += '<p class="ms-note ms-foot">آخر سحب تلقائي: ' + escapeHTML(st.day || "لم يبدأ بعد") + (st.last && st.last.igErr ? ' — خطأ إنستقرام: ' + escapeHTML(st.last.igErr) : '') + (st.last && st.last.fbErr ? ' — خطأ فيسبوك: ' + escapeHTML(st.last.fbErr) : '') + (bf.length ? ' · جارٍ سحب ' + bf.join(" و") + '، ويكمل تلقائياً مع كل تحديث.' : '') + '</p>';
     return html;
   }
   function msExport(){

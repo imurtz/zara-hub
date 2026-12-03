@@ -571,6 +571,7 @@ async function mediaSchema(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS media_snap (day TEXT, plat TEXT, followers INTEGER, posts INTEGER, extra TEXT, src TEXT, by TEXT, PRIMARY KEY (day, plat))"),
     db.prepare("CREATE TABLE IF NOT EXISTS ig_media (id TEXT PRIMARY KEY, ts INTEGER, day TEXT, kind TEXT, likes INTEGER, comments INTEGER, link TEXT, img TEXT, cap TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS site_posts (url TEXT PRIMARY KEY, day TEXT, title TEXT, img TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS fb_posts (id TEXT PRIMARY KEY, day TEXT, link TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS media_base (year TEXT, k TEXT, v INTEGER, by TEXT, t INTEGER, PRIMARY KEY (year, k))"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
   ]);
@@ -590,6 +591,20 @@ function igRow(db, m) {
 async function igPage(tok, after) {
   return (await fetch(igBase(tok) + "/media?fields=" + IG_MF + "&limit=100" + (after ? "&after=" + encodeURIComponent(after) : "") + "&access_token=" + encodeURIComponent(tok))).json();
 }
+// فيسبوك: صفحة الجمعية عبر مفتاح مستخدم النظام نفسه (IG_TOKEN) → مفتاح الصفحة (لا ينتهي) يُحفظ في meta
+const FB_PAGE = "419857618403283";
+async function fbPageTok(env, db) {
+  const tok = await igToken(env, db); if (!tok || /^IG/.test(tok)) return "";
+  const c = await metaGet(db, "fb_ptok"), src = tok.slice(-12);
+  if (c && c.src === src && c.tok) return c.tok;
+  const j = await (await fetch("https://graph.facebook.com/v21.0/" + FB_PAGE + "?fields=access_token&access_token=" + encodeURIComponent(tok))).json();
+  if (!j.access_token) throw new Error((j.error && (j.error.code + " " + String(j.error.message || "").slice(0, 80))) || "page token");
+  await metaSet(db, "fb_ptok", { tok: j.access_token, src }); return j.access_token;
+}
+async function fbPage(ptok, after) {
+  return (await fetch("https://graph.facebook.com/v21.0/" + FB_PAGE + "/published_posts?fields=id,created_time,permalink_url&limit=100" + (after ? "&after=" + encodeURIComponent(after) : "") + "&access_token=" + encodeURIComponent(ptok))).json();
+}
+const fbRow = (db, m) => db.prepare("INSERT OR IGNORE INTO fb_posts (id, day, link) VALUES (?,?,?)").bind(m.id, ksaDay(Date.parse(m.created_time || "") || 0), m.permalink_url || "");
 async function mediaDaily(env, db, day) {
   const tok = await igToken(env, db), out = { day };
   if (tok) {
@@ -609,6 +624,15 @@ async function mediaDaily(env, db, day) {
       if (j.data && j.data.length) await db.batch(j.data.map(m => igRow(db, m)));
     } catch (e) { out.igErr = String(e).slice(0, 80); }
   }
+  try {
+    const pt = await fbPageTok(env, db);
+    if (pt) {
+      const pg = await (await fetch("https://graph.facebook.com/v21.0/" + FB_PAGE + "?fields=followers_count,fan_count&access_token=" + encodeURIComponent(pt))).json();
+      if (pg.followers_count != null || pg.fan_count != null) await db.prepare("INSERT OR REPLACE INTO media_snap (day, plat, followers, posts, extra, src, by) VALUES (?,?,?,?,?,?,?)").bind(day, "facebook", pg.followers_count != null ? pg.followers_count : pg.fan_count, null, JSON.stringify({ fans: pg.fan_count == null ? null : pg.fan_count }), "api", "").run();
+      else out.fbErr = (pg.error && (pg.error.code + " " + String(pg.error.message || "").slice(0, 80))) || "fb";
+      const j = await fbPage(pt, ""); if (j.data && j.data.length) await db.batch(j.data.map(m => fbRow(db, m))); else if (j.error) out.fbErr = j.error.code + " " + String(j.error.message || "").slice(0, 80);
+    }
+  } catch (e) { out.fbErr = String(e.message || e).slice(0, 100); }
   try {
     for (let n = 1; n <= 4; n++) {
       const items = await awPage(n); if (!items.length) break;
@@ -634,6 +658,19 @@ async function mediaBackfill(env, db) {
     }
     await metaSet(db, "media_bf_ig", ig);
   }
+  const fb = (await metaGet(db, "media_bf_fb")) || { after: "", done: false };
+  if (!fb.done) {
+    let pt = ""; delete fb.err; try { pt = await fbPageTok(env, db); } catch (e) { fb.err = String(e.message || e).slice(0, 80); fb.errAt = Date.now(); }
+    if (!pt && !fb.err) fb.done = true; // مفتاح إنستقرام فقط (IGAA) — لا صفحة فيسبوك
+    for (let i = 0; pt && i < 6 && !fb.done; i++) {
+      const j = await fbPage(pt, fb.after);
+      if (!j.data) { fb.err = (j.error && j.error.message) || "api"; fb.errAt = Date.now(); break; }
+      if (j.data.length) await db.batch(j.data.map(m => fbRow(db, m)));
+      const last = j.data[j.data.length - 1], next = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : "";
+      if (!next || !last || String(last.created_time || "").slice(0, 10) < MEDIA_FROM) fb.done = true; else fb.after = next;
+    }
+    await metaSet(db, "media_bf_fb", fb);
+  }
   if (!st.done) {
     for (let i = 0; i < 4 && !st.done; i++) {
       const pages = await Promise.all([st.page, st.page + 1].map(n => awPage(n).catch(() => [])));
@@ -644,7 +681,7 @@ async function mediaBackfill(env, db) {
     }
     await metaSet(db, "media_bf_site", st);
   }
-  return { ig, site: st };
+  return { ig, site: st, fb };
 }
 async function mediaTick(env) {
   const db = env.DB; await mediaSchema(db);
@@ -653,11 +690,12 @@ async function mediaTick(env) {
   let last = await metaGet(db, "media_day"); const ig = await metaGet(db, "media_bf_ig"), st = await metaGet(db, "media_bf_site");
   // مفتاح إنستقرام تغيّر (مثلاً بعد إضافة صلاحية الإحصائيات) → نعيد لقطة اليوم فوراً
   const src = (env.IG_TOKEN || "").slice(-12), ml = await metaGet(db, "media_last");
-  if (ml && ml.src !== src) last = "";
-  if (last === day && ig && ig.done && st && st.done) return;
+  if (ml && (ml.src !== src || ml.v !== 2)) last = ""; // v2: أُضيفت صفحة فيسبوك
+  const fbb = await metaGet(db, "media_bf_fb");
+  if (last === day && ig && ig.done && st && st.done && fbb && (fbb.done || (fbb.err && Date.now() - (fbb.errAt || 0) < 6 * 3600e3))) return;
   await metaSet(db, "media_lock", Date.now());
   try {
-    if (last !== day) { const r = await mediaDaily(env, db, day); await metaSet(db, "media_day", day); await metaSet(db, "media_last", Object.assign({ t: Date.now(), src }, r)); }
+    if (last !== day) { const r = await mediaDaily(env, db, day); await metaSet(db, "media_day", day); await metaSet(db, "media_last", Object.assign({ t: Date.now(), src, v: 2 }, r)); }
     else await mediaBackfill(env, db);
   } finally { await db.prepare("DELETE FROM meta WHERE k = 'media_lock'").run(); }
 }
@@ -669,11 +707,13 @@ async function mediaStats(env, year) {
   const igCount = all(await db.prepare("SELECT substr(day, 1, 4) AS y, kind, COUNT(*) AS n, SUM(COALESCE(likes, 0)) AS likes, SUM(COALESCE(comments, 0)) AS comments FROM ig_media WHERE day >= ? AND day <= ? GROUP BY y, kind").bind(prev + "-01-01", year + "-12-31").all());
   const igMonth = all(await db.prepare("SELECT substr(day, 1, 7) AS m, kind, COUNT(*) AS n FROM ig_media WHERE day >= ? AND day <= ? GROUP BY m, kind").bind(year + "-01-01", year + "-12-31").all());
   const top = all(await db.prepare("SELECT id, day, kind, likes, comments, link, img, cap FROM ig_media WHERE day >= ? AND day <= ? ORDER BY COALESCE(likes, 0) + 3 * COALESCE(comments, 0) DESC LIMIT 5").bind(year + "-01-01", year + "-12-31").all());
+  const fbCount = all(await db.prepare("SELECT substr(day, 1, 4) AS y, COUNT(*) AS n FROM fb_posts WHERE day >= ? AND day <= ? GROUP BY y").bind(prev + "-01-01", year + "-12-31").all());
+  const fbOldest = await db.prepare("SELECT MIN(day) AS d FROM fb_posts").first();
   const site = all(await db.prepare("SELECT substr(day, 1, 4) AS y, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY y").bind(prev + "-01-01", year + "-12-31").all());
   const siteMonth = all(await db.prepare("SELECT substr(day, 1, 7) AS m, COUNT(*) AS n FROM site_posts WHERE day >= ? AND day <= ? GROUP BY m").bind(year + "-01-01", year + "-12-31").all());
   const igOldest = await db.prepare("SELECT MIN(day) AS d FROM ig_media").first(), siteOldest = await db.prepare("SELECT MIN(day) AS d FROM site_posts WHERE day <> ''").first();
-  return { ok: true, year, prev, plats: MEDIA_PLATS, snaps, base, igCount, igMonth, top, site, siteMonth,
-    status: { day: await metaGet(env.DB, "media_day"), last: await metaGet(env.DB, "media_last"), bfIg: await metaGet(env.DB, "media_bf_ig"), bfSite: await metaGet(env.DB, "media_bf_site"), igOldest: igOldest && igOldest.d, siteOldest: siteOldest && siteOldest.d } };
+  return { ok: true, year, prev, plats: MEDIA_PLATS, snaps, base, igCount, igMonth, top, site, siteMonth, fbCount,
+    status: { day: await metaGet(env.DB, "media_day"), last: await metaGet(env.DB, "media_last"), bfIg: await metaGet(env.DB, "media_bf_ig"), bfSite: await metaGet(env.DB, "media_bf_site"), bfFb: await metaGet(env.DB, "media_bf_fb"), fbOldest: fbOldest && fbOldest.d, igOldest: igOldest && igOldest.d, siteOldest: siteOldest && siteOldest.d } };
 }
 
 export default {
@@ -979,7 +1019,7 @@ export default {
         const r = await env.DB.prepare("SELECT day, extra FROM media_snap WHERE plat = 'instagram' AND src = 'api' ORDER BY day DESC LIMIT 1").first();
         let e = {}; try { e = JSON.parse((r && r.extra) || "{}"); } catch (x) {}
         const l = await metaGet(env.DB, "media_last"), a = await metaGet(env.DB, "media_bf_ig"), b = await metaGet(env.DB, "media_bf_site");
-        return jsonRaw({ ok: true, day: r && r.day, insights: r ? !e.err : null, insightsErr: e.err || "", igErr: (l && l.igErr) || "", archive: { ig: !!(a && a.done), site: !!(b && b.done) } }, 200, Object.assign({ "Access-Control-Allow-Origin": "*" }));
+        return jsonRaw({ ok: true, day: r && r.day, insights: r ? !e.err : null, insightsErr: e.err || "", igErr: (l && l.igErr) || "", fbErr: (l && l.fbErr) || "", fb: await env.DB.prepare("SELECT day, followers FROM media_snap WHERE plat = 'facebook' AND src = 'api' ORDER BY day DESC LIMIT 1").first() ? "ok" : "none", fbPosts: (await env.DB.prepare("SELECT COUNT(*) AS n FROM fb_posts").first()).n, archive: { ig: !!(a && a.done), site: !!(b && b.done), fb: !!((await metaGet(env.DB, "media_bf_fb")) || {}).done } }, 200, Object.assign({ "Access-Control-Allow-Origin": "*" }));
       }
       if (p.startsWith("/api/media/")) { // إحصائيات الإعلام — لمن له «وثّق» في البوابة
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
