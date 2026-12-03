@@ -29,7 +29,7 @@ function zaraGrab(k) {
     } else if (k === "snapchat") {
       const m = html.match(/"subscriberCount":"?(\d+)/);
       if (m && +m[1] > 0) out.followers = +m[1];
-      else fromText(/([\d٠-٩.,٬]+\s*(?:K|M|ألف)?)\s*(?:subscribers|مشترك)/i);
+      else fromText(/(?:إجمالي المتابعين|Total Subscribers)\s*\n+\s*([\d٠-٩.,٬]+\s*(?:K|M)?)/i);
     } else if (k === "telegram") {
       fromText(/([\d٠-٩\s.,٬]+)\s*(?:subscribers|members|مشترك)/i);
     } else if (k === "whatsapp") {

@@ -5,7 +5,7 @@ const ACC = [
   { k: "tiktok", url: "https://www.tiktok.com/@awamiacharity" },
   { k: "x", url: "https://x.com/Awamiacharity" },
   { k: "linkedin", url: "https://www.linkedin.com/company/awamiacharity/" },
-  { k: "snapchat", url: "https://www.snapchat.com/add/awamiacharity" },
+  { k: "snapchat", url: "https://profile.snapchat.com/a2bd50fb-ecec-418d-ad42-fdb7c1e2bff4/profiles/e2a75bc6-dbd6-4eff-a3bf-f0e83d487811/insights?tab=subscriber-details" },
   { k: "telegram", url: "https://t.me/AwamiaCharity" },
   { k: "whatsapp", url: "https://whatsapp.com/channel/0029VaCuht25Ui2aHQgTSk3c" }
 ];
@@ -31,11 +31,13 @@ async function readOne(tabId, a) {
       r = x.result || r; if (r.ready) break;
     } catch (e) { r = { k: a.k, err: String(e.message || e).slice(0, 100) }; }
   }
-  // سناب: إذا العدد مخفي في الصفحة العامة نجرّب مدير الملف الشخصي (يحتاج دخولك مرة وحدة على profile.snapchat.com)
-  if (a.k === "snapchat" && !r.ready) {
-    await chrome.tabs.update(tabId, { url: "https://profile.snapchat.com/" }); await waitLoad(tabId, 25000);
-    for (let i = 0; i < 8; i++) { await sleep(2000); try { const [x] = await chrome.scripting.executeScript({ target: { tabId }, func: zaraGrab, args: ["snapchat"] }); if (x.result && x.result.ready) { r = x.result; break; } } catch (e) {} }
-    if (!r.ready) r.err = "العدد مخفي — فعّل «إظهار عدد المشتركين» أو ادخل profile.snapchat.com مرة";
+  if (a.k === "snapchat" && !r.ready) r.err = "ادخل profile.snapchat.com بحساب الجمعية مرة";
+  // واتساب: الرقم الدقيق = القناة + المجتمعات الثلاثة، تلتقطه الإضافة لما تفتح معلوماتها في واتساب ويب
+  if (a.k === "whatsapp") {
+    const { wa = {} } = await chrome.storage.local.get(["wa"]), fresh = (x) => x && Date.now() - x.t < 35 * 864e5;
+    const parts = ["channel", "c1", "c2", "c3"], got = parts.filter((p) => fresh(wa[p]));
+    if (got.length === 4) r = { k: "whatsapp", ready: true, followers: parts.reduce((s, p) => s + wa[p].n, 0), parts: Object.fromEntries(parts.map((p) => [p, wa[p].n])) };
+    else { r.approx = true; r.ready = false; r.err = "افتح في واتساب ويب معلومات: " + parts.filter((p) => !fresh(wa[p])).map((p) => ({ channel: "القناة", c1: "مجتمع 1", c2: "مجتمع 2", c3: "مجتمع 3" })[p]).join("، "); }
   }
   return r;
 }

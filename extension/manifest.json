@@ -2,16 +2,53 @@
   "manifest_version": 3,
   "name": "زارة — أرقام التواصل",
   "short_name": "أرقام زارة",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "يجمع أرقام متابعي حسابات جمعية العوامية الخيرية (تيك توك، X، لينكدإن، سناب، تيليجرام، واتساب) من متصفحك ويرسلها لإحصائيات الإعلام في بوابة زارة.",
-  "permissions": ["tabs", "scripting", "alarms", "storage"],
-  "host_permissions": [
-    "https://www.tiktok.com/*", "https://x.com/*", "https://www.linkedin.com/*",
-    "https://www.snapchat.com/*", "https://profile.snapchat.com/*", "https://t.me/*",
-    "https://whatsapp.com/*", "https://www.whatsapp.com/*"
+  "permissions": [
+    "tabs",
+    "scripting",
+    "alarms",
+    "storage"
   ],
-  "background": { "service_worker": "bg.js" },
-  "action": { "default_popup": "popup.html", "default_title": "أرقام التواصل — زارة" },
-  "content_scripts": [{ "matches": ["https://gzara.org/Login/*", "https://gzara.org/login/*"], "js": ["hub.js"], "run_at": "document_idle" }],
-  "icons": { "128": "icon128.png" }
+  "host_permissions": [
+    "https://www.tiktok.com/*",
+    "https://x.com/*",
+    "https://www.linkedin.com/*",
+    "https://www.snapchat.com/*",
+    "https://profile.snapchat.com/*",
+    "https://t.me/*",
+    "https://whatsapp.com/*",
+    "https://www.whatsapp.com/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "أرقام التواصل — زارة"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gzara.org/Login/*",
+        "https://gzara.org/login/*"
+      ],
+      "js": [
+        "hub.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "wa.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "icon128.png"
+  }
 }
