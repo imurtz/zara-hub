@@ -19074,13 +19074,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function msCalc(d){
     var y = d.year, pv = d.prev, base = {}, last = {}, lastIn = {};
     d.base.forEach(function(b){ (base[b.year] = base[b.year] || {})[b.k] = b.v; });
-    d.snaps.forEach(function(s){ var yy = s.day.slice(0, 4); if(s.followers == null) return; (lastIn[yy] = lastIn[yy] || {})[s.plat] = s; });
+    var postIn = {};
+    d.snaps.forEach(function(s){ var yy = s.day.slice(0, 4); if(s.posts != null) (postIn[yy] = postIn[yy] || {})[s.plat] = s; if(s.followers == null) return; (lastIn[yy] = lastIn[yy] || {})[s.plat] = s; });
     var bv = function(yr, k){ return base[yr] && base[yr][k] != null ? base[yr][k] : null; };
     var fol = function(yr, pl){ var s = lastIn[yr] && lastIn[yr][pl]; return s ? s.followers : bv(yr, "f:" + pl); };
     var full = function(oldest, yr){ return oldest && oldest <= yr + "-01-07"; };
     var igN = function(yr, kind){ var r = d.igCount.find(function(c){ return c.y === yr && c.kind === kind; }); return r ? r.n : 0; };
     var posts = function(yr, k){
       if(k === "instagram" || k === "reels"){ if(full(d.status.igOldest, yr)) return igN(yr, k === "reels" ? "reel" : "post"); }
+      // X: فرق العدّاد التراكمي (آخر قراءة بالسنة − آخر قراءة بالسنة اللي قبلها) — أسرع وأدق من البحث
+      if(k === "x"){ var a1 = postIn[yr] && postIn[yr].x, a0 = postIn[String(+yr - 1)] && postIn[String(+yr - 1)].x; if(a1 && a0) return a1.posts - a0.posts; }
       if(k === "facebook" && full(d.status.fbOldest, yr) && d.status.bfFb && d.status.bfFb.done){ var fr = (d.fbCount || []).find(function(c){ return c.y === yr; }); return fr ? fr.n : 0; }
       return bv(yr, "p:" + k);
     };
@@ -19110,7 +19113,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     // نشرات X بالسنة (من البحث المتقدم) → أرقام السنوات p:x — فقط السنة اللي اكتمل عدّ أشهرها
     Object.keys(run.xYears || {}).forEach(function(y){ var xv = run.xYears[y]; if(!xv || !xv.complete) return; ks.push("x:" + y);
       chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/base", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ year: y, k: "p:x", v: xv.n, by: "إضافة Chrome" }) }); }); }); });
-    ks.forEach(function(k){ if(k.indexOf("x:") === 0) return; chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/manual", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ plat: k, day: run.day, followers: run.results[k].followers, by: "إضافة Chrome" }) }); }); }); });
+    ks.forEach(function(k){ if(k.indexOf("x:") === 0) return; chain = chain.then(function(){ return cvTok().then(function(t){ return fetch(CV_API + "/api/media/manual", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ plat: k, day: run.day, followers: run.results[k].followers, posts: run.results[k].posts == null ? null : run.results[k].posts, by: "إضافة Chrome" }) }); }); }); });
     chain.then(function(){ window.postMessage({ zaraHub: 1, type: "ack", t: run.t }, location.origin); msExt.saving = false; if(ks.length && docUI.tab === "media"){ msLoad(); } })
       .catch(function(){ msExt.saving = false; });
   }

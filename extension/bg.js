@@ -60,10 +60,10 @@ async function xCountPage(user) {
 }
 const ym = (d) => d.toISOString().slice(0, 7);
 function nextMonth(m) { const [y, mo] = m.split("-").map(Number); return mo === 12 ? (y + 1) + "-01" : y + "-" + String(mo + 1).padStart(2, "0"); }
-async function xPosts(tabId) {
+async function xPosts(tabId, maxMonths) {
   const now = new Date(Date.now() + 3 * 3600e3), cur = ym(now);
   const { xMonths = {} } = await chrome.storage.local.get(["xMonths"]);
-  let budget = 8;
+  let budget = maxMonths || 8;
   for (let m = X_FROM; m <= cur && budget > 0; m = nextMonth(m)) {
     const rec = xMonths[m];
     if (rec && rec.final) continue;
@@ -82,21 +82,36 @@ async function xPosts(tabId) {
   const years = {};
   for (let m = X_FROM; m <= cur; m = nextMonth(m)) { const y = m.slice(0, 4); years[y] = years[y] || { n: 0, months: 0, need: 0 }; years[y].need++; if (xMonths[m]) { years[y].n += xMonths[m].n; years[y].months++; } }
   Object.keys(years).forEach((y) => { years[y].complete = years[y].months === years[y].need; });
+  await chrome.storage.local.set({ xYears: years });
   return { months: xMonths, years };
+}
+// عدّ نشرات X يشتغل لحاله بالخلفية (كل 30 دقيقة، شهرين بكل مرة) — ما يأخّر سحب المتابعين أبداً
+let xRunning = false;
+async function xJob() {
+  if (xRunning || running) return; xRunning = true;
+  try {
+    const { xMonths = {} } = await chrome.storage.local.get(["xMonths"]), cur = ym(new Date(Date.now() + 3 * 3600e3));
+    let need = false; for (let m = X_FROM; m <= cur; m = nextMonth(m)) { const r = xMonths[m]; if (!r || (!r.final && !(m === cur && r.day === ksaDay()))) { need = true; break; } }
+    if (!need) return;
+    const win = await chrome.windows.create({ url: "about:blank", state: "minimized", focused: false });
+    try { await xPosts(win.tabs[0].id, 2); } finally { try { await chrome.windows.remove(win.id); } catch (e) {} }
+    const { xYears, pending, last } = await chrome.storage.local.get(["xYears", "pending", "last"]);
+    // نضيف الأرقام الجديدة للسحب المعلّق عشان تنحفظ في البوابة مع أول فتح
+    const base = pending || last; if (base) await chrome.storage.local.set({ pending: Object.assign({}, base, { xYears, t: Date.now() }), last: Object.assign({}, last || base, { xYears }) });
+  } finally { xRunning = false; }
 }
 async function collect(reason) {
   if (running) return running;
   running = (async () => {
     const win = await chrome.windows.create({ url: "about:blank", state: "minimized", focused: false });
     const tabId = win.tabs[0].id, results = {};
-    let xp = null;
     try {
       for (const a of ACC) results[a.k] = await readOne(tabId, a);
       for (const a of ACC) if (!results[a.k].ready && a.k !== "whatsapp") { const again = await readOne(tabId, a); if (again.ready) results[a.k] = again; }
-      try { xp = await xPosts(tabId); } catch (e) {}
     }
     finally { try { await chrome.windows.remove(win.id); } catch (e) {} }
-    const run = { day: ksaDay(), t: Date.now(), reason, results, xYears: xp && xp.years };
+    const { xYears } = await chrome.storage.local.get(["xYears"]);
+    const run = { day: ksaDay(), t: Date.now(), reason, results, xYears };
     await chrome.storage.local.set({ last: run, pending: run });
     return run;
   })();
@@ -107,8 +122,9 @@ async function dailyCheck(reason) {
   if (!last || last.day !== ksaDay()) await collect(reason);
 }
 chrome.runtime.onStartup.addListener(() => dailyCheck("startup"));
-chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("zara-daily", { periodInMinutes: 360 }); dailyCheck("install"); });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "zara-daily") dailyCheck("alarm"); });
+chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("zara-daily", { periodInMinutes: 360 }); chrome.alarms.create("zara-x", { delayInMinutes: 3, periodInMinutes: 30 }); dailyCheck("install"); });
+chrome.runtime.onStartup.addListener(() => chrome.alarms.create("zara-x", { delayInMinutes: 5, periodInMinutes: 30 }));
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "zara-daily") dailyCheck("alarm"); if (a.name === "zara-x") xJob(); });
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
   if (msg && msg.run) { collect(msg.reason || "manual").then(send, (e) => send({ err: String(e) })); return true; }
   if (msg && msg.get) { chrome.storage.local.get(["last", "pending"]).then(send); return true; }

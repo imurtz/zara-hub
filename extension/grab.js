@@ -24,6 +24,8 @@ function zaraGrab(k) {
     } else if (k === "x") {
       const a = [...document.querySelectorAll('a[href*="/followers"],a[href*="/verified_followers"]')].find((a) => /awamiacharity/i.test(a.getAttribute("href") || "") && !/following/.test(a.getAttribute("href")));
       const n = a && num(a.innerText); if (n) { out.followers = n.v; out.approx = n.approx; }
+      const p = text.match(/([\d٠-٩.,٬]+\s*(?:K|M)?)\s*(?:posts|منشور)/i), np = p && num(p[1]);
+      if (np && !np.approx) out.posts = np.v; // العدّاد التراكمي لكل النشرات (للفرق بين بداية السنة ونهايتها)
     } else if (k === "linkedin") {
       fromText(/([\d٠-٩.,٬]+\s*(?:K|M|ألف)?)\s*(?:followers|متابع)/i);
     } else if (k === "snapchat") {
