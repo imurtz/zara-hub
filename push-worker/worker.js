@@ -7,6 +7,7 @@ const PROJECT = "awamia-zara";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const ALLOWED_ORIGINS = ["https://gzara.org", "http://localhost:3000"];
 const TZ_MIN = 180; // توقيت الرياض +3
+const INVITE_SINCE = 1796245200000; // من بعدها: اللي يرسله موظف لغيره دعوة تنتظر القبول
 const DEF = { leads: [15], atDue: true, tasks: true, byMe: false, events: true, sound: "bell", snooze: 10, sticky: true, device: true,
   quiet: false, quietFrom: "22:00", quietTo: "07:00", friday: true, morning: true, morningAt: "08:00" };
 
@@ -157,6 +158,7 @@ async function run(env, nowMs) {
       const mine = t.assigneeId === uid || (!t.assigneeId && t.createdBy === uid);
       const byMe = !mine && t.createdBy === uid && t.assigneeId && t.assigneeId !== uid;
       if (!((mine && p.tasks) || (byMe && p.byMe))) continue;
+      if (t.assigneeId === uid && t.createdBy && t.createdBy !== uid && roles[t.createdBy] !== "admin" && (t.createdAt || 0) >= INVITE_SINCE && t.accept !== "yes") continue;
       items.push({ id: "t_" + t.id, title: byMe ? t.title + " — " + (names[t.assigneeId] || "") : t.title, at: atMs(L.date, t.dueTime), clock: t.dueTime, url: "/Login/?task=" + encodeURIComponent(t.id), kind: byMe ? "مهمة أسندتها" : "مهمة" });
     }
     if (p.events) for (const ev of events) {
@@ -164,7 +166,8 @@ async function run(env, nowMs) {
       // جمهور التذكير: «الكل» أو موظفين محددين أو صاحبه — تذكيرات الموظفين الخاصة ما توصل لغيرهم
       const aud = Array.isArray(ev.aud) ? ev.aud : [];
       if (aud.length && aud.indexOf("all") < 0 && aud.indexOf(uid) < 0 && ev.createdBy !== uid) continue;
-      if (roles[uid] === "admin" && ev.createdBy && ev.createdBy !== uid && aud.indexOf(uid) < 0) continue;
+      // دعوة من موظف لغيره: ما يوصل تنبيهها إلا بعد القبول
+      if (ev.createdBy && ev.createdBy !== uid && roles[ev.createdBy] !== "admin" && (ev.createdAt || 0) >= INVITE_SINCE && !(ev.resp && ev.resp[uid] && ev.resp[uid].v === "yes")) continue;
       items.push({ id: "e_" + ev.id + "_" + ev.time, title: ev.title, at: atMs(L.date, ev.time), clock: ev.time, url: "/Login/?event=" + encodeURIComponent(ev.id), kind: ev.category || "فعالية" });
     }
     for (const it of items) {
@@ -207,7 +210,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-03-adm", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-03-inv", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
