@@ -18134,9 +18134,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!d.on) return html + '</div>';
     if(d.adId){
       var ad = (adUI.ads || []).find(function(a){ return a.id === d.adId; }) || {}, nm = (meta[d.pid] && meta[d.pid].t) || d.title || "";
-      var cell = function(h){ var v = ad["r" + h]; return '<div><span>بعد ' + (h === 1 ? "ساعة" : h + " ساعات").replace("24 ساعات", "24 ساعة") + '</span><b class="' + (v != null ? "up" : "") + '">' + (v != null ? "+" + adNum(v) : (Date.now() < d.at + h * 3600e3 ? "⏳" : "…")) + '</b></div>'; };
-      return html + '<p class="ws-hint">انتشرت «' + escapeHTML(nm) + '» ' + wsFmtTime(d.at) + ' — تُقاس تلقائياً في «أثر الإعلانات».</p><div class="ws-roi">' + cell(1) + cell(6) + cell(24) +
-        '<div><span>الأثر</span><b>' + (ad.r24 != null && ad.base24 != null ? (ad.r24 - ad.base24 >= 0 ? "+" : "") + adNum(ad.r24 - ad.base24) : "—") + '</b></div></div></div>';
+      var b0 = adBefore(ad), small = function(h){ var v = ad["r" + h]; return v != null ? "+" + adNum(v) : (Date.now() < d.at + h * 3600e3 ? "⏳" : "…"); };
+      return html + '<p class="ws-hint">انتشرت «' + escapeHTML(nm) + '» ' + wsFmtTime(d.at) + ' — الرصد النهائي تلقائي بعد 24 ساعة (' + wsFmtTime(d.at + 864e5) + ').</p><div class="ws-roi">' +
+        '<div><span>قبل النشر</span><b>' + (b0 != null ? adNum(b0) : "—") + '</b></div>' +
+        '<div><span>بعد 24 ساعة</span><b>' + (ad.amt24 != null ? adNum(ad.amt24) : "⏳") + '</b></div>' +
+        '<div><span>الفارق</span><b class="' + (ad.r24 != null ? "up" : "") + '">' + (ad.r24 != null ? "+" + adNum(ad.r24) : "⏳") + '</b></div>' +
+        '<div><span>الأثر فوق المعدل</span><b>' + (ad.r24 != null && ad.base24 != null ? (ad.r24 - ad.base24 >= 0 ? "+" : "") + adNum(ad.r24 - ad.base24) : "—") + '</b></div></div>' +
+        '<p class="ws-hint">بعد ساعة: ' + small(1) + ' · بعد 6 ساعات: ' + small(6) + '</p></div>';
     }
     var pid = d.pid || wsDonGuess(t);
     html += '<div class="ws-don-row"><select data-ws-don="pid"' + (can ? "" : " disabled") + '>' + (ids.length ? '' : '<option value="">… جارٍ تحميل المشاريع</option>') + '<option value=""' + (pid ? "" : " selected") + '>اختر مشروع التبرع</option>' +
@@ -18150,7 +18154,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
     if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
     var adId = "task_" + t.id, at = Date.now(), ref = db.collection("donAds").doc(adId);
-    var rec = { pid: d.pid, title: (meta[d.pid] && meta[d.pid].t) || "", ch: "كل القنوات", at: at, note: "مهمة: " + String(t.title || "").slice(0, 120), taskId: t.id, by: currentUser.id, byName: currentUser.name || "", createdAt: at, done: false };
+    var rec = { pid: d.pid, amt0c: adNowAmt(d.pid), title: (meta[d.pid] && meta[d.pid].t) || "", ch: "كل القنوات", at: at, note: "مهمة: " + String(t.title || "").slice(0, 120), taskId: t.id, by: currentUser.id, byName: currentUser.name || "", createdAt: at, done: false };
     ref.get().then(function(snap){
       if(snap.exists){ var x = snap.data(); return { at: x.at, title: x.title }; }
       return ref.set(rec).then(function(){ return { at: at, title: rec.title }; });
@@ -19391,6 +19395,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function adNum(v){ return v === null || v === undefined ? "—" : Number(v).toLocaleString("en"); }
   function adLatest(){ var t = adUI.today || {}, ks = Object.keys(t).filter(function(k){ return /^s\d{4}$/.test(k); }).sort(); return ks.length ? { k: ks[ks.length - 1], v: t[ks[ks.length - 1]] } : null; }
+  function adNowAmt(pid){ var l = adLatest(); return l && typeof l.v[pid] === "number" ? l.v[pid] : null; }
+  function adBefore(ad){ return ad.amt0 != null ? ad.amt0 : ad.amt0c != null ? ad.amt0c : null; }
   function adFmtAt(ms){ var d = new Date(ms); return wsFmtDate(toISODate(d)) + " · " + wsFmtClock((d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes()); }
   function adHTML(){
     adLoad();
@@ -19422,11 +19428,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(now < ad.at + hh * 3600e3) return '<small>⏳ ' + wsFmtClock((function(t){ var x = new Date(t); return (x.getHours() < 10 ? "0" : "") + x.getHours() + ":" + (x.getMinutes() < 10 ? "0" : "") + x.getMinutes(); })(ad.at + hh * 3600e3)) + '</small>';
         return '<small>…</small>';
       };
-      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>بعد ساعة</th><th>بعد 6 ساعات</th><th>بعد 24 ساعة</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
+      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>قبل النشر</th><th>بعد 24 ساعة</th><th>الفارق</th><th>بعد ساعة · 6 ساعات</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
         ads.map(function(ad){
           var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null;
           return '<tr><td><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(ad.ch || "") + ' · ' + adFmtAt(ad.at) + (ad.note ? ' · ' + escapeHTML(ad.note) : '') + (ad.byName ? ' · ' + escapeHTML(ad.byName) : '') + '</small>' + (ad.note && /لقطة/.test(ad.note) ? '' : '') + '</td>' +
-            '<td>' + cell(ad, 1) + '</td><td>' + cell(ad, 6) + '</td><td>' + cell(ad, 24) + '</td>' +
+            '<td>' + (adBefore(ad) != null ? '<b>' + adNum(adBefore(ad)) + '</b>' : '—') + '</td>' +
+            '<td>' + (ad.amt24 != null ? '<b>' + adNum(ad.amt24) + '</b>' : (Date.now() < ad.at + 864e5 ? '<small>⏳ يُرصد ' + adFmtAt(ad.at + 864e5) + '</small>' : '<small>…</small>')) + '</td>' +
+            '<td>' + cell(ad, 24) + '</td><td>' + cell(ad, 1) + ' ' + cell(ad, 6) + '</td>' +
             '<td>' + (ad.base24 != null ? adNum(ad.base24) : (ad.done ? '<small>بعد أسبوع من الرصد</small>' : '—')) + '</td>' +
             '<td>' + (lift === null ? '—' : '<b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + (lift >= 0 ? "+" : "") + adNum(lift) + '</b>') + '</td>' +
             '<td>' + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</td></tr>';
@@ -19449,7 +19457,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!at || isNaN(at)){ showToast("حدد وقت النشر"); return; }
       if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
       var meta = (adUI.meta && adUI.meta.projects) || {};
-      var rec = { pid: pid, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      var rec = { pid: pid, amt0c: Math.abs(Date.now() - at) < 20 * 60000 ? adNowAmt(pid) : null, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
       if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });

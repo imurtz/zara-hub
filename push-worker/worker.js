@@ -258,14 +258,14 @@ async function donTick(env, nowMs) {
         if (ad["r" + h] !== undefined && ad["r" + h] !== null) continue;
         if (nowMs < ad.at + h * 3600e3) continue;
         const v = await donAmtAt(env, cache, ad.pid, ad.at + h * 3600e3);
-        if (v !== null) up["r" + h] = v - base;
+        if (v !== null) { up["r" + h] = v - base; if (h === 24) { up.amt0 = base; up.amt24 = v; } }
       }
       if (up.r24 !== undefined) {
         const wk = await donAmtAt(env, cache, ad.pid, ad.at - 7 * 864e5);
         up.base24 = wk === null ? null : Math.round((base - wk) / 7);
         up.done = true;
         const nm = names[ad.pid] || ad.title || "المشروع", extra = up.base24 === null ? "" : " (المعدل الطبيعي ليوم " + up.base24.toLocaleString("en") + ")";
-        const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "+" + up.r24.toLocaleString("en") + " ريال خلال 24 ساعة" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
+        const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "قبل " + base.toLocaleString("en") + " ← بعد 24 ساعة " + up.amt24.toLocaleString("en") + " · الفارق +" + up.r24.toLocaleString("en") + " ريال" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
         for (const uid of [...new Set(admins.concat(ad.by ? [ad.by] : []))]) await sendUser(env, tokens, uid, msg);
       }
     }
@@ -290,7 +290,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-don", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-don2", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
