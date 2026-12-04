@@ -17229,6 +17229,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function wsStart(){
     if(ws.started || !currentUser) return;
     ws.started = true;
+    try{ adLoad(); }catch(e){} // مشاريع التبرع لـ«دعوة للتبرع» (تحتاجها المهام والمساعد الصوتي)
     wsUI.calCursor = wsToday();
     // الموظف يفتح على «مهامي»، والمدير على «كل الفريق»
     if(wsUI.fAssignee === null) wsUI.fAssignee = "";
@@ -18066,7 +18067,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     var from = (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l, to = WS_STATUS.find(function(s){ return s.k === status; }).l;
     t = wsPatchTask(t, { status: status }, "نقل من «" + from + "» إلى «" + to + "»");
-    if(status === "done" && t.don && t.don.pid && !t.don.adId) wsDonPublish(t, true);
+    if(status === "done" && t.don && (t.don.on || t.don.pid) && !t.don.adId) wsDonPublish(t, true);
     if(status === "done"){ try{ playDoneChime(); }catch(e){} var nx = wsSpawnRepeat(t); if(nx) showToast("↻ انضافت الجاية: " + wsFmtDate(nx.dueDate)); }
     if(status === "review" && t.createdBy) wsNotify(t.createdBy, "review", "«" + t.title + "» بانتظار المراجعة", { task: t.id });
   }
@@ -18126,6 +18127,21 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     return best;
   }
+  function wsDonFind(name){
+    var meta = (adUI.meta && adUI.meta.projects) || {}, n = String(name || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+    if(!n) return "";
+    var ids = Object.keys(meta), f = function(x){ return String(x || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه"); };
+    return ids.find(function(id){ return f(meta[id].t) === n; }) || ids.find(function(id){ return f(meta[id].t).indexOf(n) > -1 || n.indexOf(f(meta[id].t)) > -1; }) || wsDonGuess({ title: n }) || "";
+  }
+  // للمساعد: تفعيل/إلغاء «دعوة للتبرع» على مهمة، وتعليمها كمنشورة
+  function wsDonSet(t, on, projName){
+    var meta = (adUI.meta && adUI.meta.projects) || {};
+    if(!on){ if(t.don && t.don.adId) return "رفض: الدعوة انتشرت وبدأ رصدها"; wsPatchTask(t, { don: Object.assign({}, t.don || {}, { on: false }) }, "ألغى دعوة التبرع (عبر المساعد)"); return "ألغيت دعوة التبرع"; }
+    var pid = projName ? wsDonFind(projName) : ((t.don && t.don.pid) || wsDonGuess(t));
+    if(projName && !pid) return "رفض: ما لقيت مشروع تبرع باسم «" + projName + "». المشاريع: " + Object.keys(meta).map(function(id){ return meta[id].t; }).join("، ");
+    wsPatchTask(t, { don: Object.assign({}, t.don || {}, { on: true, pid: pid || "" }) }, "فعّل دعوة التبرع (عبر المساعد)");
+    return pid ? "فعّلت دعوة التبرع لمشروع «" + meta[pid].t + "» — أول ما تنتهي المهمة يبدأ الرصد" : "فعّلت دعوة التبرع، بس ما عرفت المشروع — اسأل الموظف عن اسم المشروع";
+  }
   function wsDonHTML(t, can){
     adLoad();
     var meta = (adUI.meta && adUI.meta.projects) || {}, d = t.don || {}, ids = Object.keys(meta);
@@ -18149,7 +18165,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<p class="ws-hint">أول ما تضغط «نشرتها الحين» (أو تنهي المهمة) تنضاف لـ«أثر الإعلانات» وتنقاس تلقائياً، ويوصلك الأثر بعد 24 ساعة.</p></div>';
     return html;
   }
+  var wsDonBusy = {};
   function wsDonPublish(t, silentDone){
+    if(wsDonBusy[t.id]) return; wsDonBusy[t.id] = 1; setTimeout(function(){ delete wsDonBusy[t.id]; }, 8000);
     var meta = (adUI.meta && adUI.meta.projects) || {}, d = Object.assign({}, t.don || {});
     if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
     if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
@@ -22420,10 +22438,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           out.ws_tasks = mine.filter(function(t){ return t.status !== "done" || (t.updatedAt || 0) > Date.now() - 7 * 864e5; }).slice(0, 80).map(function(t){
             var pr = wsProjectOf(t.projectId);
             return { id: t.id, title: t.title, status: WS_ST[t.status] || t.status, status_key: t.status, priority: WS_PR[t.priority] || "", due: t.dueDate || "", time: wsIsTime(t.dueTime) ? t.dueTime : "",
-              late: !!(t.dueDate && t.dueDate < today && t.status !== "done"), project: pr ? (pr.name || pr.title) : "", assignee: t.assigneeId ? wsEmpName(t.assigneeId) : "" };
+              late: !!(t.dueDate && t.dueDate < today && t.status !== "done"), project: pr ? (pr.name || pr.title) : "", assignee: t.assigneeId ? wsEmpName(t.assigneeId) : "",
+              notes: String(t.desc || "").slice(0, 200), donation: t.don && t.don.on ? (t.don.adId ? "انتشرت ويُرصد أثرها" : "فيها دعوة للتبرع") + (t.don.pid && adUI.meta && adUI.meta.projects && adUI.meta.projects[t.don.pid] ? " · " + adUI.meta.projects[t.don.pid].t : "") : "" };
           });
+          out.donation_projects = Object.keys((adUI.meta && adUI.meta.projects) || {}).map(function(id){ return adUI.meta.projects[id].t; });
           out.ws_projects = ws.projects.filter(function(p){ return p.status !== "archived"; }).map(function(p){ return p.name || p.title; });
-          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { id: e.id, title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "" }; });
+          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { id: e.id, title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "", details: String(e.details || "").slice(0, 300), notify_days: (e.notifyDays || []).join(",") }; });
           out.can_add_reminders = wsCanManage();
         }
       }
@@ -22447,9 +22467,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var t = { id: wsId("tsk"), title: title, desc: String(p.notes || "").slice(0, 1000), assigneeId: assignee, projectId: pr ? pr.id : null, status: "todo",
           priority: WS_PR[p.priority] ? p.priority : "medium", startDate: wsToday(), dueDate: isDate(p.date) ? p.date : (wsIsTime(p.time) ? wsToday() : ""), dueTime: wsIsTime(p.time) ? p.time : "", repeat: WS_REPEAT[p.repeat] ? p.repeat : "", attachments: [], comments: [],
           log: [{ by: currentUser.name, text: "أنشأ المهمة عبر المساعد", at: Date.now() }], eventIds: [], createdAt: Date.now(), createdBy: currentUser.id };
+        var donMsg = "";
+        if(p.donation === true || p.donation === "yes" || p.donation === "true" || p.donation_project){ var dpid = p.donation_project ? wsDonFind(p.donation_project) : wsDonGuess(t); t.don = { on: true, pid: dpid || "" }; donMsg = dpid ? " · فيها دعوة للتبرع لـ«" + adUI.meta.projects[dpid].t + "»" : " · فيها دعوة للتبرع (المشروع غير محدد)"; }
         wsSet("wsTasks", t); wsLog("أنشأ مهمة", t.title); wsRefresh();
         if(assignee !== currentUser.id) try{ wsNotify(assignee, "assign", "أُسندت إليك «" + t.title + "»", { task: t.id }); }catch(e){}
-        return "تمت الإضافة في المهام الوظيفية: «" + t.title + "»" + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (t.dueTime ? " الساعة " + wsFmtClock(t.dueTime) : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
+        return "تمت الإضافة في المهام الوظيفية: «" + t.title + "»" + donMsg + (pr ? " · مشروع " + (pr.name || pr.title) : "") + " · أولوية " + WS_PR[t.priority] + (t.dueDate ? " · موعد " + t.dueDate : "") + (t.dueTime ? " الساعة " + wsFmtClock(t.dueTime) : "") + (assignee !== currentUser.id ? " · مسندة إلى " + who.name : "") + " · المعرّف " + t.id;
       }
       var jAssignee = currentUser.id;
       if(who && who.id !== currentUser.id){ if(!isAdmin()) return "رفض: إسناد المهام الوظيفية لغيرك للأدمن فقط"; jAssignee = who.id; }
@@ -22476,8 +22498,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(wsIsTime(p.time)){ patch.dueTime = p.time; if(!t.dueDate && !patch.dueDate) patch.dueDate = wsToday(); logs.push("حدّد الوقت " + wsFmtClock(p.time)); }
         else if(p.time === "none"){ patch.dueTime = ""; logs.push("ألغى الوقت"); }
         if(WS_PR[p.priority]){ patch.priority = p.priority; logs.push("غيّر الأولوية إلى " + WS_PR[p.priority]); }
+        if(typeof p.notes === "string" && p.notes.trim()){ patch.desc = p.notes_mode === "append" && t.desc ? (t.desc + "\n" + p.notes.trim()).slice(0, 1000) : p.notes.trim().slice(0, 1000); logs.push(p.notes_mode === "append" ? "أضاف للتفاصيل" : "عدّل التفاصيل"); }
         if(p.note) logs.push("ملاحظة: " + String(p.note).slice(0, 300));
         if(logs.length){ t = wsPatchTask(t, patch, logs.join(" · ") + " (عبر المساعد)"); ch = ch.concat(logs); }
+        var dv = p.donation;
+        if(dv === true || dv === "yes" || dv === "true" || p.donation_project){ var dr = wsDonSet(t, true, p.donation_project); if(/^رفض/.test(dr)) return dr; ch.push(dr); t = ws.tasks.find(function(x){ return x.id === id; }) || t; }
+        else if(dv === false || dv === "no" || dv === "false"){ var dr2 = wsDonSet(t, false); if(/^رفض/.test(dr2)) return dr2; ch.push(dr2); t = ws.tasks.find(function(x){ return x.id === id; }) || t; }
+        if(p.published === true || p.published === "yes" || p.published === "true"){
+          if(!(t.don && t.don.on)){ var dr3 = wsDonSet(t, true, p.donation_project); if(/^رفض/.test(dr3)) return dr3; t = ws.tasks.find(function(x){ return x.id === id; }) || t; }
+          if(!t.don.adId){ if(t.status === "done" || (p.status && p.status !== "done")) wsDonPublish(t, true); else p.status = "done"; ch.push("انضافت لأثر الإعلانات والرصد بدأ (النهائي بعد 24 ساعة)"); }
+        }
         if(p.status && !WS_ST[p.status]) p.status = ({ not_done: "todo", pending: "doing" })[p.status] || p.status;
         if(p.status && WS_ST[p.status] && p.status !== t.status){
           wsMoveTask(t.id, p.status);
@@ -22572,6 +22602,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(isValidDateStr(p.date)) patch.date = p.date;
         if(wsIsTime(p.time)) patch.time = p.time; else if(p.time === "none") patch.time = "";
         if(p.category) patch.category = String(p.category).slice(0, 40);
+        if(typeof p.details === "string" && p.details.trim()) patch.details = (p.details_mode === "append" && ev.details ? ev.details + "\n" + p.details.trim() : p.details.trim()).slice(0, 1500);
         if(p.notify_days){ var nd = String(p.notify_days).split(/[,،\s]+/).map(Number).filter(function(n){ return !isNaN(n) && n >= 0; }); if(nd.length) patch.notifyDays = nd; }
         if(!Object.keys(patch).length) return "ما فيه شي يتغيّر";
         var ne = Object.assign({}, ev, patch, { updatedAt: Date.now() });
