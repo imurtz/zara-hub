@@ -1206,7 +1206,7 @@
       " — الصيغ المقبولة: PNG أو JPG فقط";
     grid.innerHTML += '<div class="field full"><label>' + photoLabel + '</label>' + photoFieldHTML() +
       '<p class="field-hint">' + photoHint + '</p>' + (window.photoGuide ? photoGuide.button(cat.key) : '') + '</div>';
-    grid.innerHTML += senderBoxHTML();
+    if(cat.key !== "graduates") grid.innerHTML += senderBoxHTML(); // الخريج يعبّي بنفسه (ورقمه موجود بالنموذج)
     document.getElementById("errMsg").style.display = "none";
     bindFormEvents();
     updateSubmitButtonState();
@@ -2561,9 +2561,10 @@
         if(cat.dateSource.hijriDate) draft[cat.dateSource.hijriDate] = derived.hijriDateText;
       }
     }
+    var needSender = cat.key !== "graduates";
     var sName = ((document.getElementById("senderName") || {}).value || "").trim(), sPhone = senderPhoneNorm((document.getElementById("senderPhone") || {}).value);
-    if(sName.length < 2){ missing.push("اسم المرسل"); missingKeys.push("senderName"); }
-    if(sPhone.replace(/\D/g, "").length < 9 || sPhone.replace(/\D/g, "").length > 15){ missing.push("رقم جوال المرسل"); missingKeys.push("senderPhone"); }
+    if(needSender && sName.length < 2){ missing.push("اسم المرسل"); missingKeys.push("senderName"); }
+    if(needSender && (sPhone.replace(/\D/g, "").length < 9 || sPhone.replace(/\D/g, "").length > 15)){ missing.push("رقم جوال المرسل"); missingKeys.push("senderPhone"); }
     var photoRequiredNow = cat.photoRequired === true || (cat.photoRequired === "maleOnly" && draft.gender === "ذكر");
     if(photoRequiredNow && !state.photo){ missing.push(cat.photoLabel || "صورة المناسبة"); missingKeys.push("photo"); }
     var errEl = document.getElementById("errMsg");
@@ -2589,8 +2590,8 @@
     }
     rec.photo = state.photo || "";
     rec.photoOrig = state.photoOrig || "";
-    rec.senderName = sName.slice(0, 80); rec.senderPhone = sPhone.slice(0, 20);
-    try{ localStorage.setItem("zaraSender", JSON.stringify({ n: rec.senderName, p: rec.senderPhone })); }catch(e){}
+    if(needSender){ rec.senderName = sName.slice(0, 80); rec.senderPhone = sPhone.slice(0, 20); }
+    if(needSender) try{ localStorage.setItem("zaraSender", JSON.stringify({ n: rec.senderName, p: rec.senderPhone })); }catch(e){}
     Object.keys(state.fieldImages).forEach(function(k){ rec[k] = state.fieldImages[k]; });
     Object.keys(state.fieldImagesOrig).forEach(function(k){ rec[k + "Orig"] = state.fieldImagesOrig[k]; });
     var specSel = document.querySelector('[data-action="select-other-toggle"][data-key="specialization"]');
