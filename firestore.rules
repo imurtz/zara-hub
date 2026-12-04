@@ -23,7 +23,7 @@ service cloud.firestore {
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
         'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash',
-        'pushTokens', 'pushLog', 'pushState'
+        'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds'
       ]);
     }
 
@@ -140,6 +140,15 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
     match /pushLog/{id} { allow read: if isAdmin(); }
+    // أثر الإعلانات: اللقطات تكتبها خدمة التنبيهات بحساب الخدمة، والإعلانات يسجّلها الموظف باسمه
+    match /donDays/{id} { allow read: if isStaff(); }
+    match /donState/{id} { allow read: if isStaff(); }
+    match /donAds/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.by == me().id;
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isStaff() && resource.data.by == me().id);
+    }
     match /pushState/{id} { allow read: if isAdmin(); }
 
     match /hubFeed/{id} { allow create: if true; }

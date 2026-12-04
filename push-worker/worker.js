@@ -201,16 +201,96 @@ async function verifyId(t) {
   } catch (e) { return null; }
 }
 
+// ===== أثر الإعلانات على التبرعات: لقطة لمبالغ مشاريع موقع الجمعية كل 15 دقيقة + قياس كل إعلان بعد ساعة و6 و24 =====
+const AW = "https://www.awamiach.sa";
+function fv(x) {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (typeof x === "number") return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (typeof x === "boolean") return { booleanValue: x };
+  if (typeof x === "object") { const f = {}; for (const k in x) f[k] = fv(x[k]); return { mapValue: { fields: f } }; }
+  return { stringValue: String(x) };
+}
+async function donFetchAll() {
+  const seen = {}, list = [];
+  for (let pg = 1; pg <= 5; pg++) {
+    const r = await fetch(AW + "/projects/" + (pg > 1 ? "?page=" + pg : ""), { headers: { "User-Agent": "Mozilla/5.0 (compatible; gzara.org)" } });
+    if (!r.ok) break;
+    const h = await r.text(); let n = 0;
+    for (const m of h.matchAll(/marketing-data="(eyJ[A-Za-z0-9+\/=]+)"/g)) {
+      let j; try { j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))); } catch (e) { continue; }
+      if (!j.id || seen[j.id]) continue; seen[j.id] = 1; n++;
+      list.push({ id: "p" + j.id, t: String(j.title || "").slice(0, 120), a: Math.round(+j.donated_amount || 0), g: Math.round(+j.total_amount || 0), u: String(j.canonical || "") });
+    }
+    if (!n) break;
+  }
+  return list;
+}
+async function donAmtAt(env, cache, pid, ms) {
+  for (let back = 0; back < 3; back++) {
+    const L = local(ms - back * 864e5), hm = back ? "23:59" : L.hm;
+    if (!(L.date in cache)) { const d = await fs(env, "/donDays/" + L.date); cache[L.date] = d && d.fields ? obj(d.fields) : {}; }
+    const day = cache[L.date], keys = Object.keys(day).filter(k => /^s\d{4}$/.test(k) && k.slice(1, 3) + ":" + k.slice(3) <= hm).sort();
+    for (let i = keys.length - 1; i >= 0; i--) { const v = day[keys[i]] && day[keys[i]][pid]; if (typeof v === "number") return v; }
+  }
+  return null;
+}
+async function donTick(env, nowMs) {
+  const L = local(nowMs);
+  if (+L.hm.slice(3) % 15 !== 0) return null;
+  const list = await donFetchAll();
+  if (!list.length) return { err: "ما وصلت أرقام من الموقع" };
+  const key = "s" + L.hm.replace(":", ""), snap = {}, meta = {};
+  list.forEach(p => { snap[p.id] = p.a; meta[p.id] = { t: p.t, g: p.g, u: p.u }; });
+  await fs(env, "/donDays/" + L.date + "?updateMask.fieldPaths=" + key, { method: "PATCH", body: JSON.stringify({ fields: { [key]: fv(snap) } }) });
+  await fs(env, "/donState/meta", { method: "PATCH", body: JSON.stringify({ fields: { projects: fv(meta), at: fv(nowMs), day: fv(L.date + " " + L.hm) } }) });
+  // قياس الإعلانات اللي وصلت مواعيدها
+  const ads = (await list_(env, "donAds")).filter(a => !a.done && a.at && a.pid);
+  if (!ads.length) return { n: list.length, ads: 0 };
+  const cache = {}, tokens = await list_(env, "pushTokens"), staff = await list_(env, "staffIndex"), names = {};
+  list.forEach(p => { names[p.id] = p.t; });
+  const admins = staff.filter(s => s.role === "admin" && s.active).map(s => s.id);
+  const out = [];
+  for (const ad of ads) {
+    const base = await donAmtAt(env, cache, ad.pid, ad.at), up = {};
+    if (base === null) { if (nowMs - ad.at > 2 * 864e5) { up.done = true; up.note = "ما فيه لقطة قبل الإعلان"; } }
+    else {
+      for (const h of [1, 6, 24]) {
+        if (ad["r" + h] !== undefined && ad["r" + h] !== null) continue;
+        if (nowMs < ad.at + h * 3600e3) continue;
+        const v = await donAmtAt(env, cache, ad.pid, ad.at + h * 3600e3);
+        if (v !== null) up["r" + h] = v - base;
+      }
+      if (up.r24 !== undefined) {
+        const wk = await donAmtAt(env, cache, ad.pid, ad.at - 7 * 864e5);
+        up.base24 = wk === null ? null : Math.round((base - wk) / 7);
+        up.done = true;
+        const nm = names[ad.pid] || ad.title || "المشروع", extra = up.base24 === null ? "" : " (المعدل الطبيعي ليوم " + up.base24.toLocaleString("en") + ")";
+        const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "+" + up.r24.toLocaleString("en") + " ريال خلال 24 ساعة" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
+        for (const uid of [...new Set(admins.concat(ad.by ? [ad.by] : []))]) await sendUser(env, tokens, uid, msg);
+      }
+    }
+    const keys = Object.keys(up);
+    if (keys.length) {
+      const f = {}; keys.forEach(k => { f[k] = fv(up[k]); });
+      await fs(env, "/donAds/" + ad._id + "?" + keys.map(k => "updateMask.fieldPaths=" + k).join("&"), { method: "PATCH", body: JSON.stringify({ fields: f }) });
+      out.push([ad._id, up]);
+    }
+  }
+  return { n: list.length, ads: ads.length, updated: out };
+}
+const list_ = (env, col) => list(env, col);
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
+    ctx.waitUntil(donTick(env, Date.now()).catch(e => console.error("don", e && e.message)));
   },
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "", h = cors(origin), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-03-inv", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-don", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
@@ -224,6 +304,9 @@ export default {
       if (!tokens.length) return json({ error: "ما فيه جهاز مفعّل لك — فعّل تنبيهات الجوال أولاً من نفس الجهاز" }, 404, h);
       const res = await sendUser(env, tokens, s.id, { title: "🔔 تجربة تنبيه", body: "وصلك؟ كذا بتوصلك تنبيهات مهامك على هذا الجهاز", url: "/Login/", tag: "test-" + Date.now() });
       return json({ ok: true, devices: tokens.length, results: res }, 200, h);
+    }
+    if (url.pathname === "/don/now") { // للتشخيص: أرقام الموقع الحين (بدون حفظ)
+      const l = await donFetchAll(); return json({ ok: true, n: l.length, projects: l.map(p => [p.id, p.t, p.a]) }, 200, h);
     }
     if (url.pathname === "/run" && req.method === "POST") {
       // تشغيل يدوي للتشخيص — يحتاج نفس السر في الترويسة
