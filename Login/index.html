@@ -2076,12 +2076,17 @@
   .ws-inv-t{flex:1 1 220px; min-width:0;} .ws-inv-t b{display:block; font-size:14px;} .ws-inv-t small{font-size:12px; color:var(--ink-soft);}
   .ws-inv-a{display:flex; gap:6px; flex-shrink:0;} .ws-inv-a .btn-primary, .ws-inv-a .btn-secondary{padding:6px 14px; font-size:13px;}
   .ad-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;} .ad-head h3{margin:0;}
-  .ad-form{display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; padding:12px; border:1px dashed var(--line); border-radius:14px; margin-bottom:12px; align-items:end;}
+  .ad-form{display:grid; grid-template-columns:1fr; gap:10px; padding:12px; border:1px dashed var(--line); border-radius:14px; margin-bottom:12px; align-items:end;}
   .ad-form label{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink-2);} .ad-form .ad-wide{grid-column:1 / -1;}
   .ad-form select, .ad-form input{padding:9px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:13.5px;}
   .ad-tbl{overflow-x:auto;} .ad-tbl table{width:100%; border-collapse:collapse; font-size:13px;}
   .ad-tbl th{font-size:11.5px; color:var(--ink-soft); font-weight:600; text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
   .ad-tbl td{padding:8px; border-bottom:1px solid var(--line); vertical-align:top;} .ad-tbl td small{display:block; color:var(--ink-soft); font-size:11.5px;}
+  .ad-q{margin:0 0 8px; font-weight:600; font-size:14px;} .ad-q small{font-weight:400; color:var(--ink-soft); font-size:12px;}
+  .ad-chips{display:flex; flex-wrap:wrap; gap:8px; grid-column:1 / -1;}
+  .ad-chip{padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; font:inherit; font-size:13.5px; cursor:pointer;} .ad-chip:hover{border-color:#4A6B66; background:#f2f6f5;}
+  .ad-more{grid-column:1 / -1; justify-self:start; background:none; border:0; color:var(--ink-soft); font:inherit; font-size:12.5px; cursor:pointer; padding:4px 0;}
+  .ad-opts{grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;}
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
@@ -19314,8 +19319,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   // ===== أثر الإعلانات على التبرعات: خدمة zara-push تلتقط مبالغ كل مشاريع موقع الجمعية كل 15 دقيقة (donDays)
   // وتقيس كل إعلان مسجّل (donAds) بعد ساعة و6 و24 — وترسل النتيجة تنبيه. هنا العرض والتسجيل بس.
-  var AD_CH = ["واتساب", "إنستقرام", "X", "سناب", "تيليجرام", "تيك توك", "كل القنوات"];
-  var adUI = { meta: null, ads: null, today: null, form: false, unsub: null, err: "" };
+  var AD_CH = ["كل القنوات", "واتساب", "إنستقرام", "X", "فيسبوك", "سناب", "تيليجرام", "تيك توك"];
+  var adUI = { meta: null, ads: null, today: null, form: false, more: false, unsub: null, err: "" };
   function adLoad(){
     if(adUI.unsub || !currentUser) return;
     adUI.unsub = true;
@@ -19334,12 +19339,17 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     // تسجيل إعلان
     h += '<div class="report-section-card rp-card"><div class="ad-head"><h3>📣 الإعلانات</h3><button type="button" class="btn-primary" data-ad="form">' + (adUI.form ? "إلغاء" : "+ سجّل إعلان") + '</button></div>';
     if(adUI.form){
+      // ضغطة وحدة: اختر المشروع وينسجّل «نُشر الحين في كل القنوات». الوقت والقنوات للحالات النادرة تحت «خيارات»
+      var used = {}; (adUI.ads || []).forEach(function(a, i){ if(!(a.pid in used)) used[a.pid] = i; });
+      var order = pids.slice().sort(function(a, b){ var ua = a in used ? used[a] : 1e9, ub = b in used ? used[b] : 1e9; return ua - ub || (meta[a].t || "").localeCompare(meta[b].t || "", "ar"); });
       var d = new Date(), loc = toISODate(d) + "T" + (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
-      h += '<div class="ad-form"><label>المشروع<select id="adPid">' + (pids.length ? pids.sort(function(a, b){ return (meta[a].t || "").localeCompare(meta[b].t || "", "ar"); }).map(function(id){ return '<option value="' + id + '">' + escapeHTML(meta[id].t) + '</option>'; }).join("") : '<option value="">… بانتظار أول لقطة من الموقع</option>') + '</select></label>' +
-        '<label>القناة<select id="adCh">' + AD_CH.map(function(c){ return '<option>' + c + '</option>'; }).join("") + '</select></label>' +
-        '<label>وقت النشر<input type="datetime-local" id="adAt" value="' + loc + '"/></label>' +
-        '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140" placeholder="مثلاً: تصميم تذكير صدقة الجمعة"/></label>' +
-        '<button type="button" class="btn-primary" data-ad="save">حفظ</button></div>';
+      h += '<div class="ad-form"><p class="ad-q">وش المشروع اللي نشرت إعلانه؟ <small>(ينسجّل إنه انتشر الحين في كل القنوات)</small></p>' +
+        (order.length ? '<div class="ad-chips">' + order.map(function(id){ return '<button type="button" class="ad-chip" data-ad="pick" data-pid="' + id + '">' + escapeHTML(meta[id].t) + '</button>'; }).join("") + '</div>' : '<p class="report-empty">… بانتظار أول لقطة من الموقع</p>') +
+        '<button type="button" class="ad-more" data-ad="more">' + (adUI.more ? "▴ إخفاء الخيارات" : "▾ نشرته بوقت ثاني أو في قنوات معينة؟") + '</button>' +
+        (adUI.more ? '<div class="ad-opts"><label>وقت النشر<input type="datetime-local" id="adAt" value="' + loc + '"/></label>' +
+          '<label>القنوات<select id="adCh">' + AD_CH.map(function(c){ return '<option' + (c === "كل القنوات" ? " selected" : "") + '>' + c + '</option>'; }).join("") + '</select></label>' +
+          '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140"/></label><p class="ms-note ad-wide">بعد ما تضبطها، اضغط على المشروع فوق.</p></div>' : '') +
+        '</div>';
     }
     var ads = adUI.ads;
     if(!ads) h += '<p class="report-empty">جارٍ التحميل…</p>';
@@ -19371,14 +19381,15 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-ad]"); if(!b || !currentUser) return;
     var a = b.dataset.ad;
-    if(a === "form"){ adUI.form = !adUI.form; docRender(); }
-    else if(a === "save"){
-      var pid = (document.getElementById("adPid") || {}).value, at = new Date((document.getElementById("adAt") || {}).value).getTime();
-      if(!pid){ showToast("اختر المشروع"); return; }
+    if(a === "form"){ adUI.form = !adUI.form; adUI.more = false; docRender(); }
+    else if(a === "more"){ adUI.more = !adUI.more; docRender(); }
+    else if(a === "pick"){
+      var pid = b.dataset.pid, atEl = document.getElementById("adAt"), at = atEl ? new Date(atEl.value).getTime() : Date.now();
       if(!at || isNaN(at)){ showToast("حدد وقت النشر"); return; }
       if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
       var meta = (adUI.meta && adUI.meta.projects) || {};
-      var rec = { pid: pid, title: (meta[pid] && meta[pid].t) || "", ch: document.getElementById("adCh").value, at: at, note: (document.getElementById("adNote").value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      var rec = { pid: pid, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
     }
