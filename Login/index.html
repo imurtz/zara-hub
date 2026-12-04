@@ -2097,6 +2097,26 @@
   .wa-acts{display:flex; flex-wrap:wrap; gap:6px;} .wa-acts .wa-ok{border-color:#2e7d32; color:#2e7d32;} .wa-done{color:#2e7d32; font-weight:600; margin:0;}
   .wa-in-task .wa-card{flex-direction:column;} .wa-in-task .wa-imgs img{width:100%; height:auto; max-height:260px;}
   @media(max-width:620px){ .wa-card{flex-direction:column;} .wa-imgs img{width:100%; height:auto; max-height:300px;} }
+
+  /* ===== تبسيط الجوال (مراجعة 5 ديسمبر) ===== */
+  @media (max-width:640px){
+    /* الهيدر: «تسجيل الخروج» أيقونة بدل نص طويل */
+    #logoutBtn{font-size:0 !important; padding:8px 11px !important;}
+    #logoutBtn::before{content:"خروج"; font-size:12.5px;}
+    /* الأيام الفاضية: سطر مختصر بدل بطاقة كاملة — يقرّب المهام من الشاشة */
+    .ws-days--rest .ws-day.is-empty{display:flex; flex-direction:row; align-items:center; gap:8px; padding:8px 10px;}
+    .ws-days--rest .ws-day.is-empty .ws-day-head{margin:0; padding:0; border:0; flex-shrink:0;}
+    .ws-days--rest .ws-day.is-empty .ws-day-list{display:none;}
+    .ws-days--rest .ws-day.is-empty .ws-dadd{margin:0; flex:1; min-width:0; padding:8px; font-size:16px;}
+    /* خانات الإدخال 16px — آيفون ما يكبّر الشاشة عند الضغط */
+    .ws-dadd, #wsQuickAdd, .ad-form input, .ad-form select, .ws-don-row select{font-size:16px !important;}
+    /* زر الدردشة أصغر عشان ما يغطي المحتوى */
+    .chat-fab{width:44px !important; height:44px !important;}
+    /* بطاقات واتساب: الأزرار بعرض كامل وسهلة اللمس */
+    .wa-acts{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .wa-acts .btn-primary{grid-column:1 / -1; padding:13px; font-size:15px;}
+    .wa-acts button{min-height:42px;}
+    .ev-sender-td{white-space:nowrap;}
+  }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
