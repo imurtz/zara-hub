@@ -2087,6 +2087,7 @@
   .ad-chip{padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; font:inherit; font-size:13.5px; cursor:pointer;} .ad-chip:hover{border-color:#4A6B66; background:#f2f6f5;}
   .ad-more{grid-column:1 / -1; justify-self:start; background:none; border:0; color:var(--ink-soft); font:inherit; font-size:12.5px; cursor:pointer; padding:4px 0;}
   .ad-opts{grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;}
+  .ws-don-row{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0;} .ws-don-row select{flex:1; min-width:200px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; font:inherit;}
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
@@ -18065,6 +18066,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     var from = (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l, to = WS_STATUS.find(function(s){ return s.k === status; }).l;
     t = wsPatchTask(t, { status: status }, "نقل من «" + from + "» إلى «" + to + "»");
+    if(status === "done" && t.don && t.don.pid && !t.don.adId) wsDonPublish(t, true);
     if(status === "done"){ try{ playDoneChime(); }catch(e){} var nx = wsSpawnRepeat(t); if(nx) showToast("↻ انضافت الجاية: " + wsFmtDate(nx.dueDate)); }
     if(status === "review" && t.createdBy) wsNotify(t.createdBy, "review", "«" + t.title + "» بانتظار المراجعة", { task: t.id });
   }
@@ -18109,9 +18111,64 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function wsHead(title, sub){
     return '<div class="ws-dh"><div><h3>' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><button type="button" class="ws-icon-btn" data-ws="close-drawer" title="إغلاق">' + WSI.x + '</button></div>';
   }
+  // ===== دعوة للتبرع داخل المهمة ← «أثر الإعلانات» تلقائياً =====
+  // تختار مشروع التبرع (يقترحه من عنوان المهمة)، وأول ما تضغط «نشرتها الحين» أو تنهي المهمة، ينسجّل إعلان
+  // «كل القنوات» بوقت الحين في donAds/task_<id> وتبدأ الخدمة تقيسه بعد 1 و6 و24 ساعة.
+  function wsDonGuess(t){
+    var meta = (adUI.meta && adUI.meta.projects) || {}, txt = ((t.title || "") + " " + (t.desc || "")).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه"), best = "", bestN = 0;
+    Object.keys(meta).forEach(function(id){
+      var n = 0;
+      String(meta[id].t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").split(/[\s()«»،,.-]+/).forEach(function(w){
+        w = w.replace(/^ال/, ""); if(w.length >= 3 && ["مبادره", "الف", "صدقه", "جاريه", "عامه", "للمبنى", "مبنى"].indexOf(w) < 0 && txt.indexOf(w) > -1) n++;
+      });
+      if(/جمعه/.test(meta[id].t.replace(/ة/g, "ه")) && /جمعه/.test(txt)) n += 2;
+      if(n > bestN){ bestN = n; best = id; }
+    });
+    return best;
+  }
+  function wsDonHTML(t, can){
+    adLoad();
+    var meta = (adUI.meta && adUI.meta.projects) || {}, d = t.don || {}, ids = Object.keys(meta);
+    if(!d.on && !can) return "";
+    var html = '<div class="ws-sec ws-don"><div class="ws-sec-head"><b>📣 دعوة للتبرع</b>' + (can && !d.adId ? '<label class="tf-chip"><input type="checkbox" data-ws-don="on"' + (d.on ? " checked" : "") + '/><span>' + (d.on ? "فيها دعوة" : "فيها دعوة للتبرع؟") + '</span></label>' : '') + '</div>';
+    if(!d.on) return html + '</div>';
+    if(d.adId){
+      var ad = (adUI.ads || []).find(function(a){ return a.id === d.adId; }) || {}, nm = (meta[d.pid] && meta[d.pid].t) || d.title || "";
+      var b0 = adBefore(ad), small = function(h){ var v = ad["r" + h]; return v != null ? "+" + adNum(v) : (Date.now() < d.at + h * 3600e3 ? "⏳" : "…"); };
+      return html + '<p class="ws-hint">انتشرت «' + escapeHTML(nm) + '» ' + wsFmtTime(d.at) + ' — الرصد النهائي تلقائي بعد 24 ساعة (' + wsFmtTime(d.at + 864e5) + ').</p><div class="ws-roi">' +
+        '<div><span>قبل النشر</span><b>' + (b0 != null ? adNum(b0) : "—") + '</b></div>' +
+        '<div><span>بعد 24 ساعة</span><b>' + (ad.amt24 != null ? adNum(ad.amt24) : "⏳") + '</b></div>' +
+        '<div><span>الفارق</span><b class="' + (ad.r24 != null ? "up" : "") + '">' + (ad.r24 != null ? "+" + adNum(ad.r24) : "⏳") + '</b></div>' +
+        '<div><span>الأثر فوق المعدل</span><b>' + (ad.r24 != null && ad.base24 != null ? (ad.r24 - ad.base24 >= 0 ? "+" : "") + adNum(ad.r24 - ad.base24) : "—") + '</b></div></div>' +
+        '<p class="ws-hint">بعد ساعة: ' + small(1) + ' · بعد 6 ساعات: ' + small(6) + '</p></div>';
+    }
+    var pid = d.pid || wsDonGuess(t);
+    html += '<div class="ws-don-row"><select data-ws-don="pid"' + (can ? "" : " disabled") + '>' + (ids.length ? '' : '<option value="">… جارٍ تحميل المشاريع</option>') + '<option value=""' + (pid ? "" : " selected") + '>اختر مشروع التبرع</option>' +
+      ids.sort(function(a, b){ return (meta[a].t || "").localeCompare(meta[b].t || "", "ar"); }).map(function(id){ return '<option value="' + id + '"' + (id === pid ? " selected" : "") + '>' + escapeHTML(meta[id].t) + '</option>'; }).join("") + '</select>' +
+      (can ? '<button type="button" class="btn-primary" data-ws="don-pub">📣 نشرتها الحين</button>' : '') + '</div>' +
+      '<p class="ws-hint">أول ما تضغط «نشرتها الحين» (أو تنهي المهمة) تنضاف لـ«أثر الإعلانات» وتنقاس تلقائياً، ويوصلك الأثر بعد 24 ساعة.</p></div>';
+    return html;
+  }
+  function wsDonPublish(t, silentDone){
+    var meta = (adUI.meta && adUI.meta.projects) || {}, d = Object.assign({}, t.don || {});
+    if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
+    if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
+    var adId = "task_" + t.id, at = Date.now(), ref = db.collection("donAds").doc(adId);
+    var rec = { pid: d.pid, amt0c: adNowAmt(d.pid), title: (meta[d.pid] && meta[d.pid].t) || "", ch: "كل القنوات", at: at, note: "مهمة: " + String(t.title || "").slice(0, 120), taskId: t.id, by: currentUser.id, byName: currentUser.name || "", createdAt: at, done: false };
+    ref.get().then(function(snap){
+      if(snap.exists){ var x = snap.data(); return { at: x.at, title: x.title }; }
+      return ref.set(rec).then(function(){ return { at: at, title: rec.title }; });
+    }).then(function(r){
+      var cur = ws.tasks.find(function(x){ return x.id === t.id; }) || t;
+      wsPatchTask(cur, { don: Object.assign(d, { on: true, adId: adId, at: r.at, title: r.title }) }, "انتشرت دعوة التبرع «" + r.title + "» وانضافت لأثر الإعلانات");
+      showToast("📣 انضافت لأثر الإعلانات — يوصلك الأثر بعد 24 ساعة");
+      if(wsUI.drawer === "task") wsRenderDrawer(true);
+    }).catch(function(err){ showToast("تعذّر التسجيل في أثر الإعلانات: " + ((err && err.code) || "")); });
+  }
   function wsCampaignHTML(t, can){
     var c = t.campaign, dis = can ? "" : " disabled";
-    var html = '<div class="ws-sec"><div class="ws-sec-head"><b>حملة نشر / تبرعات</b>' + (can ? '<label class="tf-chip"><input type="checkbox" data-ws-toggle="campaign"' + (c && c.on ? " checked" : "") + '/><span>' + (c && c.on ? "مفعّلة" : "تفعيل التتبّع") + '</span></label>' : '') + '</div>';
+    if(!c || !c.on) return ""; // الرصد اليدوي القديم — الجديد صار «دعوة للتبرع» التلقائي
+    var html = '<div class="ws-sec"><div class="ws-sec-head"><b>حملة نشر / تبرعات (رصد يدوي)</b>' + (can ? '<label class="tf-chip"><input type="checkbox" data-ws-toggle="campaign"' + (c && c.on ? " checked" : "") + '/><span>' + (c && c.on ? "مفعّلة" : "تفعيل التتبّع") + '</span></label>' : '') + '</div>';
     if(!c || !c.on) return html + '<p class="ws-hint">فعّل التتبّع إذا كانت المهمة منشوراً أو حملة تُرصد مبالغها ونتائجها بعد النشر.</p></div>';
     var s = wsCampaignStats(c);
     html += '<div class="ws-roi"><div><span>المبدئي</span><b>' + wsMoney(s.initial) + '</b></div><div><span>المحقق</span><b>' + wsMoney(s.latest) + '</b></div><div><span>النمو</span><b class="' + (s.growth == null ? "" : s.growth >= 0 ? "up" : "down") + '">' + (s.growth == null ? "—" : (s.growth >= 0 ? "+" : "") + s.growth + "%") + '</b></div><div><span>المستهدف</span><b>' + wsMoney(s.target) + '</b></div></div>' +
@@ -18148,8 +18205,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       wsField("الوقت", '<input type="time" data-wsf="dueTime" value="' + (wsIsTime(t.dueTime) ? t.dueTime : "") + '"' + dis + '/>') +
       wsField("التكرار", wsSel("repeat", t.repeat || "", [["", "بدون تكرار"]].concat(Object.keys(WS_REPEAT).map(function(k){ return [k, WS_REPEAT[k]]; })), dis)) + '</div>';
     html += wsField("الوصف", '<textarea rows="3" data-wsf="desc" placeholder="تفاصيل المهمة"' + dis + '>' + escapeHTML(t.desc || "") + '</textarea>');
+    html += wsDonHTML(t, can);
     var advOpen = !!(t.campaign || (t.attachments || []).length || (t.eventIds || []).length);
-    html += '<details class="ws-adv"' + (advOpen ? " open" : "") + '><summary>خيارات إضافية <small>تاريخ البدء، ربط فعالية، حملة، مرفقات</small></summary>';
+    html += '<details class="ws-adv"' + (advOpen ? " open" : "") + '><summary>خيارات إضافية <small>تاريخ البدء، ربط فعالية، مرفقات</small></summary>';
     html += '<div class="ws-grid2">' + wsField("تاريخ البدء", '<input type="date" data-wsf="startDate" value="' + (t.startDate || "") + '"' + dis + '/>') + '</div>';
     var evs = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return (d != null && d >= 0) || (t.eventIds || []).indexOf(e.id) > -1; });
     if(evs.length) html += '<p class="ws-label">مرتبطة بفعالية (تدخل في جاهزيتها)</p><div class="tf-chips">' + evs.map(function(e){
@@ -18473,6 +18531,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
       case "open-task": if(e.target.closest("[data-ws='step-task'], [data-ws='check-task'], [data-ws='del-row']")) break; wsOpenDrawer("task", b.dataset.id); break;
       case "check-task": e.stopPropagation(); wsToggleDone(b.dataset.id); break;
+      case "don-pub": (function(){ var tt = ws.tasks.find(function(x){ return x.id === wsUI.drawerId; }); if(!tt) return; if(!confirm("نشرت دعوة التبرع الحين في كل القنوات؟")) return; wsDonPublish(tt); if(tt.status !== "done") wsMoveTask(tt.id, "done"); })(); break;
       case "open-board": wsUI.fProject = b.dataset.id; wsUI.fAssignee = ""; wsUI.view = "kanban"; wsCloseDrawer(); wsRender(); window.scrollTo({ top: 0, behavior: "smooth" }); break;
       case "exit-board": wsUI.fProject = ""; wsRender(); break;
       case "open-event": wsOpenDrawer("event", b.dataset.id); break;
@@ -18602,6 +18661,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var c = Object.assign({}, t.campaign), k = el.dataset.wsc;
       c[k] = (k === "initial" || k === "target") ? wsNum(el.value) : el.value;
       wsPatchTask(t, { campaign: c }, k === "notes" ? "" : "حدّث بيانات الحملة"); return;
+    }
+    if(t && el.dataset.wsDon){
+      var dn = Object.assign({}, t.don || {});
+      if(el.dataset.wsDon === "on"){ dn.on = el.checked; if(dn.on && !dn.pid) dn.pid = wsDonGuess(t) || ""; wsPatchTask(t, { don: dn }, el.checked ? "فيها دعوة للتبرع" : ""); }
+      else { dn.pid = el.value; wsPatchTask(t, { don: dn }, ""); }
+      wsRenderDrawer(true); return;
     }
     if(t && el.dataset.wsToggle === "campaign"){
       var c2 = Object.assign({ publishedAt: "", initial: null, target: null, notes: "", points: [
@@ -19324,12 +19389,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function adLoad(){
     if(adUI.unsub || !currentUser) return;
     adUI.unsub = true;
-    db.collection("donState").doc("meta").onSnapshot(function(d){ adUI.meta = d.exists ? d.data() : {}; if(docUI.tab === "ads") docRender(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
+    db.collection("donState").doc("meta").onSnapshot(function(d){ adUI.meta = d.exists ? d.data() : {}; if(docUI.tab === "ads") docRender(true); if(wsUI.drawer === "task") wsRenderDrawer(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
     db.collection("donDays").doc(wsToday()).onSnapshot(function(d){ adUI.today = d.exists ? d.data() : {}; if(docUI.tab === "ads") docRender(true); }, function(){});
-    db.collection("donAds").orderBy("at", "desc").limit(60).onSnapshot(function(s){ adUI.ads = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); if(docUI.tab === "ads") docRender(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
+    db.collection("donAds").orderBy("at", "desc").limit(60).onSnapshot(function(s){ adUI.ads = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); if(docUI.tab === "ads") docRender(true); if(wsUI.drawer === "task") wsRenderDrawer(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
   }
   function adNum(v){ return v === null || v === undefined ? "—" : Number(v).toLocaleString("en"); }
   function adLatest(){ var t = adUI.today || {}, ks = Object.keys(t).filter(function(k){ return /^s\d{4}$/.test(k); }).sort(); return ks.length ? { k: ks[ks.length - 1], v: t[ks[ks.length - 1]] } : null; }
+  function adNowAmt(pid){ var l = adLatest(); return l && typeof l.v[pid] === "number" ? l.v[pid] : null; }
+  function adBefore(ad){ return ad.amt0 != null ? ad.amt0 : ad.amt0c != null ? ad.amt0c : null; }
   function adFmtAt(ms){ var d = new Date(ms); return wsFmtDate(toISODate(d)) + " · " + wsFmtClock((d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes()); }
   function adHTML(){
     adLoad();
@@ -19361,11 +19428,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(now < ad.at + hh * 3600e3) return '<small>⏳ ' + wsFmtClock((function(t){ var x = new Date(t); return (x.getHours() < 10 ? "0" : "") + x.getHours() + ":" + (x.getMinutes() < 10 ? "0" : "") + x.getMinutes(); })(ad.at + hh * 3600e3)) + '</small>';
         return '<small>…</small>';
       };
-      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>بعد ساعة</th><th>بعد 6 ساعات</th><th>بعد 24 ساعة</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
+      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>قبل النشر</th><th>بعد 24 ساعة</th><th>الفارق</th><th>بعد ساعة · 6 ساعات</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
         ads.map(function(ad){
           var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null;
           return '<tr><td><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(ad.ch || "") + ' · ' + adFmtAt(ad.at) + (ad.note ? ' · ' + escapeHTML(ad.note) : '') + (ad.byName ? ' · ' + escapeHTML(ad.byName) : '') + '</small>' + (ad.note && /لقطة/.test(ad.note) ? '' : '') + '</td>' +
-            '<td>' + cell(ad, 1) + '</td><td>' + cell(ad, 6) + '</td><td>' + cell(ad, 24) + '</td>' +
+            '<td>' + (adBefore(ad) != null ? '<b>' + adNum(adBefore(ad)) + '</b>' : '—') + '</td>' +
+            '<td>' + (ad.amt24 != null ? '<b>' + adNum(ad.amt24) + '</b>' : (Date.now() < ad.at + 864e5 ? '<small>⏳ يُرصد ' + adFmtAt(ad.at + 864e5) + '</small>' : '<small>…</small>')) + '</td>' +
+            '<td>' + cell(ad, 24) + '</td><td>' + cell(ad, 1) + ' ' + cell(ad, 6) + '</td>' +
             '<td>' + (ad.base24 != null ? adNum(ad.base24) : (ad.done ? '<small>بعد أسبوع من الرصد</small>' : '—')) + '</td>' +
             '<td>' + (lift === null ? '—' : '<b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + (lift >= 0 ? "+" : "") + adNum(lift) + '</b>') + '</td>' +
             '<td>' + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</td></tr>';
@@ -19388,7 +19457,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!at || isNaN(at)){ showToast("حدد وقت النشر"); return; }
       if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
       var meta = (adUI.meta && adUI.meta.projects) || {};
-      var rec = { pid: pid, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      var rec = { pid: pid, amt0c: Math.abs(Date.now() - at) < 20 * 60000 ? adNowAmt(pid) : null, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
       if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
