@@ -2097,6 +2097,16 @@
   .wa-acts{display:flex; flex-wrap:wrap; gap:6px;} .wa-acts .wa-ok{border-color:#2e7d32; color:#2e7d32;} .wa-done{color:#2e7d32; font-weight:600; margin:0;}
   .wa-in-task .wa-card{flex-direction:column;} .wa-in-task .wa-imgs img{width:100%; height:auto; max-height:260px;}
   @media(max-width:620px){ .wa-card{flex-direction:column;} .wa-imgs img{width:100%; height:auto; max-height:300px;} }
+  .ev-sender-dot{display:inline-block; width:10px; height:10px; border-radius:50%; background:#D93025; box-shadow:0 0 0 3px rgba(217,48,37,.18); flex-shrink:0;}
+  .ev-sender{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;} .ev-sender b{color:#A93226; font-weight:700;} .ev-sender a{color:#A93226; font-size:12px; text-decoration:none; border-bottom:1px dashed #D93025;}
+  .ev-sender-th{color:#A93226 !important;} .ev-sender-none{color:var(--ink-soft);}
+  .ev-sender-box{border:2px solid #C0392B; background:#FDF1EF; border-radius:14px; padding:12px 14px; margin:0 0 14px;}
+  .ev-sender-head{display:flex; align-items:center; gap:8px;} .ev-sender-head b{color:#A93226; font-size:14px;}
+  .ev-sender-note{font-size:12px; color:#7B2A20; margin:4px 0 8px; line-height:1.7;}
+  .ev-sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .ev-sender-grid label{display:block; font-size:12px; margin-bottom:3px;} .ev-sender-grid input{width:100%; box-sizing:border-box;}
+  .ev-sender-line{display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:14px;} .ev-sender-line a{color:#A93226; font-weight:600;}
+  .ev-sender-acts{display:flex; gap:8px; margin-top:8px;} .ev-sender-acts a{text-decoration:none; font-size:12.5px;}
+  @media(max-width:600px){ .ev-sender-grid{grid-template-columns:1fr;} }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
@@ -11347,6 +11357,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<p>الصق أي نص يحتوي بيانات هذا السجل (رسالة واتساب مثلاً) وسنعبّئ الحقول المناسبة أدناه تلقائياً لمراجعتها قبل الحفظ</p>' +
       '<textarea id="eventSmartPasteInput" placeholder="الصق النص هنا..."></textarea>' +
     '</div>';
+    html += evSenderBoxHTML(draft, true);
     html += '<div class="event-form-grid">';
     cat.fields.forEach(function(f){
       if(f.derived) return;
@@ -11422,6 +11433,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       });
       rec.photo = draft.photo || "";
       rec.photoOrig = draft.photoOrig || "";
+      rec.senderName = String(draft.senderName || "").trim(); rec.senderPhone = String(draft.senderPhone || "").trim();
       rec.updatedAt = Date.now();
       all[recIdx] = rec;
     } else {
@@ -11432,6 +11444,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       });
       newRec.photo = draft.photo || "";
       newRec.photoOrig = draft.photoOrig || "";
+      newRec.senderName = String(draft.senderName || "").trim(); newRec.senderPhone = String(draft.senderPhone || "").trim();
       all.push(newRec);
     }
     saveEventsData(all).then(function(savedOk){
@@ -11556,6 +11569,21 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(wrap && cat) setHTML(wrap, colToggleWrapContentHTML(cat));
   }
 
+  // المرسل (من النموذج العام): اسم + جوال بإشارة حمراء — للتواصل عند الضرورة (تعديل أو معلومة ناقصة)
+  function evSenderPhoneIntl(p){ var d = String(p || "").replace(/\D/g, ""); if(/^05\d{8}$/.test(d)) d = "966" + d.slice(1); else if(/^5\d{8}$/.test(d)) d = "966" + d; return d; }
+  function evSenderCell(r){
+    if(!r.senderName && !r.senderPhone) return '<span class="ev-sender-none">—</span>';
+    return '<span class="ev-sender"><i class="ev-sender-dot"></i><b>' + escapeHTML(r.senderName || "") + '</b>' + (r.senderPhone ? '<a href="tel:' + escapeHTML(r.senderPhone) + '" dir="ltr" onclick="event.stopPropagation()">' + escapeHTML(r.senderPhone) + '</a>' : '') + '</span>';
+  }
+  function evSenderBoxHTML(r, editable){
+    var has = r.senderName || r.senderPhone, wa = evSenderPhoneIntl(r.senderPhone);
+    return '<div class="ev-sender-box"><div class="ev-sender-head"><i class="ev-sender-dot"></i><b>المرسل — للتواصل عند الضرورة</b></div>' +
+      '<p class="ev-sender-note">الشخص اللي أرسل البيانات عبر الرابط. تواصل معه لو احتجت تعديل أو معلومة إضافية — لا تُنشر.</p>' +
+      (editable ? '<div class="ev-sender-grid"><div><label>اسم المرسل</label><input type="text" data-field-input data-key="senderName" value="' + escapeHTML(r.senderName || "") + '"/></div><div><label>جوال المرسل</label><input type="tel" dir="ltr" data-field-input data-key="senderPhone" value="' + escapeHTML(r.senderPhone || "") + '"/></div></div>' :
+        (has ? '<div class="ev-sender-line"><b>' + escapeHTML(r.senderName || "—") + '</b>' + (r.senderPhone ? '<a href="tel:' + escapeHTML(r.senderPhone) + '" dir="ltr">' + escapeHTML(r.senderPhone) + '</a>' : '') + '</div>' : '<p class="ev-sender-note">ما فيه بيانات مرسل لهذا السجل (أُدخل قبل إضافة الحقل أو يدوياً).</p>')) +
+      (has && wa.length >= 9 ? '<div class="ev-sender-acts"><a class="btn-secondary" href="tel:' + escapeHTML(r.senderPhone) + '">📞 اتصال</a><a class="btn-secondary" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">💬 واتساب</a></div>' : '') +
+    '</div>';
+  }
   function eventsTableHTML(cat){
     var all = loadEventsData().filter(function(r){ return r.category === cat.key; });
     var dupIds = findEventDuplicates(cat, all);
@@ -11587,9 +11615,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var sorted = eventsUI.sortKey === colKey;
       html += '<th data-action="sort-events-col" data-col="' + colKey + '" class="' + (sorted ? "sorted" : "") + '">' + escapeHTML(fieldLabel(cat, colKey)) + '<span class="sort-arrow">' + (sorted ? (eventsUI.sortDir === 1 ? "▲" : "▼") : "↕") + '</span></th>';
     });
-    html += '<th>إجراءات</th></tr></thead><tbody>';
+    html += '<th class="ev-sender-th">📞 المرسل</th><th>إجراءات</th></tr></thead><tbody>';
     if(!filtered.length){
-      html += '<tr><td colspan="' + (cols.length + 1) + '" style="text-align:center; padding:30px; color:var(--ink-soft);">لا توجد سجلات بعد</td></tr>';
+      html += '<tr><td colspan="' + (cols.length + 2) + '" style="text-align:center; padding:30px; color:var(--ink-soft);">لا توجد سجلات بعد</td></tr>';
     } else {
       filtered.slice(0, tblLimit).forEach(function(r){
         var pending = r.status === "pending";
@@ -11600,7 +11628,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
             (ci === 0 && isDup ? '<span class="dup-badge" title="يوجد سجل آخر بنفس الاسم والتاريخ — راجعه قبل الاعتماد">⚠️ تكرار محتمل</span> ' : '');
           html += '<td>' + badges + escapeHTML(cellValue(cat, r, colKey)) + '</td>';
         });
-        html += '<td class="row-actions"><div class="row-menu-wrap">' +
+        html += '<td class="ev-sender-td">' + evSenderCell(r) + '</td><td class="row-actions"><div class="row-menu-wrap">' +
           '<button type="button" class="row-menu-trigger" data-action="toggle-row-menu" title="إجراءات">⋮</button>' +
           '<div class="row-menu-dropdown">';
         if(pending && can("events.approve")){
@@ -12070,6 +12098,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         (r.category === "deaths" ? deathMessagesHTML(r, templates) : ((text ? '<p class="copy-field" data-action="copy-publish-text" data-text="' + escapeHTML(text) + '" style="margin-top:10px; font-size:12.5px; line-height:1.8; white-space:pre-wrap;" title="اضغط للنسخ">' + escapeHTML(text) + '</p>' : '<p class="report-empty">لا يوجد قالب تهنئة/تعزية لهذا التصنيف بعد</p>') +
         (text ? '<button type="button" class="btn-secondary wa-share-btn" data-action="share-publish-whatsapp" data-id="' + r.id + '" data-text="' + escapeHTML(text) + '" style="margin-top:10px; display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:7px 14px;"><span class="icon">' + ICON_WA + '</span> شارك مع الصورة عبر واتساب</button>' : "")));
       if(expanded){
+        html += evSenderBoxHTML(r, false);
         html += '<div class="publish-detail-grid">' +
           eventFieldsForCopy(cat).map(function(f){
             var v = eventFieldDisplay(f, r[f.key]);
