@@ -2098,13 +2098,13 @@
   .wa-in-task .wa-card{flex-direction:column;} .wa-in-task .wa-imgs img{width:100%; height:auto; max-height:260px;}
   @media(max-width:620px){ .wa-card{flex-direction:column;} .wa-imgs img{width:100%; height:auto; max-height:300px;} }
   .ev-sender-dot{display:inline-block; width:10px; height:10px; border-radius:50%; background:#D93025; box-shadow:0 0 0 3px rgba(217,48,37,.18); flex-shrink:0;}
-  .ev-sender{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;} .ev-sender b{color:#A93226; font-weight:700;} .ev-sender a{color:#A93226; font-size:12px; text-decoration:none; border-bottom:1px dashed #D93025;}
-  .ev-sender-th{color:#A93226 !important;} .ev-sender-none{color:var(--ink-soft);}
-  .ev-sender-box{border:2px solid #C0392B; background:#FDF1EF; border-radius:14px; padding:12px 14px; margin:0 0 14px;}
-  .ev-sender-head{display:flex; align-items:center; gap:8px;} .ev-sender-head b{color:#A93226; font-size:14px;}
-  .ev-sender-note{font-size:12px; color:#7B2A20; margin:4px 0 8px; line-height:1.7;}
+  .ev-sender{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;} .ev-sender b{font-weight:600;} .ev-sender a{color:var(--teal-dark); font-size:12px; text-decoration:none;}
+   .ev-sender-none{color:var(--ink-soft);}
+  .ev-sender-box{border:1px solid var(--line); background:#fff; border-radius:14px; padding:12px 14px; margin:0 0 14px;}
+  .ev-sender-head{display:flex; align-items:center; gap:8px;} .ev-sender-head b{color:var(--ink); font-size:14px;}
+  .ev-sender-note{font-size:12px; color:var(--ink-soft); margin:4px 0 8px; line-height:1.7;}
   .ev-sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .ev-sender-grid label{display:block; font-size:12px; margin-bottom:3px;} .ev-sender-grid input{width:100%; box-sizing:border-box;}
-  .ev-sender-line{display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:14px;} .ev-sender-line a{color:#A93226; font-weight:600;}
+  .ev-sender-line{display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:14px;} .ev-sender-line a{color:var(--teal-dark); font-weight:600;}
   .ev-sender-acts{display:flex; gap:8px; margin-top:8px;} .ev-sender-acts a{text-decoration:none; font-size:12.5px;}
   @media(max-width:600px){ .ev-sender-grid{grid-template-columns:1fr;} }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
@@ -11577,8 +11577,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function evSenderBoxHTML(r, editable){
     var has = r.senderName || r.senderPhone, wa = evSenderPhoneIntl(r.senderPhone);
-    return '<div class="ev-sender-box"><div class="ev-sender-head"><i class="ev-sender-dot"></i><b>المرسل — للتواصل عند الضرورة</b></div>' +
-      '<p class="ev-sender-note">الشخص اللي أرسل البيانات عبر الرابط. تواصل معه لو احتجت تعديل أو معلومة إضافية — لا تُنشر.</p>' +
+    return '<div class="ev-sender-box"><div class="ev-sender-head"><i class="ev-sender-dot"></i><b>بيانات المرسل</b></div>' +
+      '<p class="ev-sender-note">للتواصل معه لو احتجت تعديل أو معلومة إضافية.</p>' +
       (editable ? '<div class="ev-sender-grid"><div><label>اسم المرسل</label><input type="text" data-field-input data-key="senderName" value="' + escapeHTML(r.senderName || "") + '"/></div><div><label>جوال المرسل</label><input type="tel" dir="ltr" data-field-input data-key="senderPhone" value="' + escapeHTML(r.senderPhone || "") + '"/></div></div>' :
         (has ? '<div class="ev-sender-line"><b>' + escapeHTML(r.senderName || "—") + '</b>' + (r.senderPhone ? '<a href="tel:' + escapeHTML(r.senderPhone) + '" dir="ltr">' + escapeHTML(r.senderPhone) + '</a>' : '') + '</div>' : '<p class="ev-sender-note">ما فيه بيانات مرسل لهذا السجل (أُدخل قبل إضافة الحقل أو يدوياً).</p>')) +
       (has && wa.length >= 9 ? '<div class="ev-sender-acts"><a class="btn-secondary" href="tel:' + escapeHTML(r.senderPhone) + '">📞 اتصال</a><a class="btn-secondary" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">💬 واتساب</a></div>' : '') +

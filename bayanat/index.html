@@ -300,12 +300,10 @@
   .identity-story li::before{content:""; position:absolute; inset-inline-start:0; top:8px; width:5px; height:5px; border-radius:50%; background:var(--tan);}
   .identity-story li b{color:var(--ink); font-weight:700;}
   .identity-story-plain{font-size:12px; color:var(--ink-soft); line-height:1.85;}
-  .sender-box{border:2px solid #C0392B; background:#FDF1EF; border-radius:16px; padding:14px 14px 12px;}
-  .sender-head{display:flex; align-items:center; gap:8px; margin-bottom:4px;} .sender-head b{color:#A93226; font-size:15px;}
-  .sender-dot{width:12px; height:12px; border-radius:50%; background:#D93025; box-shadow:0 0 0 4px rgba(217,48,37,.18); flex-shrink:0;}
-  .sender-note{font-size:12.5px; color:#7B2A20; margin:0 0 10px; line-height:1.7;}
-  .sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .sender-grid label{display:block; font-size:12.5px; margin-bottom:4px;}
-  .sender-grid input{width:100%; box-sizing:border-box; font-size:16px;}
+  .sender-box{margin-top:6px; padding-top:16px; border-top:1px solid var(--line);}
+  .sender-title{margin:0 0 2px; font-size:15px; font-weight:700; color:var(--teal-dark);}
+  .sender-box > .field-hint{margin:0 0 10px;}
+  .sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
   @media(max-width:560px){ .sender-grid{grid-template-columns:1fr;} }
 </style>
 <style id="redesign">
@@ -1163,11 +1161,11 @@
   function senderBoxHTML(){
     var sv = senderSaved();
     return '<div class="field full sender-box">' +
-      '<div class="sender-head"><span class="sender-dot" aria-hidden="true"></span><b>بيانات المرسل</b><span class="req">* إلزامي</span></div>' +
-      '<p class="sender-note">نحتاجها <b>للتواصل معك عند الضرورة فقط</b> — مثلاً لو احتجنا تعديل أو معلومة إضافية عن المناسبة. لا تُنشر ولا تظهر في التصميم.</p>' +
+      '<h4 class="sender-title">بيانات المرسل</h4>' +
+      '<p class="field-hint">نتواصل معك عليها لو احتجنا أي تعديل أو معلومة إضافية 🤍</p>' +
       '<div class="sender-grid">' +
-        '<div><label>اسم المرسل <span class="req">*</span></label><input type="text" id="senderName" autocomplete="name" placeholder="اسمك الكامل" value="' + escapeHTML(sv.n || "") + '"/></div>' +
-        '<div><label>رقم جوال المرسل <span class="req">*</span></label><input type="tel" id="senderPhone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05xxxxxxxx" value="' + escapeHTML(sv.p || "") + '"/></div>' +
+        '<div class="field"><label>اسم المرسل</label><input type="text" id="senderName" autocomplete="name" placeholder="اسم المرسل" value="' + escapeHTML(sv.n || "") + '"/></div>' +
+        '<div class="field"><label>رقم الجوال</label><input type="tel" id="senderPhone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05xxxxxxxx" value="' + escapeHTML(sv.p || "") + '"/></div>' +
       '</div></div>';
   }
   function senderPhoneNorm(v){
@@ -2565,7 +2563,7 @@
     }
     var sName = ((document.getElementById("senderName") || {}).value || "").trim(), sPhone = senderPhoneNorm((document.getElementById("senderPhone") || {}).value);
     if(sName.length < 2){ missing.push("اسم المرسل"); missingKeys.push("senderName"); }
-    if(sPhone.replace(/\D/g, "").length < 9 || sPhone.replace(/\D/g, "").length > 15){ missing.push("رقم جوال المرسل (رقم صحيح)"); missingKeys.push("senderPhone"); }
+    if(sPhone.replace(/\D/g, "").length < 9 || sPhone.replace(/\D/g, "").length > 15){ missing.push("رقم جوال المرسل"); missingKeys.push("senderPhone"); }
     var photoRequiredNow = cat.photoRequired === true || (cat.photoRequired === "maleOnly" && draft.gender === "ذكر");
     if(photoRequiredNow && !state.photo){ missing.push(cat.photoLabel || "صورة المناسبة"); missingKeys.push("photo"); }
     var errEl = document.getElementById("errMsg");
