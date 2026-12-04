@@ -23,7 +23,7 @@ service cloud.firestore {
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
         'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash',
-        'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds'
+        'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds', 'waPosts'
       ]);
     }
 
@@ -143,6 +143,11 @@ service cloud.firestore {
     // أثر الإعلانات: اللقطات تكتبها خدمة التنبيهات بحساب الخدمة، والإعلانات يسجّلها الموظف باسمه
     match /donDays/{id} { allow read: if isStaff(); }
     match /donState/{id} { allow read: if isStaff(); }
+    // نشر واتساب: المنشورات تسحبها الخدمة من بفر؛ الموظف يعلّم «انتشر» بس
+    match /waPosts/{id} {
+      allow read: if isStaff();
+      allow update: if isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sentAt', 'sentBy', 'sentByName']);
+    }
     match /donAds/{id} {
       allow read: if isStaff();
       allow create: if isStaff() && request.resource.data.by == me().id;
