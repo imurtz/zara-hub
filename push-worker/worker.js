@@ -297,15 +297,16 @@ function waKey(date, text) { let h = 0; const t = String(text || "").replace(/\s
 async function bufferSync(env, nowMs) {
   if (!env.BUFFER_KEY) return { err: "ما فيه مفتاح بفر (BUFFER_KEY)" };
   const orgs = ((await bufQ(env, "query { account { organizations { id name } } }")).account || {}).organizations || [];
-  const posts = [];
+  const posts = [], since = new Date(Date.parse(local(nowMs).date + "T00:00:00+03:00")).toISOString(), dbg = { v: 0, errs: [] };
   for (const org of orgs) {
     let after = null;
     for (let pg = 0; pg < 10; pg++) {
       const sel = "edges { node { id text dueAt status channelService assets { __typename ... on ImageAsset { source } } } } pageInfo { hasNextPage endCursor }";
-      const base = "first: 50" + (after ? ", after: " + JSON.stringify(after) : "") + ", input: { organizationId: " + JSON.stringify(org.id) + ", filter: { status: [scheduled, sent] }";
-      let d;
-      try { d = await bufQ(env, "query { posts(" + base + ", sort: [{ field: dueAt, direction: asc }] }) { " + sel + " } }"); }
-      catch (e) { d = await bufQ(env, "query { posts(" + base + " }) { " + sel + " } }"); }
+      const head = "first: 50" + (after ? ", after: " + JSON.stringify(after) : "") + ", input: { organizationId: " + JSON.stringify(org.id) + ", filter: { status: [scheduled, sent]";
+      const variants = [", dueAt: { start: " + JSON.stringify(since) + " } }, sort: [{ field: dueAt, direction: asc }] }", ", dueAt: { start: " + JSON.stringify(since) + " } } }", " }, sort: [{ field: dueAt, direction: desc }] }", " } }"];
+      let d = null;
+      for (let vi = dbg.v; vi < variants.length && !d; vi++) { try { d = await bufQ(env, "query { posts(" + head + variants[vi] + ") { " + sel + " } }"); dbg.v = vi; } catch (e) { dbg.errs.push(String(e.message).slice(0, 200)); } }
+      if (!d) throw new Error(dbg.errs.join(" | "));
       const res = d.posts || {};
       (res.edges || []).forEach(e => posts.push(e.node));
       if (!res.pageInfo || !res.pageInfo.hasNextPage) break;
@@ -325,9 +326,11 @@ async function bufferSync(env, nowMs) {
     if (g.channels.indexOf(p.channelService) < 0) g.channels.push(p.channelService);
     g.bufferIds.push(p.id);
   }
+  const writes = [], wr = (p, f, mask) => Object.assign({ update: { name: "projects/" + PROJECT + "/databases/(default)/documents/" + p, fields: f } }, mask ? { updateMask: { fieldPaths: Object.keys(f) } } : {});
   const existing = {}; (await list(env, "waPosts")).forEach(w => { existing[w._id] = w; });
   const staff = await list(env, "staffIndex"), admin = staff.find(s => s.role === "admin" && s.active);
-  const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0 };
+  const dues = posts.map(p => p && p.dueAt).filter(Boolean).sort();
+  const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0, variant: dbg.v, errs: dbg.errs.slice(0, 3), firstDue: dues[0] || "", lastDue: dues[dues.length - 1] || "" };
   for (const key in groups) {
     const g = groups[key], ex = existing[key], link = (g.text.match(/https?:\/\/\S+/) || [""])[0];
     const rec = { date: g.date, time: g.time, at: g.at, text: g.text.slice(0, 4000), link, images: g.images, channels: g.channels, bufferIds: g.bufferIds.slice(0, 20), syncedAt: nowMs };
@@ -339,14 +342,14 @@ async function bufferSync(env, nowMs) {
         const t = { id: tid, title: ("📲 واتساب: " + first).slice(0, 120), desc: g.text.slice(0, 1000), assigneeId: admin.id, createdBy: admin.id, projectId: null, status: "todo", priority: "medium",
           startDate: g.date, dueDate: g.date, dueTime: g.time, repeat: "", attachments: [], comments: [], eventIds: [], log: [{ by: "بفر", text: "انضافت تلقائياً من جدول بفر", at: nowMs }],
           createdAt: nowMs, waId: key, don: { on: true, pid: "" } };
-        await fs(env, "/wsTasks/" + tid, { method: "PATCH", body: JSON.stringify({ fields: fva(t).mapValue.fields }) });
+        writes.push(wr("wsTasks/" + tid, fva(t).mapValue.fields));
         rec.taskId = tid; out.tasks++;
       }
       out.created++;
     } else out.updated++;
-    const f = fva(rec).mapValue.fields;
-    await fs(env, "/waPosts/" + key + "?" + Object.keys(f).map(k => "updateMask.fieldPaths=" + k).join("&"), { method: "PATCH", body: JSON.stringify({ fields: f }) });
+    writes.push(wr("waPosts/" + key, fva(rec).mapValue.fields, true));
   }
+  for (let i = 0; i < writes.length; i += 400) await fs(env, ":commit", { method: "POST", body: JSON.stringify({ writes: writes.slice(i, i + 400) }) });
   await fs(env, "/donState/buffer", { method: "PATCH", body: JSON.stringify({ fields: fva({ at: nowMs, res: JSON.stringify(out) }).mapValue.fields }) });
   return out;
 }
