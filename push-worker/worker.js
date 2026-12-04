@@ -280,17 +280,96 @@ async function donTick(env, nowMs) {
 }
 const list_ = (env, col) => list(env, col);
 
+// ===== نشر واتساب: سحب منشورات «بفر» المجدولة (صورة + نص + رابط + موعد) إلى waPosts، ومهمة تلقائية لكل منشور =====
+// السر BUFFER_KEY (مفتاح API من بفر) يُحفظ في إعدادات الـ Worker — لا يُكتب في الكود.
+function fva(x) {
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(fva) } };
+  if (x && typeof x === "object") { const f = {}; for (const k in x) f[k] = fva(x[k]); return { mapValue: { fields: f } }; }
+  return fv(x);
+}
+async function bufQ(env, query) {
+  const r = await fetch("https://api.buffer.com", { method: "POST", headers: { Authorization: "Bearer " + env.BUFFER_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ query }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.errors) throw new Error("buffer " + r.status + " " + JSON.stringify(j.errors || j).slice(0, 300));
+  return j.data;
+}
+function waKey(date, text) { let h = 0; const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 120); for (const c of date + "|" + t) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return "wa_" + date.replace(/-/g, "") + "_" + h.toString(36); }
+async function bufferSync(env, nowMs) {
+  if (!env.BUFFER_KEY) return { err: "ما فيه مفتاح بفر (BUFFER_KEY)" };
+  const orgs = ((await bufQ(env, "query { account { organizations { id name } } }")).account || {}).organizations || [];
+  const posts = [];
+  for (const org of orgs) {
+    let after = null;
+    for (let pg = 0; pg < 10; pg++) {
+      const sel = "edges { node { id text dueAt status channelService assets { __typename ... on ImageAsset { source } } } } pageInfo { hasNextPage endCursor }";
+      const base = "first: 50" + (after ? ", after: " + JSON.stringify(after) : "") + ", input: { organizationId: " + JSON.stringify(org.id) + ", filter: { status: [scheduled, sent] }";
+      let d;
+      try { d = await bufQ(env, "query { posts(" + base + ", sort: [{ field: dueAt, direction: asc }] }) { " + sel + " } }"); }
+      catch (e) { d = await bufQ(env, "query { posts(" + base + " }) { " + sel + " } }"); }
+      const res = d.posts || {};
+      (res.edges || []).forEach(e => posts.push(e.node));
+      if (!res.pageInfo || !res.pageInfo.hasNextPage) break;
+      after = res.pageInfo.endCursor;
+    }
+  }
+  const today = local(nowMs).date, groups = {};
+  for (const p of posts) {
+    if (!p || !p.dueAt || p.channelService === "whatsapp") continue;
+    const ms = Date.parse(p.dueAt); if (!ms) continue;
+    const L = local(ms); if (L.date < today) continue;
+    const key = waKey(L.date, p.text);
+    const g = groups[key] || (groups[key] = { date: L.date, time: L.hm, at: ms, text: String(p.text || ""), images: [], channels: [], bufferIds: [] });
+    if (ms < g.at) { g.at = ms; g.time = L.hm; }
+    if (String(p.text || "").length > g.text.length) g.text = String(p.text || "");
+    (p.assets || []).forEach(a => { if (a && a.source && g.images.indexOf(a.source) < 0 && g.images.length < 10) g.images.push(a.source); });
+    if (g.channels.indexOf(p.channelService) < 0) g.channels.push(p.channelService);
+    g.bufferIds.push(p.id);
+  }
+  const existing = {}; (await list(env, "waPosts")).forEach(w => { existing[w._id] = w; });
+  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.role === "admin" && s.active);
+  const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0 };
+  for (const key in groups) {
+    const g = groups[key], ex = existing[key], link = (g.text.match(/https?:\/\/\S+/) || [""])[0];
+    const rec = { date: g.date, time: g.time, at: g.at, text: g.text.slice(0, 4000), link, images: g.images, channels: g.channels, bufferIds: g.bufferIds.slice(0, 20), syncedAt: nowMs };
+    if (ex && ex.status === "sent") continue;
+    if (!ex) {
+      rec.status = "new";
+      if (admin) {
+        const tid = "wa-" + key.slice(3), first = g.text.replace(/https?:\/\/\S+/g, "").split(/\n/).map(x => x.trim()).filter(Boolean)[0] || "منشور الحملة";
+        const t = { id: tid, title: ("📲 واتساب: " + first).slice(0, 120), desc: g.text.slice(0, 1000), assigneeId: admin.id, createdBy: admin.id, projectId: null, status: "todo", priority: "medium",
+          startDate: g.date, dueDate: g.date, dueTime: g.time, repeat: "", attachments: [], comments: [], eventIds: [], log: [{ by: "بفر", text: "انضافت تلقائياً من جدول بفر", at: nowMs }],
+          createdAt: nowMs, waId: key, don: { on: true, pid: "" } };
+        await fs(env, "/wsTasks/" + tid, { method: "PATCH", body: JSON.stringify({ fields: fva(t).mapValue.fields }) });
+        rec.taskId = tid; out.tasks++;
+      }
+      out.created++;
+    } else out.updated++;
+    const f = fva(rec).mapValue.fields;
+    await fs(env, "/waPosts/" + key + "?" + Object.keys(f).map(k => "updateMask.fieldPaths=" + k).join("&"), { method: "PATCH", body: JSON.stringify({ fields: f }) });
+  }
+  await fs(env, "/donState/buffer", { method: "PATCH", body: JSON.stringify({ fields: fva({ at: nowMs, res: JSON.stringify(out) }).mapValue.fields }) });
+  return out;
+}
+async function staffFromReq(env, req) {
+  const email = await verifyId((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+  if (!email) return null;
+  const st = await fs(env, "/staffIndex/" + encodeURIComponent(email));
+  const s = st && st.fields ? obj(st.fields) : null;
+  return s && s.active === true ? s : null;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
     ctx.waitUntil(donTick(env, Date.now()).catch(e => console.error("don", e && e.message)));
+    if (local(Date.now()).hm.slice(3) === "07") ctx.waitUntil(bufferSync(env, Date.now()).catch(e => console.error("buffer", e && e.message)));
   },
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "", h = cors(origin), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-don2", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-wa", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
@@ -304,6 +383,19 @@ export default {
       if (!tokens.length) return json({ error: "ما فيه جهاز مفعّل لك — فعّل تنبيهات الجوال أولاً من نفس الجهاز" }, 404, h);
       const res = await sendUser(env, tokens, s.id, { title: "🔔 تجربة تنبيه", body: "وصلك؟ كذا بتوصلك تنبيهات مهامك على هذا الجهاز", url: "/Login/", tag: "test-" + Date.now() });
       return json({ ok: true, devices: tokens.length, results: res }, 200, h);
+    }
+    if (url.pathname === "/buffer/sync" && req.method === "POST") { // زر «تحديث من بفر» في البوابة
+      if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "مصدر غير مسموح" }, 403, h);
+      if (!(await staffFromReq(env, req))) return json({ error: "لازم تكون موظفاً مسجّل دخول" }, 401, h);
+      try { return json({ ok: true, res: await bufferSync(env, Date.now()) }, 200, h); } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
+    }
+    if (url.pathname === "/wa/img") { // صورة منشور عبر الخدمة (عشان المتصفح يقدر يشاركها كملف)
+      const id = url.searchParams.get("p") || "", i = +url.searchParams.get("i") || 0;
+      if (!/^wa_[a-z0-9_]+$/.test(id)) return json({ error: "؟" }, 400, h);
+      const d = await fs(env, "/waPosts/" + id), w = d && d.fields ? obj(d.fields) : null, src = w && w.images && w.images[i];
+      if (!src) return json({ error: "ما فيه صورة" }, 404, h);
+      const r = await fetch(src); if (!r.ok) return json({ error: "تعذّر جلب الصورة" }, 502, h);
+      return new Response(r.body, { headers: Object.assign({ "Content-Type": r.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "public, max-age=86400" }, h) });
     }
     if (url.pathname === "/don/now") { // للتشخيص: أرقام الموقع الحين (بدون حفظ)
       const l = await donFetchAll(); return json({ ok: true, n: l.length, projects: l.map(p => [p.id, p.t, p.a]) }, 200, h);
