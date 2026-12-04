@@ -2075,6 +2075,14 @@
   .ws-inv-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px dashed rgba(224,163,58,.4); flex-wrap:wrap;}
   .ws-inv-t{flex:1 1 220px; min-width:0;} .ws-inv-t b{display:block; font-size:14px;} .ws-inv-t small{font-size:12px; color:var(--ink-soft);}
   .ws-inv-a{display:flex; gap:6px; flex-shrink:0;} .ws-inv-a .btn-primary, .ws-inv-a .btn-secondary{padding:6px 14px; font-size:13px;}
+  .ad-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;} .ad-head h3{margin:0;}
+  .ad-form{display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; padding:12px; border:1px dashed var(--line); border-radius:14px; margin-bottom:12px; align-items:end;}
+  .ad-form label{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink-2);} .ad-form .ad-wide{grid-column:1 / -1;}
+  .ad-form select, .ad-form input{padding:9px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:13.5px;}
+  .ad-tbl{overflow-x:auto;} .ad-tbl table{width:100%; border-collapse:collapse; font-size:13px;}
+  .ad-tbl th{font-size:11.5px; color:var(--ink-soft); font-weight:600; text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  .ad-tbl td{padding:8px; border-bottom:1px solid var(--line); vertical-align:top;} .ad-tbl td small{display:block; color:var(--ink-soft); font-size:11.5px;}
+  .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
   .ws-staff{border:1px solid var(--line); border-radius:14px; padding:8px 12px; margin-bottom:8px; background:#fff;}
@@ -17655,6 +17663,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function zPushHandleUrl(u){
     try{
       var q = new URL(u || location.href, location.origin).searchParams, ref = q.get("task") ? { task: q.get("task") } : q.get("event") ? { event: q.get("event") } : null;
+      if(q.get("ads")){ setTimeout(function(){ docUI.tab = "ads"; var dt = document.querySelector('.nav-tab[data-section="docs"]'); if(dt) dt.click(); else docRender(); }, 600); if(!u) history.replaceState(null, "", location.pathname); return; }
       if(!ref) return;
       var tries = 0, go = function(){ if(ws.ready) zAlertOpen(ref); else if(tries++ < 40) setTimeout(go, 500); };
       go();
@@ -19303,6 +19312,81 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     sheet("نشرات الموقع", "القسم", MS_WEB.map(function(p){ return [p[1], c.web(pv, p[0]), c.web(y, p[0])]; }));
     window.XLSX.writeFile(wb, "إحصائيات الإعلام " + y + ".xlsx");
   }
+  // ===== أثر الإعلانات على التبرعات: خدمة zara-push تلتقط مبالغ كل مشاريع موقع الجمعية كل 15 دقيقة (donDays)
+  // وتقيس كل إعلان مسجّل (donAds) بعد ساعة و6 و24 — وترسل النتيجة تنبيه. هنا العرض والتسجيل بس.
+  var AD_CH = ["واتساب", "إنستقرام", "X", "سناب", "تيليجرام", "تيك توك", "كل القنوات"];
+  var adUI = { meta: null, ads: null, today: null, form: false, unsub: null, err: "" };
+  function adLoad(){
+    if(adUI.unsub || !currentUser) return;
+    adUI.unsub = true;
+    db.collection("donState").doc("meta").onSnapshot(function(d){ adUI.meta = d.exists ? d.data() : {}; if(docUI.tab === "ads") docRender(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
+    db.collection("donDays").doc(wsToday()).onSnapshot(function(d){ adUI.today = d.exists ? d.data() : {}; if(docUI.tab === "ads") docRender(true); }, function(){});
+    db.collection("donAds").orderBy("at", "desc").limit(60).onSnapshot(function(s){ adUI.ads = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); if(docUI.tab === "ads") docRender(true); }, function(e){ adUI.err = e && e.code; docRender(true); });
+  }
+  function adNum(v){ return v === null || v === undefined ? "—" : Number(v).toLocaleString("en"); }
+  function adLatest(){ var t = adUI.today || {}, ks = Object.keys(t).filter(function(k){ return /^s\d{4}$/.test(k); }).sort(); return ks.length ? { k: ks[ks.length - 1], v: t[ks[ks.length - 1]] } : null; }
+  function adFmtAt(ms){ var d = new Date(ms); return wsFmtDate(toISODate(d)) + " · " + wsFmtClock((d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes()); }
+  function adHTML(){
+    adLoad();
+    var meta = (adUI.meta && adUI.meta.projects) || {}, last = adLatest(), pids = Object.keys(meta);
+    var h = '<div class="dc-hero"><h2>أثر الإعلانات على <strong>التبرعات</strong></h2><p>المبالغ تُلتقط تلقائياً من مشاريع موقع الجمعية كل 15 دقيقة. سجّل وقت إعلانك، وبعد ساعة و6 و24 ساعة يُقاس كم جاب، ويوصلك تنبيه بالنتيجة.</p></div>';
+    if(adUI.err) return h + '<div class="ws-state"><b>تعذّر التحميل</b><p>' + escapeHTML(adUI.err) + '</p></div>';
+    // تسجيل إعلان
+    h += '<div class="report-section-card rp-card"><div class="ad-head"><h3>📣 الإعلانات</h3><button type="button" class="btn-primary" data-ad="form">' + (adUI.form ? "إلغاء" : "+ سجّل إعلان") + '</button></div>';
+    if(adUI.form){
+      var d = new Date(), loc = toISODate(d) + "T" + (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+      h += '<div class="ad-form"><label>المشروع<select id="adPid">' + (pids.length ? pids.sort(function(a, b){ return (meta[a].t || "").localeCompare(meta[b].t || "", "ar"); }).map(function(id){ return '<option value="' + id + '">' + escapeHTML(meta[id].t) + '</option>'; }).join("") : '<option value="">… بانتظار أول لقطة من الموقع</option>') + '</select></label>' +
+        '<label>القناة<select id="adCh">' + AD_CH.map(function(c){ return '<option>' + c + '</option>'; }).join("") + '</select></label>' +
+        '<label>وقت النشر<input type="datetime-local" id="adAt" value="' + loc + '"/></label>' +
+        '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140" placeholder="مثلاً: تصميم تذكير صدقة الجمعة"/></label>' +
+        '<button type="button" class="btn-primary" data-ad="save">حفظ</button></div>';
+    }
+    var ads = adUI.ads;
+    if(!ads) h += '<p class="report-empty">جارٍ التحميل…</p>';
+    else if(!ads.length) h += '<p class="report-empty">ما فيه إعلانات مسجّلة. سجّل أول إعلان لحظة نشره.</p>';
+    else {
+      var now = Date.now(), cell = function(ad, hh){
+        var v = ad["r" + hh];
+        if(v !== undefined && v !== null) return '<b class="ad-up">+' + adNum(v) + '</b>';
+        if(now < ad.at + hh * 3600e3) return '<small>⏳ ' + wsFmtClock((function(t){ var x = new Date(t); return (x.getHours() < 10 ? "0" : "") + x.getHours() + ":" + (x.getMinutes() < 10 ? "0" : "") + x.getMinutes(); })(ad.at + hh * 3600e3)) + '</small>';
+        return '<small>…</small>';
+      };
+      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>بعد ساعة</th><th>بعد 6 ساعات</th><th>بعد 24 ساعة</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
+        ads.map(function(ad){
+          var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null;
+          return '<tr><td><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(ad.ch || "") + ' · ' + adFmtAt(ad.at) + (ad.note ? ' · ' + escapeHTML(ad.note) : '') + (ad.byName ? ' · ' + escapeHTML(ad.byName) : '') + '</small>' + (ad.note && /لقطة/.test(ad.note) ? '' : '') + '</td>' +
+            '<td>' + cell(ad, 1) + '</td><td>' + cell(ad, 6) + '</td><td>' + cell(ad, 24) + '</td>' +
+            '<td>' + (ad.base24 != null ? adNum(ad.base24) : (ad.done ? '<small>بعد أسبوع من الرصد</small>' : '—')) + '</td>' +
+            '<td>' + (lift === null ? '—' : '<b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + (lift >= 0 ? "+" : "") + adNum(lift) + '</b>') + '</td>' +
+            '<td>' + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</td></tr>';
+        }).join("") + '</tbody></table></div><p class="ms-note">«الأثر» = اللي انجمع خلال 24 ساعة بعد الإعلان ناقص المعدل الطبيعي لليوم (متوسط آخر 7 أيام قبله).</p>';
+    }
+    h += '</div>';
+    // المبالغ الحالية
+    h += '<div class="report-section-card rp-card"><h3>المبالغ الحالية في موقع الجمعية</h3>' + (last ? '<p class="ms-note">آخر لقطة: الساعة ' + wsFmtClock(last.k.slice(1, 3) + ":" + last.k.slice(3)) + '</p><div class="ad-tbl"><table><thead><tr><th>المشروع</th><th>المجموع</th><th>المستهدف</th></tr></thead><tbody>' +
+      Object.keys(last.v).sort(function(a, b){ return last.v[b] - last.v[a]; }).map(function(id){ var m = meta[id] || {}; return '<tr><td>' + escapeHTML(m.t || id) + '</td><td><b>' + adNum(last.v[id]) + '</b></td><td>' + (m.g ? adNum(m.g) : '—') + '</td></tr>'; }).join("") + '</tbody></table></div>'
+      : '<p class="report-empty">بانتظار أول لقطة (كل 15 دقيقة).</p>') + '</div>';
+    return h;
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-ad]"); if(!b || !currentUser) return;
+    var a = b.dataset.ad;
+    if(a === "form"){ adUI.form = !adUI.form; docRender(); }
+    else if(a === "save"){
+      var pid = (document.getElementById("adPid") || {}).value, at = new Date((document.getElementById("adAt") || {}).value).getTime();
+      if(!pid){ showToast("اختر المشروع"); return; }
+      if(!at || isNaN(at)){ showToast("حدد وقت النشر"); return; }
+      if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
+      var meta = (adUI.meta && adUI.meta.projects) || {};
+      var rec = { pid: pid, title: (meta[pid] && meta[pid].t) || "", ch: document.getElementById("adCh").value, at: at, note: (document.getElementById("adNote").value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      b.disabled = true;
+      db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
+    }
+    else if(a === "del"){
+      if(!confirm("حذف هذا الإعلان من القياس؟")) return;
+      db.collection("donAds").doc(b.dataset.id).delete().catch(function(){ showToast("تعذّر الحذف"); });
+    }
+  });
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-ms]"); if(!b || !currentUser) return;
     var a = b.dataset.ms;
@@ -19331,7 +19415,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!doc.ready){ root.innerHTML = '<div class="ws-state"><p>جارٍ التحميل…</p></div>'; return; }
     var ae = document.activeElement;
     if(soft && ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-    var tabs = [["add", "وثّق", "docs.add"], ["annual", "التقرير السنوي", "docs.view"], ["exec", "التقرير التنفيذي", "docs.view"], ["review", "المراجعة والاعتماد", "docs.review"], ["export", "الحزمة والتصدير", "docs.export"], ["media", "إحصائيات الإعلام", "docs.view"]].filter(function(t){ return can(t[2]); });
+    var tabs = [["add", "وثّق", "docs.add"], ["annual", "التقرير السنوي", "docs.view"], ["exec", "التقرير التنفيذي", "docs.view"], ["review", "المراجعة والاعتماد", "docs.review"], ["export", "الحزمة والتصدير", "docs.export"], ["media", "إحصائيات الإعلام", "docs.view"], ["ads", "أثر الإعلانات", "docs.view"]].filter(function(t){ return can(t[2]); });
     if(!tabs.some(function(t){ return t[0] === docUI.tab; })) docUI.tab = tabs[0] ? tabs[0][0] : "";
     var pendN = can("docs.review") ? doc.entries.filter(function(e){ return e.status === "pending"; }).length : 0;
     var html = '<div class="events-subnav dc-nav">' + tabs.map(function(t){ return '<button type="button" data-doc="tab" data-tab="' + t[0] + '" class="' + (docUI.tab === t[0] ? "active" : "") + '">' + t[1] + (t[0] === "review" && pendN ? ' <i class="dc-badge">' + pendN + '</i>' : '') + '</button>'; }).join("") + '</div>';
@@ -19345,6 +19429,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(docUI.tab === "review") html += docReviewHTML();
     else if(docUI.tab === "export") html += docExportHTML();
     else if(docUI.tab === "media") html += msHTML();
+    else if(docUI.tab === "ads") html += adHTML();
     var y = window.scrollY;
     root.innerHTML = html;
     if(soft) window.scrollTo(0, y);
