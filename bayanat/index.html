@@ -300,6 +300,11 @@
   .identity-story li::before{content:""; position:absolute; inset-inline-start:0; top:8px; width:5px; height:5px; border-radius:50%; background:var(--tan);}
   .identity-story li b{color:var(--ink); font-weight:700;}
   .identity-story-plain{font-size:12px; color:var(--ink-soft); line-height:1.85;}
+  .sender-box{margin-top:6px; padding-top:16px; border-top:1px solid var(--line);}
+  .sender-title{margin:0 0 2px; font-size:15px; font-weight:700; color:var(--teal-dark);}
+  .sender-box > .field-hint{margin:0 0 10px;}
+  .sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media(max-width:560px){ .sender-grid{grid-template-columns:1fr;} }
   /* الجوال: خانات 16px (آيفون ما يكبّر عند الضغط) والهيدر ما يلحق المستخدم وهو يعبّي */
   @media (max-width:600px){
     .field input, .field select, .field textarea, .sender-grid input{font-size:16px !important;}
@@ -1156,6 +1161,21 @@
     return '<div id="imgFieldMount-' + key + '">' + inner + '</div>';
   }
 
+  // بيانات المرسل: إلزامية لكل المناسبات — الرابط ينتشر ونحتاج نعرف مين نكلّم لو احتجنا تعديل أو معلومة
+  function senderSaved(){ try{ return JSON.parse(localStorage.getItem("zaraSender") || "{}") || {}; }catch(e){ return {}; } }
+  function senderBoxHTML(){
+    var sv = senderSaved();
+    return '<div class="field full sender-box">' +
+      '<h4 class="sender-title">بيانات المرسل</h4>' +
+      '<p class="field-hint">نتواصل معك عليها لو احتجنا أي تعديل أو معلومة إضافية 🤍</p>' +
+      '<div class="sender-grid">' +
+        '<div class="field"><label>اسم المرسل</label><input type="text" id="senderName" autocomplete="name" placeholder="اسم المرسل" value="' + escapeHTML(sv.n || "") + '"/></div>' +
+        '<div class="field"><label>رقم الجوال</label><input type="tel" id="senderPhone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05xxxxxxxx" value="' + escapeHTML(sv.p || "") + '"/></div>' +
+      '</div></div>';
+  }
+  function senderPhoneNorm(v){
+    return String(v || "").replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[۰-۹]/g, function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); }).replace(/[^\d+]/g, "");
+  }
   function renderForm(){
     var grid = document.getElementById("formGrid");
     var submitBtn = document.getElementById("submitBtn");
@@ -1191,6 +1211,7 @@
       " — الصيغ المقبولة: PNG أو JPG فقط";
     grid.innerHTML += '<div class="field full"><label>' + photoLabel + '</label>' + photoFieldHTML() +
       '<p class="field-hint">' + photoHint + '</p>' + (window.photoGuide ? photoGuide.button(cat.key) : '') + '</div>';
+    if(cat.key !== "graduates") grid.innerHTML += senderBoxHTML(); // الخريج يعبّي بنفسه (ورقمه موجود بالنموذج)
     document.getElementById("errMsg").style.display = "none";
     bindFormEvents();
     updateSubmitButtonState();
@@ -2545,6 +2566,10 @@
         if(cat.dateSource.hijriDate) draft[cat.dateSource.hijriDate] = derived.hijriDateText;
       }
     }
+    var needSender = cat.key !== "graduates";
+    var sName = ((document.getElementById("senderName") || {}).value || "").trim(), sPhone = senderPhoneNorm((document.getElementById("senderPhone") || {}).value);
+    if(needSender && sName.length < 2){ missing.push("اسم المرسل"); missingKeys.push("senderName"); }
+    if(needSender && (sPhone.replace(/\D/g, "").length < 9 || sPhone.replace(/\D/g, "").length > 15)){ missing.push("رقم جوال المرسل"); missingKeys.push("senderPhone"); }
     var photoRequiredNow = cat.photoRequired === true || (cat.photoRequired === "maleOnly" && draft.gender === "ذكر");
     if(photoRequiredNow && !state.photo){ missing.push(cat.photoLabel || "صورة المناسبة"); missingKeys.push("photo"); }
     var errEl = document.getElementById("errMsg");
@@ -2570,6 +2595,8 @@
     }
     rec.photo = state.photo || "";
     rec.photoOrig = state.photoOrig || "";
+    if(needSender){ rec.senderName = sName.slice(0, 80); rec.senderPhone = sPhone.slice(0, 20); }
+    if(needSender) try{ localStorage.setItem("zaraSender", JSON.stringify({ n: rec.senderName, p: rec.senderPhone })); }catch(e){}
     Object.keys(state.fieldImages).forEach(function(k){ rec[k] = state.fieldImages[k]; });
     Object.keys(state.fieldImagesOrig).forEach(function(k){ rec[k + "Orig"] = state.fieldImagesOrig[k]; });
     var specSel = document.querySelector('[data-action="select-other-toggle"][data-key="specialization"]');
