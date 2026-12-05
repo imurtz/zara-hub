@@ -305,6 +305,11 @@
   .sender-box > .field-hint{margin:0 0 10px;}
   .sender-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
   @media(max-width:560px){ .sender-grid{grid-template-columns:1fr;} }
+  /* الجوال: خانات 16px (آيفون ما يكبّر عند الضغط) والهيدر ما يلحق المستخدم وهو يعبّي */
+  @media (max-width:600px){
+    .field input, .field select, .field textarea, .sender-grid input{font-size:16px !important;}
+    .nav-wrap{position:relative; top:auto;}
+  }
 </style>
 <style id="redesign">
   /* ===== طبقة التصميم الجديدة — نفس لغة الرئيسية: عصري ناعم =====
