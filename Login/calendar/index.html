@@ -3493,15 +3493,15 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
  const DUAL="بتثجحخسشصضطظعغفقكلمنهيئ";            // حروف تتصل بما بعدها
  const AR=/[ء-ي]/, MARK=/[ً-ٰٟ]/;
  // مواضع الكشيدة في كلمة: بعد حرف يتصل بما بعده وقبل حرف عربي، مع تجنّب «لا» وأول حرف في الكلمة؛ الأفضل قبل آخر حرف
- function spots(w){const out=[];for(let i=1;i<w.length;i++){const c=w[i];if(DUAL.indexOf(c)<0)continue;let j=i+1;while(j<w.length&&MARK.test(w[j]))j++;
+ function spots(w,f){const out=[];for(let i=f?0:1;i<w.length;i++){const c=w[i];if(DUAL.indexOf(c)<0)continue;let j=i+1;while(j<w.length&&MARK.test(w[j]))j++;
    if(j>=w.length||!AR.test(w[j])||w[j]==="ء")continue;if(c==="ل"&&"اأإآ".indexOf(w[j])>-1)continue;out.push(j)}return out.reverse()}
- function stretch(line,target,mx){mx=mx||2;const words=line.textContent.split(" ");let guard=0;
+ function stretch(line,target,mx,f){mx=mx||2;const words=line.textContent.split(" ");let guard=0;
   const W=()=>line.getBoundingClientRect().width;let w=W();if(target-w<.5)return;
   // ترتيب الكلمات: الأطول أولاً، وكشيدة واحدة لكل كلمة في كل جولة
   const order=words.map((x,i)=>i).sort((a,b)=>words[b].length-words[a].length);
   const used=words.map(()=>0);
   while(w<target-.5&&guard++<240){let did=false;
-   for(const i of order){const sp=spots(words[i].replace(/ـ/g,""));if(!sp.length||used[i]>=Math.min(mx,sp.length*mx))continue;
+   for(const i of order){const sp=spots(words[i].replace(/ـ/g,""),f);if(!sp.length||used[i]>=Math.min(mx,sp.length*mx))continue;
     const base=words[i].replace(/ـ/g,""),k=sp[used[i]%sp.length],n=Math.floor(used[i]/sp.length)+1;
     // إعادة بناء الكلمة بعدد الكشيدات المتراكم في كل موضع
     const cnt={};for(let u=0;u<=used[i];u++){const kk=sp[u%sp.length];cnt[kk]=(cnt[kk]||0)+1}
@@ -3532,7 +3532,7 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
   a.textContent=words.slice(0,best.k).join(" ");b.textContent=words.slice(best.k).join(" ");
   const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target);return target};
  // سطران منفصلان (كعبارة الصورة: سطر عريض وسطر تحته) يُشدّ الأقصر منهما ليساوي الأطول
- window.kashidaTo=function(el,t,mx){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t,mx)};
+ window.kashidaTo=function(el,t,mx,f){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t,mx,f)};
  window.kashidaPair=function(a,b){[a,b].forEach(e=>{e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap"});
   const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;stretch(wa<wb?a:b,Math.max(wa,wb))};
 })();
@@ -3570,7 +3570,7 @@ function fitE2(root){
   if(pgs.length&&window.kashidaTo){const mw0=pgs[0].querySelector("h1 .mw");if(mw0){const k0=mw0.getBoundingClientRect().width/mw0.offsetWidth||1,c=mw0.cloneNode();c.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;width:max-content;display:block";mw0.parentNode.appendChild(c);
    ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"].forEach(n=>{c.textContent=n;T=Math.max(T,c.getBoundingClientRect().width/k0)});c.remove()}}
   pgs.forEach(pg=>{const h=pg.querySelector("h1"),mw=h&&h.querySelector(".mw"),sl=pg.querySelector(".slogan");if(!mw||!T)return;const k=mw.getBoundingClientRect().width/mw.offsetWidth||1;
-   const fit=(e,mx,pre,lim)=>{lim=lim||40;e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);if(pre){fs*=T*pre/W();e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k,mx)}catch(_){}let n=0;while(W()<T-.3&&n++<lim){fs*=1.006;e.style.fontSize=fs+"px"}n=0;while(W()>T+.3&&n++<lim){fs*=.994;e.style.fontSize=fs+"px"}};
+   const fit=(e,mx,pre,lim)=>{lim=lim||40;e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);if(pre){fs*=T*pre/W();e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k,mx,mx>20)}catch(_){}let n=0;while(W()<T-.3&&n++<lim){fs*=1.006;e.style.fontSize=fs+"px"}n=0;while(W()>T+.3&&n++<lim){fs*=.994;e.style.fontSize=fs+"px"}};
    const H0=parseFloat(getComputedStyle(mw).fontSize);fit(mw,30,0,8);mw.style.lineHeight=(H0/parseFloat(mw.style.fontSize||H0))+"";
    if(sl)[...sl.querySelectorAll("b,span")].forEach(e=>fit(e,5,.86))});
   // ربط فني: خيط ذهبي ناعم من شعار الراعي إلى كيو آر صفحته
