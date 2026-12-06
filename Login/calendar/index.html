@@ -719,12 +719,47 @@ body.embedded header.top{justify-content:flex-start}
 /* عبارة الشهر على الصورة: شريط داكن يغطي أسفل الصورة (وتوقيع المصوّر إن وُجد) حتى تبرز العبارة */
 .d-e .credit{padding-top:30mm;background:linear-gradient(180deg,rgba(30,46,45,0) 0,rgba(30,46,45,.9) 30%,#1e2e2d 55%)}
 .d-e .slogan b{font-size:4.5mm}
+/* ===== النموذج الثاني: صورة الشهر بالعرض (lay-w) — نفس البيانات والألوان، تخطيط مختلف ===== */
+.d-e.month.lay-w .photo{left:0;top:0;width:210mm;height:62mm}
+.d-e.month.lay-w .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,32,31,0) 40%,rgba(20,32,31,.25) 62%,rgba(20,32,31,.78) 100%),linear-gradient(0deg,rgba(20,32,31,.35),rgba(20,32,31,0) 45%)}
+.d-e.month.lay-w .credit{left:6mm;right:auto;bottom:auto;top:56.2mm;width:auto;padding:0;background:none;text-align:left;font-size:2mm;color:rgba(255,255,255,.8)}
+.d-e.month.lay-w .slogan{left:auto;right:15mm;bottom:auto;top:30mm;width:82mm;padding:0;align-items:flex-start;text-align:right}
+.d-e.month.lay-w .slogan b{font-size:6.6mm;line-height:1.35;font-family:var(--fd);text-shadow:0 .4mm 2mm rgba(0,0,0,.25)}
+.d-e.month.lay-w .slogan span{font-size:4.4mm;line-height:1.4;color:#f1dcc0}
+.d-e.month.lay-w .slogan::before{content:"";width:12mm;height:.7mm;border-radius:1mm;background:#f1dcc0;margin-bottom:2.6mm}
+.d-e.month.lay-w .pat.m{left:0;width:210mm;top:62mm;height:88mm}
+.d-e.month.lay-w .pat.m .mk.a{right:auto;left:-16mm;top:auto;bottom:-26mm}
+/* العمود الأيمن: الشهر والرعاية */
+.d-e.month.lay-w h1{right:15mm;top:69mm;display:flex;flex-direction:column;align-items:flex-start;gap:2.4mm;font-size:14mm}
+.d-e.month.lay-w h1 .en{margin:0;font-size:3.4mm;letter-spacing:.9mm}
+.d-e.month.lay-w .ghost{display:none}
+.d-e.month.lay-w .meta{right:15mm;top:91mm;flex-direction:column;align-items:flex-start;gap:1.3mm}
+.d-e.month.lay-w .meta i{font-size:2.8mm}
+.d-e.month.lay-w .meta span{font-size:2.7mm}
+.d-e.month.lay-w .meta span.en{font-size:2.3mm}
+.d-e.month.lay-w .sp{right:15mm;top:117mm;height:auto;flex-direction:column;align-items:flex-start;gap:1.4mm}
+.d-e.month.lay-w .sp em{flex-direction:row;align-items:baseline;gap:1.6mm}
+.d-e.month.lay-w .sp .sb{width:52mm;height:16mm}
+.d-e.month.lay-w .logo{left:8mm;right:auto;top:8mm;width:30mm;box-sizing:content-box;padding:2mm 3mm;background:rgba(255,255,255,.94);border-radius:3mm;mix-blend-mode:normal}
+.d-e.month.lay-w::after{content:"";position:absolute;right:73mm;top:70mm;height:68mm;width:.25mm;background:#e3e6e5}
+/* التقويم والرموز */
+.d-e.month.lay-w .grid{left:15mm;top:67mm;width:115mm}
+.d-e.month.lay-w .grid th{height:5mm}
+.d-e.month.lay-w .grid td{height:var(--rh)}
+.d-e.month.lay-w .grid td i{font-size:4.2mm;line-height:4.7mm;width:4.7mm;height:4.7mm}
+.d-e.month.lay-w .grid td i.ev{font-size:3.5mm}
+.d-e.month.lay-w .legend{left:15mm;right:80mm;bottom:auto;top:117mm}
+.d-e.month.lay-w .dock{left:15mm;right:80mm;top:125.5mm}
+.d-e.month.lay-w .dock .qrbox>*{width:12mm!important;height:12mm!important}
+.d-e.month.lay-w .her,.d-e.month.lay-w .her-fade{left:0;height:9mm}
+.laysel{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="app" dir="rtl" lang="ar" data-font="1">
   <header class="top">
     <div class="brand"><h1>التقاويم الميلادية</h1><p>القالب الافتراضي · ٢١٠×١٥٠ مم · الشعار على اليسار</p></div>
+    <div class="laysel" role="group" aria-label="نموذج التقويم">النموذج <div class="tabs" id="laytabs"><button class="tab" data-lay="e" aria-pressed="true"><b>الصورة جانبية</b></button><button class="tab" data-lay="w" aria-pressed="false"><b>الصورة بالعرض</b></button></div></div>
     <div class="only-design" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
       <div class="tabs" id="designs" role="group" aria-label="التصميم" hidden></div>
       <label class="fontsel">الخط
@@ -3070,6 +3105,10 @@ const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء",
 const MONTH_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const H_EN=["Muharram","Safar","Rabiʿ I","Rabiʿ II","Jumada I","Jumada II","Rajab","Shaʿban","Ramadan","Shawwal","Dhu al-Qaʿdah","Dhu al-Hijjah"];
 const DAYS_EN=["SUN","MON","TUE","WED","THU","FRI","SAT"];
+// نموذج العرض: "e" الصورة جانبية، "w" الصورة بالعرض — اختيار عرض فقط (نفس المحتوى)، يُحفظ بالمتصفح
+let LAY=(()=>{try{return localStorage.getItem("calLay")==="w"?"w":"e"}catch(e){return "e"}})();
+function layTabs(){document.querySelectorAll("#laytabs .tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lay===LAY))}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#laytabs [data-lay]");if(!b||b.dataset.lay===LAY)return;LAY=b.dataset.lay;try{localStorage.setItem("calLay",LAY)}catch(x){}layTabs();drawPreview()});
 const DESIGNS=[["e","الرحابة","صورة جانبية ومتنفَّس"]];
 // Dates & events: fixed, as in the approved data sheet (not editable here).
 const EVENTS={};
@@ -3357,7 +3396,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt"><b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
- return `<section class="page d-e month">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}</div>${logo()}
+ return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}</div>${logo()}
  <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
  <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}</span></h1><div class="ghost">${pad(mo)}</div><div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
@@ -3668,7 +3707,7 @@ function renderSec(){$("#app").dataset.sec=SEC;document.querySelectorAll("#secti
 async function doApprove(){const say=t=>{const e=$("#apstatus");if(e)e.textContent=t};say("جارٍ الحفظ والاعتماد…");
  try{for(const id of IDS.filter(dirty))await saveId(id);const data={};IDS.forEach(id=>data[id]=clone(draft[id]));const stamp={year:YEAR,approvedAt:new Date().toISOString(),approvedBy:(BRIDGE&&BRIDGE.userName)||"",data};await DB.doc("approved/y"+YEAR).set(stamp);approveOpen=false;APPROVED=stamp;SEC="approved";renderAll()}
  catch(e){say(ERR[e&&e.code]||"تعذّر الاعتماد.")}}
-function renderAll(){syncNav();renderEditor();drawPreview();renderGen();renderApprove();renderApBox();$("#app").dataset.sec=SEC;document.querySelectorAll("#sections button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sec===SEC))}
+function renderAll(){layTabs();syncNav();renderEditor();drawPreview();renderGen();renderApprove();renderApBox();$("#app").dataset.sec=SEC;document.querySelectorAll("#sections button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sec===SEC))}
 function onInput(id,k,v){draft[id][k]=v;drawPreview();refreshUi();autosaveSoon()}
 async function upload(id,k,file){status("جارٍ رفع الصورة…");try{let b=file;
   if(k==="photo"&&file.type!=="image/svg+xml"){const bmp=await createImageBitmap(file),sc=Math.min(1,2600/Math.max(bmp.width,bmp.height));if(sc<1){const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,"image/jpeg",.92))}}

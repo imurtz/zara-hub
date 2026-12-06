@@ -4593,8 +4593,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // قسمان: «التقاويم المعتمدة» (قراءة فقط) و«تصميم التقويم الميلادي للعام» (تحرير بحفظ تلقائي ثم اعتماد).
   // المحرّر صفحة مستقلة مضمَّنة كي لا تتداخل تصاميم صفحات التقويم مع تنسيقات اللوحة؛ بياناتها في
   // calendars/<السنة>/pages/* والمعتمد في calendarsApproved/<السنة>
-  var CAL_BUILD = "56";
-  var calUI = { sec: "approved", year: 2027, approved: null, frameKey: "" };
+  var CAL_BUILD = "57";
+  var calUI = { sec: "design", year: 2027, approved: null, frameKey: "" };
   function calYears(){ var y = new Date().getFullYear(), out = [2027]; for(var i = Math.max(2028, y); i <= Math.max(2029, y + 2); i++) out.push(i); return out; }
   window.__zaraCal = {
     get db(){ return currentUser && can("calendars.view") ? db : null; },
@@ -4643,9 +4643,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!frame || calUI.frameKey !== key){
       calUI.frameKey = key;
       setHTML(root, '<div class="cal-head"><div class="events-subnav" style="margin-bottom:0;">' +
-          '<button type="button" data-cal-sec="approved">التقاويم المعتمدة</button>' +
           (can("calendars.edit") ? '<button type="button" data-cal-sec="design">تصميم التقويم الميلادي للعام</button>' : '') +
-          '<button type="button" data-cal-sec="mockup">موك أب التقويم المكتبي</button></div>' +
+          '<button type="button" data-cal-sec="mockup">موك أب التقويم المكتبي</button>' +
+          '<button type="button" data-cal-sec="approved">التقاويم المعتمدة</button></div>' +
           '<label class="cal-year">العام <select id="calYearSel">' + calYears().map(function(y){ return '<option value="' + y + '"' + (y === calUI.year ? " selected" : "") + '>' + y + '</option>'; }).join("") + '</select></label>' +
           '<div class="cal-approved-years">' + calApprovedHTML() + '</div></div>' +
         '<iframe class="cal-frame" title="التقاويم الميلادية" src="calendar/?year=' + calUI.year + '&sec=' + calUI.sec + '&v=' + CAL_BUILD + '"></iframe>');
