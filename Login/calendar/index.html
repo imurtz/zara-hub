@@ -794,6 +794,14 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month.lay-w .credit{right:auto;left:15mm;top:62.7mm;text-align:left}
 /* الغلاف: الصورة بألوانها كما هي (بلا طبقة تفتيح) */
 .d-e.cover.flip .cv-veil{display:none}
+
+/* النموذج العرضي: التاريخ الهجري في سطرين بلا كبسولة، والسنة الميلادية مع اسم الشهر بالإنجليزي */
+.d-e.month.lay-w .meta{flex-direction:column;align-items:flex-start;gap:1mm;padding-top:2.4mm}
+.d-e.month.lay-w .meta .hm{font-size:3.2mm;font-weight:700;color:var(--cg);line-height:1.3;white-space:nowrap}
+.d-e.month.lay-w .meta .hm em{font-style:normal;color:var(--cb);font-weight:600;margin-inline-start:1mm}
+.d-e.month.lay-w .meta span.en{font-size:2.2mm;white-space:nowrap}
+/* مصدر الصورة: على الصورة نفسها، أسفل يسارها، بكبسولة شفافة هادئة */
+.d-e.month.lay-w .credit{left:5mm;right:auto;top:auto;bottom:auto;top:56.4mm;padding:.7mm 2.6mm;border-radius:10mm;background:rgba(20,32,31,.38);color:rgba(255,255,255,.92);font-size:2.1mm;font-weight:500;text-align:left;backdrop-filter:blur(1mm)}
 </style>
 </head>
 <body>
@@ -3439,7 +3447,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt">${k===1&&m.q1a?'<small>من أثرنا في 2026</small>':""}<b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
  return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}${m.place?" · "+esc(m.place):""}</div>${logo()}
  <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
- <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}</span></h1><div class="ghost">${pad(mo)}</div><div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>
+ <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
  <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
  <div class="dock">${q(1)}${q(2).replace('class="q"','class="q hl"')}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
