@@ -850,6 +850,8 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month:not(.lay-w) .credit{padding-left:15mm;padding-right:4mm;padding-bottom:10mm;text-align:right}
 .d-e.month.lay-w .logo{left:15mm;top:20mm}
 .d-e.month.lay-w .credit{left:15mm}
+.d-e.month:not(.lay-w) .credit .pl{display:block}
+.d-e.month:not(.lay-w) .credit .pl i{display:none}
 </style>
 </head>
 <body>
@@ -3506,7 +3508,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt">${k===1&&m.q1a?'<small>من أثرنا في 2026</small>':""}<b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
- return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}${m.place?" · "+esc(m.place):""}</div>${logo()}
+ return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}${m.place?`<span class="pl"><i> · </i>${esc(m.place)}</span>`:""}</div>${logo()}
  <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
  <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
