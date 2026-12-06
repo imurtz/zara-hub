@@ -33,8 +33,11 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: تثبيت مكتبة حساب الخدمة
+        run: pip install -q google-auth requests
       - name: سحب الأخبار الجديدة
         env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           BACKFILL: ${{ inputs.backfill }}
           DRY_RUN: ${{ inputs.dry_run }}
           FETCH_PROXY_URL: ${{ secrets.FETCH_PROXY_URL }}
@@ -59,5 +62,7 @@ jobs:
             for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break || sleep 5; done
           fi
       - name: ربط الروابط المختصرة بالسجلات بعد نشرها
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: |
           if [ -f short_pending.json ]; then python3 scripts/sync_deaths.py --publish-short short_pending.json; fi

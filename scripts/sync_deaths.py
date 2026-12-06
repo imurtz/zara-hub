@@ -46,9 +46,32 @@ FETCH_PROXY_URL = os.environ.get("FETCH_PROXY_URL", "").strip()
 FETCH_PROXY_KEY = os.environ.get("FETCH_PROXY_KEY", "").strip()
 
 
+# حساب خدمة Firebase (سر FIREBASE_SA بـGitHub) — قواعد Firestore صارت تمنع الكتابة بدون دخول،
+# وحساب الخدمة يكتب بصلاحية الخادم. يُجدَّد الرمز تلقائياً قبل انتهائه.
+_SA = {"tok": None, "exp": 0}
+
+
+def sa_token():
+    raw = os.environ.get("FIREBASE_SA", "").strip()
+    if not raw:
+        return None
+    if _SA["tok"] and time.time() < _SA["exp"] - 120:
+        return _SA["tok"]
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import Request
+    cr = service_account.Credentials.from_service_account_info(json.loads(raw), scopes=["https://www.googleapis.com/auth/datastore"])
+    cr.refresh(Request())
+    _SA["tok"], _SA["exp"] = cr.token, time.time() + 3000
+    return cr.token
+
+
 def http(url, data=None, headers=None, method=None, timeout=20, retries=3):
     h = {"User-Agent": UA}
     h.update(headers or {})
+    if url.startswith("https://firestore.googleapis.com/"):
+        t = sa_token()
+        if t:
+            h["Authorization"] = "Bearer " + t
     real_url = url
     if FETCH_PROXY_URL and url.startswith(P.BASE):
         real_url = FETCH_PROXY_URL.rstrip("/") + "/?url=" + urllib.parse.quote(url, safe="")
