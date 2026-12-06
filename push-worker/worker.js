@@ -165,7 +165,7 @@ async function run(env, nowMs) {
       if (!isTime(ev.time)) continue;
       // جمهور التذكير: «الكل» أو موظفين محددين أو صاحبه — تذكيرات الموظفين الخاصة ما توصل لغيرهم
       const aud = Array.isArray(ev.aud) ? ev.aud : [];
-      if (aud.length && aud.indexOf("all") < 0 && aud.indexOf(uid) < 0 && ev.createdBy !== uid) continue;
+      if (ev.createdBy ? (ev.createdBy !== uid && aud.indexOf(uid) < 0 && !(ev.shared === true && aud.indexOf("all") > -1)) : roles[uid] !== "admin") continue;
       // دعوة من موظف لغيره: ما يوصل تنبيهها إلا بعد القبول
       if (ev.createdBy && ev.createdBy !== uid && roles[ev.createdBy] !== "admin" && (ev.createdAt || 0) >= INVITE_SINCE && !(ev.resp && ev.resp[uid] && ev.resp[uid].v === "yes")) continue;
       items.push({ id: "e_" + ev.id + "_" + ev.time, title: ev.title, at: atMs(L.date, ev.time), clock: ev.time, url: "/Login/?event=" + encodeURIComponent(ev.id), kind: ev.category || "فعالية" });
