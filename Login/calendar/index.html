@@ -853,6 +853,49 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.gift .s:nth-child(4n){border-left:0}
 .page.d-e.gift .s:nth-child(-n+8){border-bottom:.25mm solid #E8E0D3}
 .page.d-e.gift .s img{max-height:9.6mm;max-width:88%}
+/* الغلاف الأمامي داخل الهوامش بلا تصغير: العنوان فوق سطح المبنى، والبطاقة يسار المبنى */
+.d-e.cover.flip .logo{left:15mm;top:20mm;width:40mm}
+.d-e.cover.flip .cv-t{right:15mm;top:20mm}
+.d-e.cover.flip .cv-t h1{font-size:10mm;line-height:1.1}
+.d-e.cover.flip .cv-en{margin-top:.8mm}
+.d-e.cover.flip .cv-y{margin-top:.6mm}
+.d-e.cover.flip .cv-y b{font-size:8mm}
+.d-e.cover.flip .cv-card{left:15mm;top:39mm;max-width:56mm}
+.d-e.cover.flip .handle{right:15mm;bottom:10mm}
+.d-e.cover.flip .cv-lic{left:15mm;bottom:10mm}
+.d-e.cover .cv-q p.k2{font-size:4.2mm;line-height:1.5}
+/* الغلاف الخلفي — داخل الهوامش: العنوان والنبذة، لوحة الرعاة ٤×٣، ثم رمز التبرع والتواصل وبوابة زارة */
+.page.d-e.back .logo{left:15mm;top:20mm;width:36mm}
+.page.d-e.back .bk-t{right:15mm;top:20mm;width:120mm}
+.page.d-e.back .bk-t h1{font-size:10mm;line-height:1.15}
+.page.d-e.back .bk-ab{right:15mm;top:43mm;width:120mm;margin:0;text-align:right;font-size:3.1mm;line-height:1.65;font-weight:500;color:var(--cg)}
+.page.d-e.back .bk-spt{left:15mm;right:15mm;top:57mm;height:41mm;box-sizing:border-box;padding:3mm 6mm 0;background:rgba(247,243,237,.92);border:.25mm solid #EAE2D6;border-radius:5mm;text-align:right}
+.page.d-e.back .bk-sp{left:20mm;right:20mm;top:63mm;display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.page.d-e.back .bk-sp .s{height:11mm;border-left:.25mm solid #E8E0D3}
+.page.d-e.back .bk-sp .s:nth-child(4n){border-left:0}
+.page.d-e.back .bk-sp .s:nth-child(-n+8){border-bottom:.25mm solid #E8E0D3}
+.page.d-e.back .bk-sp .s img{max-height:9mm;max-width:88%}
+.page.d-e.back .bk-q{left:15mm;top:102mm;width:76mm;height:38mm;box-sizing:border-box;display:flex;align-items:center;gap:5mm;padding:0 5mm;background:rgba(255,255,255,.92);border:.3mm solid rgba(184,146,109,.45);border-radius:5mm}
+.page.d-e.back .bk-q .qrbox{width:30mm;height:30mm;flex:none;border-radius:3mm}
+.page.d-e.back .bk-q p{margin:0;font-size:5mm;line-height:1.5;font-weight:700;color:var(--cg)}
+.page.d-e.back .bk-c{right:15mm;top:102mm;width:100mm;display:grid;gap:2mm}
+.page.d-e.back .bk-c div{background:rgba(255,255,255,.92);border:.25mm solid rgba(184,146,109,.4);border-radius:3mm;padding:1.6mm 3mm}
+.page.d-e.back .bk-c b{font-size:3.1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page.d-e.back .bk-z{right:15mm;top:115mm;width:100mm;height:25mm;border-radius:5mm;overflow:hidden;color:#fff;
+ background:radial-gradient(circle at 14mm 50%,transparent 0 10.4mm,rgba(217,180,143,.24) 10.4mm 10.7mm,transparent 10.7mm 14mm,rgba(217,180,143,.14) 14mm 14.3mm,transparent 14.3mm),#324C4B}
+.page.d-e.back .bk-z>*{position:absolute}
+.page.d-e.back .bk-z i{left:7mm;top:50%;transform:translateY(-50%);background:#fff;border-radius:2.4mm;padding:1.2mm;line-height:0}
+.page.d-e.back .bk-z i svg{display:block}
+.page.d-e.back .bk-z .t{right:6mm;top:50%;transform:translateY(-50%);text-align:right}
+.page.d-e.back .bk-z .t small{display:block;font-size:2.3mm;font-weight:700;color:#D9B48F;letter-spacing:.15mm}
+.page.d-e.back .bk-z .t b{display:block;font-family:var(--fd);font-size:4.6mm;font-weight:700;margin-top:1mm;white-space:nowrap}
+.page.d-e.back .bk-z .t p{margin:1.2mm 0 0;font-size:2.3mm;color:rgba(255,255,255,.75);white-space:nowrap}
+.page.d-e.back .bk-z em{left:24mm;bottom:4.6mm;font-style:normal;font-size:3mm;font-weight:700;color:#D9B48F;letter-spacing:.15mm}
+.page.d-e.back .bk-lic{right:15mm;left:auto;top:53mm;bottom:auto}
+/* رمز الراعي في واجهة الشهر: نفس كلمة «برعاية» وشعار الراعي — يرتبط بصرياً بمربع الرعاية أعلى الصفحة */
+.d-e .dock .sq .qrbox{border-color:var(--cb);box-shadow:0 0 0 .6mm rgba(184,146,109,.18)}
+.d-e .dock .sq .sl{display:block;width:26mm;height:6.4mm;margin:.6mm 0 .4mm}
+.d-e .dock .sq .sl img{width:100%;height:100%;object-fit:contain;object-position:right center;mix-blend-mode:multiply}
 /* هوامش الأمان: غلاف المحتوى المصغَّر، ونصوص الصورة داخل الهوامش */
 .d-e .safe{left:0;top:0;width:210mm;height:150mm;transform-origin:0 0;pointer-events:none}
 .d-e .safe>*{position:absolute;pointer-events:auto}
@@ -3310,6 +3353,10 @@ function monthMeta(mo){const nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),a=hij
 function gridData(mo){const first=new Date(Date.UTC(YEAR,mo-1,1)).getUTCDay(),nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),rows=Math.ceil((first+nd)/7),cells=[],legend=[];
  for(let i=0;i<rows*7;i++){const d=i-first+1,fri=i%7===5;if(d<1||d>nd){cells.push({v:true,fri});continue}
   const ev=EVENTS[YEAR+"-"+pad(mo)+"-"+pad(d)];if(ev)legend.push({d,t:ev.map(x=>x[0]).join(" · "),c:ev[0][1]});{const h=hij(mo,d);cells.push({d,hj:h.day,fri,rm:h.month===9,ev:ev?ev[0]:null})}}
+ // لكل مناسبة في الشهر لون مختلف عن غيرها: المكرر يأخذ أول لون غير مستخدم
+ {const PAL=["#8e4aa8","#4f9a8f","#d9822b","#2f9e5b","#3b6fb5","#c0392b","#b8892b","#6b4a3a","#a0527a","#2c7a8c"],used=new Set();
+  legend.forEach(l=>{if(used.has(l.c))l.c=PAL.find(c=>!used.has(c))||l.c;used.add(l.c)});
+  cells.forEach(c=>{if(c.ev){const L=legend.find(l=>l.d===c.d);if(L)c.ev=[c.ev[0],L.c]}})}
  return{cells,rows,legend}}
 const head=()=>DAYS.map((n,i)=>`<th class="${i===5?"fri":""}"><b>${n}</b><small>${DAYS_EN[i]}</small></th>`).join("");
 const trs=(g,f)=>{let h="";for(let r=0;r<g.rows;r++)h+="<tr>"+g.cells.slice(r*7,r*7+7).map(f).join("")+"</tr>";return h};
@@ -3481,6 +3528,7 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
   a.textContent=words.slice(0,best.k).join(" ");b.textContent=words.slice(best.k).join(" ");
   const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target);return target};
  // سطران منفصلان (كعبارة الصورة: سطر عريض وسطر تحته) يُشدّ الأقصر منهما ليساوي الأطول
+ window.kashidaTo=function(el,t){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t)};
  window.kashidaPair=function(a,b){[a,b].forEach(e=>{e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap"});
   const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;stretch(wa<wb?a:b,Math.max(wa,wb))};
 })();
@@ -3493,7 +3541,7 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
 const SAFE_BLEED=/(^| )(pat|photo|her|her-fade|cv-art|cv-veil|bk-art)( |$)/;
 function safeE(root){if(!root)return;root.querySelectorAll(".page.d-e").forEach(pg=>{if(pg.querySelector(":scope>.safe"))return;
  const c=pg.classList,w=c.contains("lay-w"),mo=c.contains("month");let b,al="c",top=20,bot=140;
- if(mo&&w){b=[15,67,195,140];top=67}else if(mo){b=[78,13,195,134];al="r"}else if(c.contains("gift"))b=[15,20,195,140];else if(c.contains("cover"))b=[12,14,196,139];else if(c.contains("back"))b=[12,12,196,139];else return;
+ if(mo&&w){b=[15,67,195,140];top=67}else if(mo){b=[78,13,195,134];al="r"}else if(c.contains("gift"))b=[15,20,195,140];else return;
  const sc=Math.min(1,180/(b[2]-b[0]),(bot-top)/(b[3]-b[1])),wd=(b[2]-b[0])*sc,tx=(al==="r"?195-wd:105-wd/2)-sc*b[0],ty=top-sc*b[1];
  const sf=document.createElement("div");sf.className="safe";sf.style.transform=`translate(${tx}mm,${ty}mm) scale(${sc})`;
  const kids=[...pg.children].filter(k=>{const n=typeof k.className==="string"?k.className:"";if(SAFE_BLEED.test(n))return false;if(mo&&!w&&/(^| )(credit|slogan)( |$)/.test(n))return false;if(mo&&w&&/(^| )(credit|logo)( |$)/.test(n))return false;return true});
@@ -3510,6 +3558,11 @@ function fitE2(root){
  // نصوص رموز QR في صفحة الشهر: مقاس موحّد، ويصغر النص الطويل فقط حتى لا يتجاوز عموده
  root.querySelectorAll(".d-e.month .dock").forEach(dk=>{const g=parseFloat(getComputedStyle(dk).columnGap)||0,col=(dk.clientWidth-2*g)/3;
   dk.querySelectorAll(".q").forEach(q=>{const t=q.querySelector(".qt");if(!t)return;t.style.removeProperty("--qs");let f=1,n=0;while(q.scrollWidth>col+.5&&f>.62&&n++<30){f*=.96;t.style.setProperty("--qs",f)}})});
+ // عبارة رمز التبرع في الغلافين: سطران متساويان بالكشيدة
+ root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2").forEach(p=>{try{kashidaTwo(p)}catch(_){}});
+ // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
+ root.querySelectorAll(".d-e.month.lay-w").forEach(pg=>{const h=pg.querySelector("h1"),sl=pg.querySelector(".slogan");if(!h||!sl||!window.kashidaTo)return;const rg=document.createRange();rg.selectNodeContents(h);const tn=[...h.childNodes].find(n=>n.nodeType===3);if(!tn)return;rg.selectNode(tn);const k=h.getBoundingClientRect().width/h.offsetWidth||1,T=rg.getBoundingClientRect().width/k;
+  [...sl.querySelectorAll("b,span")].forEach(e=>{e.style.fontSize="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap";let fs=parseFloat(getComputedStyle(e).fontSize),n=0;while(e.getBoundingClientRect().width/k>T+.3&&n++<40){fs*=.97;e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k)}catch(_){}})});
  root.querySelectorAll(".d-e.gift").forEach(pg=>{
   const h=pg.querySelector(".ssn h2");if(h){h.style.fontSize="";let fs=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+.5&&n++<40){fs*=.97;h.style.fontSize=fs+"px"}}
   pg.querySelectorAll(".vis p,.ssn p").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width;
@@ -3520,7 +3573,7 @@ function fitE2(root){
 /* رمز الراعي: في الأشهر المرعية يحلّ محل رمز حملة الشهر (الأصفر) ويوجّه لحساب الراعي عبر رابط Bitly ثابت على awamiach.com
    — لتغيير الوجهة عدّل الرابط في Bitly لا هنا. الأشهر بلا رابط هنا تبقى على رمز الحملة الأصفر */
 const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
-const spQ=x=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>راعي الشهر</small><b>${esc(x[1])}</b><span>تابعهم على إنستغرام</span></div></div>`;
+const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>${esc(S().lblSponsor)} · Sponsored by</small>${m&&m.sponsorImg?`<i class="sl"><img src="${blob(m.sponsorImg)}" alt="${esc(x[1])}"></i>`:`<b>${esc(x[1])}</b>`}<span>تابعهم على إنستغرام</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
@@ -3530,7 +3583,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
  <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
- <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo]):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
+ <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo],m):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
 function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page d-e gift">${pat("g")}${logo()}
  <div class="ssn"><div class="kick">من مواسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(g.sLine)}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
  <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(g.go||S().lblGo)}</span></div></div></div>
@@ -3619,7 +3672,7 @@ function spSplit(c){const W=c.width,H=c.height;if(W/H>2.2||H<40)return c;const d
  g.drawImage(ic,o.width-ic.width,0);g.drawImage(tx,0,(Hi-th)/2,tw,th);return o}
 function spTrim(c){c=spSplit(spCrop(c));return{src:c.toDataURL("image/png"),r:c.width/c.height}}
 // شعارات جُهِّزت يدوياً لتملأ مستطيل الراعي (رمز يميناً واسم يساراً، بلا إطار ولا خلفية) — تُستخدم ما دام الراعي لم يغيّر ملف شعاره
-const SP_FIX={"https://media.gzara.org/logos/29e50ca2-d107-4a7e-b62e-bff67872d423.pdf":"sponsors/inout.png","https://media.gzara.org/logos/23e23e35-257e-467f-bd36-ffe408a466e8.pdf":"sponsors/tayeb.png","https://media.gzara.org/logos/6d51ea73-28c1-4a8b-8532-01afaeed48f4.jpg":"sponsors/dunya.png","https://media.gzara.org/logos/b7ddba40-fa26-4b15-9131-7075ab75f40e.png":"sponsors/arab-advance.png?v=2","https://media.gzara.org/logos/fb6b7751-e791-45c8-b49c-466719581bfe.png":"sponsors/asdaf.png"};
+const SP_FIX={"https://media.gzara.org/logos/29e50ca2-d107-4a7e-b62e-bff67872d423.pdf":"sponsors/inout.png","https://media.gzara.org/logos/23e23e35-257e-467f-bd36-ffe408a466e8.pdf":"sponsors/tayeb.png","https://media.gzara.org/logos/6d51ea73-28c1-4a8b-8532-01afaeed48f4.jpg":"sponsors/dunya.png","https://media.gzara.org/logos/b7ddba40-fa26-4b15-9131-7075ab75f40e.png":"sponsors/arab-advance.png?v=2","https://media.gzara.org/logos/fb6b7751-e791-45c8-b49c-466719581bfe.png":"sponsors/asdaf.png?v=2"};
 function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};const fx=SP_FIX[x.url];
  const src=fx||(BRIDGE&&BRIDGE.logoMap&&BRIDGE.logoMap[x.url])||x.url,pdf=x.pdf&&!fx;
  fetch(src).then(r=>{if(!r.ok)throw 0;return pdf?r.arrayBuffer():r.blob()}).then(b=>pdf?spPdfCanvas(b):spImgCanvas(b)).then(c=>fx?(c=spCrop(c),{src:c.toDataURL("image/png"),r:c.width/c.height}):spTrim(c))
@@ -3636,16 +3689,18 @@ function eCover(c){const s=S(),lic=s.licNo&&s.licNo.trim();
  <div class="cv-card"><div class="cv-ch"><b>${esc(c.kick)}</b><span>${esc(c.sub)}</span></div>
   <ul class="cv-f">${feats.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
   <div class="cv-s">${st.map(x=>`<div><b>${esc(x[0])}<small>${esc(x[1])}</small></b><span>${esc(x[2])}</span></div>`).join("")}</div>
-  <div class="cv-q"><div class="qrbox">${qrEl(c.url,19,c.qrImg)}</div><p>${esc(c.qrLine).replace(/\|/g,"<br>")}</p></div></div>
+  <div class="cv-q"><div class="qrbox">${qrEl(c.url,19,c.qrImg)}</div><p class="k2">${esc(c.qrLine)}</p></div></div>
  ${lic?`<div class="cv-lic">${esc(s.lblLicNo||"رقم ترخيص التبرعات")}: <b>${esc(s.licNo)}</b>${s.licStart?` · ${esc(s.lblLicStart||"تاريخ البدء")}: <b>${esc(s.licStart)}</b>`:""}${s.licEnd?` · ${esc(s.lblLicEnd||"تاريخ الانتهاء")}: <b>${esc(s.licEnd)}</b>`:""}</div>`:""}
  <div class="handle"><i>@</i>${esc(s.handle)}</div></section>`}
 function eBack(b){const s=S(),lic=s.licNo&&s.licNo.trim(),c=draft.cover;
  const rows=[["الموقع",b.web,1,"Website"],["حساب الجمعية","@"+s.handle,1,"Account"],["الجوال",b.phone,1,"Mobile"],["العنوان",b.addr,0,"Address"]].filter(x=>x[1]&&x[1]!=="@");
  return `<section class="page d-e back">${b.fade!=="0"?`<img class="bk-art" src="${coverArt(c)}" alt="">`:""}${pat("g")}${logo()}
- <div class="bk-t"><h1>${esc(b.title)}</h1><div class="bk-sub">${esc(b.sub)} ${YEAR}</div><div class="bk-en">Thank you to our ${YEAR} calendar sponsors</div><p>${esc(b.about)}</p></div>
- <div class="sponsors bk-sp">${allSp()}</div>
- <div class="bk-c">${rows.map(x=>`<div><span>${x[0]} <i class="en">${x[3]}</i></span><b${x[2]?' dir="ltr"':""}>${esc(x[1])}</b></div>`).join("")}</div>
- <div class="bk-q"><div class="qrbox">${qrEl(b.url,28,b.qrImg)}</div><p>${esc(b.qrLine).replace(/\|/g,"<br>")}</p></div>
+ <div class="bk-t"><h1>${esc(b.title)}</h1><div class="bk-sub">${esc(b.sub)} ${YEAR}</div><div class="bk-en">Thank you to our ${YEAR} calendar sponsors</div></div>
+ <p class="bk-ab">${esc(b.about)}</p>
+ <div class="spt bk-spt">${esc(s.lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors bk-sp">${allSp()}</div>
+ <div class="bk-q"><div class="qrbox">${qrEl(b.url,28,b.qrImg)}</div><p class="k2">${esc(b.qrLine)}</p></div>
+ <div class="bk-c" style="grid-template-columns:repeat(${Math.max(1,rows.length)},minmax(0,1fr))">${rows.map(x=>`<div><span>${x[0]} <i class="en">${x[3]}</i></span><b${x[2]?' dir="ltr"':""}>${esc(x[1])}</b></div>`).join("")}</div>
+ <div class="bk-z"><i>${qrSoft(ZARA_URL,11)}</i><div class="t"><small>بوابة زارة · Zara Portal</small><b>فرحتك تستاهل يعرفها الكل</b><p>تخرّج · عقد قران · مولود · تهنئة</p></div><em dir="ltr">gzara.org</em></div>
  ${lic?`<div class="cv-lic bk-lic">${esc(s.lblLicNo||"رقم ترخيص التبرعات")}: <b>${esc(s.licNo)}</b>${s.licStart?` · ${esc(s.lblLicStart||"تاريخ البدء")}: <b>${esc(s.licStart)}</b>`:""}${s.licEnd?` · ${esc(s.lblLicEnd||"تاريخ الانتهاء")}: <b>${esc(s.licEnd)}</b>`:""}</div>`:""}</section>`}
 const R={e:[eMonth,eGift]};
 function pageHtml(){const f=R[draft.settings.design]||R.e;if(cur.kind==="c")return eCover(draft.cover);if(cur.kind==="b")return eBack(draft.back);return cur.kind==="m"?f[0](cur.mo,demo(cur.mo,draft["m"+pad(cur.mo)])):f[1](draft["g"+pad(cur.mo)])}
