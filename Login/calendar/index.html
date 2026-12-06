@@ -748,7 +748,7 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month.lay-w .grid td{height:var(--rh)}
 .d-e.month.lay-w .grid td i{font-size:4.2mm;line-height:4.7mm;width:4.7mm;height:4.7mm}
 .d-e.month.lay-w .grid td i.ev{font-size:3.5mm}
-.d-e.month.lay-w .legend{left:15mm;right:80mm;bottom:auto;top:117mm}
+.d-e.month.lay-w .legend{left:15mm;right:80mm;bottom:auto;top:116.2mm}
 .d-e.month.lay-w .dock{left:15mm;right:80mm;top:125.5mm}
 .d-e.month.lay-w .dock .qrbox>*{width:12mm!important;height:12mm!important}
 .d-e.month.lay-w .her,.d-e.month.lay-w .her-fade{left:0;height:9mm}
@@ -3563,6 +3563,10 @@ function fitE2(root){
  root.querySelectorAll(".d-e.month .dock").forEach(dk=>{const g=parseFloat(getComputedStyle(dk).columnGap)||0,col=(dk.clientWidth-2*g)/3;
   dk.querySelectorAll(".q").forEach(q=>{const t=q.querySelector(".qt");if(!t)return;t.style.removeProperty("--qs");let f=1,n=0;while(q.scrollWidth>col+.5&&f>.62&&n++<30){f*=.96;t.style.setProperty("--qs",f)}})});
  // عبارة رمز التبرع في الغلافين: سطران متساويان بالكشيدة
+ // المناسبات الكثيرة: يصغر خط القائمة حتى تبتعد عن صف الكيو آر بمسافة مريحة
+ root.querySelectorAll(".d-e.month").forEach(pg=>{const L=pg.querySelector(".legend"),D=pg.querySelector(".dock");if(!L||!D)return;L.style.fontSize="";L.style.lineHeight="";L.style.rowGap="";L.querySelectorAll("b").forEach(b=>{b.style.cssText=b.style.cssText.replace(/(font-size|height|line-height|min-width):[^;]+;?/g,"")});
+  const k=pg.getBoundingClientRect().width/pg.offsetWidth||1,mm=pg.offsetWidth/210;let f=2.2,n=0;const over=()=>L.getBoundingClientRect().bottom>D.getBoundingClientRect().top-1.6*mm*k;
+  while(over()&&n++<12){f-=.06;L.style.fontSize=f+"mm";L.style.lineHeight=(f*1.1)+"mm";L.style.rowGap=(f*.3)+"mm";L.querySelectorAll("b").forEach(b=>{b.style.fontSize=(f*.9)+"mm";b.style.height=b.style.lineHeight=(f*1.1)+"mm";b.style.minWidth=(f*1.55)+"mm"})}});
  root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2").forEach(p=>{try{kashidaTwo(p)}catch(_){}});
  // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
  {const pgs=[...root.querySelectorAll(".d-e.month.lay-w")];let T=0;
