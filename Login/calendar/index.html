@@ -792,6 +792,8 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month.lay-w .sp{top:117mm;gap:1.6mm}
 .d-e.month.lay-w .sp .sb{width:50mm;height:15mm}
 .d-e.month.lay-w .credit{right:auto;left:15mm;top:62.7mm;text-align:left}
+/* الغلاف: الصورة بألوانها كما هي (بلا طبقة تفتيح) */
+.d-e.cover.flip .cv-veil{display:none}
 </style>
 </head>
 <body>
@@ -3537,7 +3539,7 @@ function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};const fx=SP_FIX[
 
 /* سنتا الهجري اللتان يغطيهما العام الميلادي (أول يوم وآخر يوم — أم القرى)، بالترتيب الصحيح للقراءة من اليمين */
 function hijriSpan(){const a=hij(1,1).year,b=hij(12,31).year;return a===b?String(a):a+" – "+b}
-function coverArt(c){return c.artImg?blob(c.artImg):"cover/"+(COVER_ART.some(x=>x[0]===c.art)?c.art:"art4")+".webp"}
+function coverArt(c){return c.artImg?blob(c.artImg):"cover/"+(COVER_ART.some(x=>x[0]===c.art)?c.art:"art4")+".webp?v=2"}
 function eCover(c){const s=S(),lic=s.licNo&&s.licNo.trim();
  const feats=String(c.feats||"").split(/[،,\n]/).map(x=>x.trim()).filter(Boolean).slice(0,6);
  const st=[1,2,3].map(n=>[c["st"+n+"v"],c["st"+n+"u"],c["st"+n+"l"]]).filter(x=>x[0]);
