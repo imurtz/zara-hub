@@ -812,37 +812,46 @@ body.embedded header.top{justify-content:flex-start}
 .d-e .dock .qt b{font-size:calc(3.1mm * var(--qs,1));line-height:1.3}
 .d-e .dock .qt span{font-size:calc(2.6mm * var(--qs,1));line-height:1.3}
 .d-e .dock .qt small{font-size:calc(2mm * var(--qs,1));line-height:1.3}
-/* ظهر الشهر — شبكة من ثلاثة صفوف: (١) الموسم + الأثر، (٢) بطاقتان متساويتان: الحملة وبوابة زارة، (٣) لوحة الرعاة ٤×٣ */
-.page.d-e.gift .logo{left:15mm;top:12mm;width:30mm}
-.page.d-e.gift .ssn{right:15mm;top:11mm;width:87mm;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:3mm}
+/* ظهر الشهر — داخل هوامش الأمان مباشرة (١٥–١٩٥ × ٢٠–١٤٠ مم، بلا تصغير):
+   (١) يمين: الموسم — يسار: الشعار والأثر ثم بطاقة رمز التبرع بارزة، (٢) بوابة زارة بعرض الصفحة، (٣) لوحة الرعاة ٤×٣ */
+.page.d-e.gift .logo{left:15mm;top:20mm;width:28mm}
+.page.d-e.gift .ssn{right:15mm;top:20mm;width:87mm;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:3mm}
 .page.d-e.gift .ssn .kick,.page.d-e.gift .ssn h2{flex:0 0 100%}
-.page.d-e.gift .ssn h2{width:87mm!important}
-.page.d-e.gift .ssn .when{margin-top:1.6mm}
-.page.d-e.gift .ssn blockquote{position:static!important;margin:1.6mm 0 0!important;font-size:3.1mm!important;color:var(--cb)}
-.page.d-e.gift .ssn p{top:31.5mm!important;width:87mm!important;height:13mm!important;font-size:3.4mm!important;line-height:6.5mm!important}
-.page.d-e.gift .zi{left:15mm;top:42.5mm;width:87mm;height:13mm}
-.page.d-e.gift .vis,.page.d-e.gift .zf{top:61mm!important;width:87mm!important;height:33mm!important;border-radius:5mm!important}
-.page.d-e.gift .vis{right:15mm!important;left:auto!important;box-sizing:border-box;padding:0 5.5mm!important;background:#F3EEE6!important;border:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:5mm;align-content:center;align-items:center;justify-content:stretch;justify-items:start}
-.page.d-e.gift .vis p{grid-column:1;grid-row:1;width:auto!important;height:auto!important;font-size:4.3mm!important;line-height:6.2mm!important}
-.page.d-e.gift .vis .qrbox{grid-column:2;grid-row:1/3;align-self:center;margin:0!important}
-.page.d-e.gift .vis .qrbox svg,.page.d-e.gift .vis .qrbox img{width:20mm!important;height:20mm!important}
-.page.d-e.gift .vis .vt{grid-column:1;grid-row:2;width:auto!important;justify-self:stretch;margin:2.4mm 0 0!important;padding-top:2.4mm;border-top:.3mm solid #E2D8CA}
-.page.d-e.gift .zf{left:15mm}
-.page.d-e.gift .zf .arch{right:5mm;width:21mm;height:27.5mm;border-radius:10.5mm 10.5mm 0 0}
-.page.d-e.gift .zf .ring{right:3.4mm;width:24.2mm;height:29.3mm;border-radius:12.1mm 12.1mm 0 0}
-.page.d-e.gift .zf .tx{right:31mm;left:21mm;top:4.2mm}
-.page.d-e.gift .zf .tx b{font-size:4.1mm;line-height:1.18;margin-top:.8mm}
+.page.d-e.gift .ssn h2{width:87mm!important;font-size:11mm!important;height:15mm!important;line-height:15mm!important}
+.page.d-e.gift .ssn .when{margin-top:1.2mm}
+.page.d-e.gift .ssn blockquote{position:static!important;margin:1.2mm 0 0!important;font-size:3.1mm!important;color:var(--cb)}
+.page.d-e.gift .ssn p{top:29mm!important;width:87mm!important;height:12mm!important;font-size:3.4mm!important;line-height:6mm!important}
+.page.d-e.gift .zi{left:47mm;top:20mm;width:55mm;height:11mm;gap:3.2mm}
+.page.d-e.gift .zi>b{font-size:4.6mm}
+.page.d-e.gift .zi .t{padding-right:3.2mm}
+.page.d-e.gift .zi .t small{font-size:2.1mm}
+.page.d-e.gift .zi .t span{font-size:2.8mm;margin-top:.5mm}
+.page.d-e.gift .vis{left:15mm!important;right:auto!important;top:34mm!important;width:87mm!important;height:27mm!important;box-sizing:border-box;padding:0 4.5mm 0 4.5mm!important;background:#F3EEE6!important;border:0!important;border-radius:5mm!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:5mm;align-content:center;align-items:center;justify-content:stretch;justify-items:start}
+.page.d-e.gift .vis p{grid-column:1;grid-row:1;width:auto!important;height:auto!important;font-size:4mm!important;line-height:5.8mm!important}
+.page.d-e.gift .vis .qrbox{grid-column:2;grid-row:1/3;align-self:center;margin:0!important;box-shadow:0 .6mm 2mm rgba(81,118,112,.18)}
+.page.d-e.gift .vis .qrbox svg,.page.d-e.gift .vis .qrbox img{width:21mm!important;height:21mm!important}
+.page.d-e.gift .vis .vt{grid-column:1;grid-row:2;width:auto!important;justify-self:stretch;margin:1.8mm 0 0!important;padding-top:1.8mm;border-top:.3mm solid #E2D8CA}
+.page.d-e.gift .zf{left:15mm;top:64mm;width:180mm;height:29mm;border-radius:5mm;
+ background:radial-gradient(circle at 15.5mm 50%,transparent 0 11.4mm,rgba(217,180,143,.24) 11.4mm 11.7mm,transparent 11.7mm 15.2mm,rgba(217,180,143,.15) 15.2mm 15.5mm,transparent 15.5mm 19mm,rgba(217,180,143,.08) 19mm 19.3mm,transparent 19.3mm),#324C4B}
+.page.d-e.gift .zf::after{content:"";position:absolute;left:76mm;top:7mm;bottom:7mm;width:.3mm;background:rgba(217,180,143,.45)}
+.page.d-e.gift .zf .arch{right:7mm;width:21mm;height:25.5mm;border-radius:10.5mm 10.5mm 0 0}
+.page.d-e.gift .zf .ring{right:5.4mm;width:24.2mm;height:27.1mm;border-radius:12.1mm 12.1mm 0 0}
+.page.d-e.gift .zf .tx{right:36mm;left:82mm;top:50%;transform:translateY(-50%)}
+.page.d-e.gift .zf .tx small{font-size:2.5mm}
+.page.d-e.gift .zf .tx b{font-size:4.8mm;line-height:1.2;margin-top:1mm}
 .page.d-e.gift .zf .q{display:contents}
-.page.d-e.gift .zf .q i{position:absolute;left:5mm;top:50%;transform:translateY(-50%)}
-.page.d-e.gift .zf .q i svg{width:11mm!important;height:11mm!important}
-.page.d-e.gift .zf .qt{position:absolute;right:31mm;left:21mm;bottom:4.2mm}
-.page.d-e.gift .spt{left:15mm;right:15mm;top:98mm;height:44mm;box-sizing:border-box;padding:3.4mm 6mm 0;background:#F6F2EC;border-radius:5mm;text-align:right}
-.page.d-e.gift .handle{left:21mm;top:101.4mm;font-size:2.4mm;line-height:1}
-.page.d-e.gift .sponsors{left:19mm;right:19mm;top:106mm;grid-template-columns:repeat(4,1fr);gap:0}
-.page.d-e.gift .s{height:11.6mm;border-left:.25mm solid #E6DED2}
+.page.d-e.gift .zf .q i{position:absolute;left:8mm;top:50%;transform:translateY(-50%)}
+.page.d-e.gift .zf .q i svg{width:12.5mm!important;height:12.5mm!important}
+.page.d-e.gift .zf .qt{position:absolute;left:29mm;right:auto;top:50%;bottom:auto;transform:translateY(-50%);align-items:flex-end;text-align:left;gap:1.6mm}
+.page.d-e.gift .zf .qt p{font-size:2.6mm}
+.page.d-e.gift .zf .qt em{font-size:3mm}
+.page.d-e.gift .spt{left:15mm;right:15mm;top:96mm;height:44mm;box-sizing:border-box;padding:3.2mm 6mm 0;background:#F7F3ED;border:.25mm solid #EAE2D6;border-radius:5mm;text-align:right}
+.page.d-e.gift .handle{left:21mm;top:99.2mm;font-size:2.4mm;line-height:1}
+.page.d-e.gift .sponsors{left:20mm;right:20mm;top:103.4mm;grid-template-columns:repeat(4,1fr);gap:0}
+.page.d-e.gift .s{height:11.8mm;border-left:.25mm solid #E8E0D3}
 .page.d-e.gift .s:nth-child(4n){border-left:0}
-.page.d-e.gift .s:nth-child(-n+8){border-bottom:.25mm solid #E6DED2}
-.page.d-e.gift .s img{max-height:8.6mm;max-width:84%}
+.page.d-e.gift .s:nth-child(-n+8){border-bottom:.25mm solid #E8E0D3}
+.page.d-e.gift .s img{max-height:9.6mm;max-width:88%}
 /* هوامش الأمان: غلاف المحتوى المصغَّر، ونصوص الصورة داخل الهوامش */
 .d-e .safe{left:0;top:0;width:210mm;height:150mm;transform-origin:0 0;pointer-events:none}
 .d-e .safe>*{position:absolute;pointer-events:auto}
@@ -3483,7 +3492,7 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
 const SAFE_BLEED=/(^| )(pat|photo|her|her-fade|cv-art|cv-veil|bk-art)( |$)/;
 function safeE(root){if(!root)return;root.querySelectorAll(".page.d-e").forEach(pg=>{if(pg.querySelector(":scope>.safe"))return;
  const c=pg.classList,w=c.contains("lay-w"),mo=c.contains("month");let b,al="c",top=20,bot=140;
- if(mo&&w){b=[15,67,195,140];top=67}else if(mo){b=[78,13,195,134];al="r"}else if(c.contains("gift"))b=[15,11,195,142];else if(c.contains("cover"))b=[12,14,196,139];else if(c.contains("back"))b=[12,12,196,139];else return;
+ if(mo&&w){b=[15,67,195,140];top=67}else if(mo){b=[78,13,195,134];al="r"}else if(c.contains("gift"))b=[15,20,195,140];else if(c.contains("cover"))b=[12,14,196,139];else if(c.contains("back"))b=[12,12,196,139];else return;
  const sc=Math.min(1,180/(b[2]-b[0]),(bot-top)/(b[3]-b[1])),wd=(b[2]-b[0])*sc,tx=(al==="r"?195-wd:105-wd/2)-sc*b[0],ty=top-sc*b[1];
  const sf=document.createElement("div");sf.className="safe";sf.style.transform=`translate(${tx}mm,${ty}mm) scale(${sc})`;
  const kids=[...pg.children].filter(k=>{const n=typeof k.className==="string"?k.className:"";if(SAFE_BLEED.test(n))return false;if(mo&&!w&&/(^| )(credit|slogan)( |$)/.test(n))return false;if(mo&&w&&/(^| )(credit|logo)( |$)/.test(n))return false;return true});
@@ -3507,7 +3516,7 @@ function fitE2(root){
 
 /* رمز الراعي: في الأشهر المرعية يحلّ محل رمز حملة الشهر (الأصفر) ويوجّه لحساب الراعي عبر رابط Bitly ثابت على awamiach.com
    — لتغيير الوجهة عدّل الرابط في Bitly لا هنا. الأشهر بلا رابط هنا تبقى على رمز الحملة الأصفر */
-const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"]};
+const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
 const spQ=x=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>راعي الشهر</small><b>${esc(x[1])}</b><span>تابعهم على إنستغرام</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
