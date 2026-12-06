@@ -812,26 +812,37 @@ body.embedded header.top{justify-content:flex-start}
 .d-e .dock .qt b{font-size:calc(3.1mm * var(--qs,1));line-height:1.3}
 .d-e .dock .qt span{font-size:calc(2.6mm * var(--qs,1));line-height:1.3}
 .d-e .dock .qt small{font-size:calc(2mm * var(--qs,1));line-height:1.3}
-/* ظهر الشهر: شعارات الرعاة أكبر بثلاثة صفوف × ٤، والكتل فوقها مضغوطة */
-.page.d-e.gift .logo{top:11mm}
-.page.d-e.gift .ssn{top:11mm}
-.page.d-e.gift .ssn p{top:32mm!important;height:13mm!important}
-.page.d-e.gift .zi{top:43mm;height:13mm}
-.page.d-e.gift .zf{top:58.5mm;height:37mm}
-.page.d-e.gift .zf .arch{right:6mm;width:22mm;height:30.5mm;border-radius:11mm 11mm 0 0}
-.page.d-e.gift .zf .ring{right:4.3mm;width:25.4mm;height:32.3mm;border-radius:12.7mm 12.7mm 0 0}
-.page.d-e.gift .zf .tx{right:34mm;top:4.8mm}
-.page.d-e.gift .zf .tx b{font-size:4.5mm;line-height:1.15}
-.page.d-e.gift .zf .q{right:34mm;bottom:4.6mm}
-.page.d-e.gift .zf .q i svg{width:10.5mm!important;height:10.5mm!important}
-.page.d-e.gift .vis{top:58.5mm!important;height:37mm!important;padding-top:4.5mm!important}
-.page.d-e.gift .vis .qrbox{margin-bottom:4mm}
-.page.d-e.gift .vis .vt{margin:1.8mm 0 4mm!important}
-.page.d-e.gift .spt{top:98.6mm}
-.page.d-e.gift .sponsors{top:103mm;grid-template-columns:repeat(4,1fr);gap:1.6mm 5mm}
-.page.d-e.gift .s{height:11.4mm}
-.page.d-e.gift .s img{max-height:10.4mm;max-width:94%}
-.page.d-e.gift .handle{top:98.6mm;left:15mm;font-size:2.4mm;line-height:1}
+/* ظهر الشهر — شبكة من ثلاثة صفوف: (١) الموسم + الأثر، (٢) بطاقتان متساويتان: الحملة وبوابة زارة، (٣) لوحة الرعاة ٤×٣ */
+.page.d-e.gift .logo{left:15mm;top:12mm;width:30mm}
+.page.d-e.gift .ssn{right:15mm;top:11mm;width:87mm;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:3mm}
+.page.d-e.gift .ssn .kick,.page.d-e.gift .ssn h2{flex:0 0 100%}
+.page.d-e.gift .ssn h2{width:87mm!important}
+.page.d-e.gift .ssn .when{margin-top:1.6mm}
+.page.d-e.gift .ssn blockquote{position:static!important;margin:1.6mm 0 0!important;font-size:3.1mm!important;color:var(--cb)}
+.page.d-e.gift .ssn p{top:31.5mm!important;width:87mm!important;height:13mm!important;font-size:3.4mm!important;line-height:6.5mm!important}
+.page.d-e.gift .zi{left:15mm;top:42.5mm;width:87mm;height:13mm}
+.page.d-e.gift .vis,.page.d-e.gift .zf{top:61mm!important;width:87mm!important;height:33mm!important;border-radius:5mm!important}
+.page.d-e.gift .vis{right:15mm!important;left:auto!important;box-sizing:border-box;padding:0 5.5mm!important;background:#F3EEE6!important;border:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:5mm;align-content:center;align-items:center;justify-content:stretch;justify-items:start}
+.page.d-e.gift .vis p{grid-column:1;grid-row:1;width:auto!important;height:auto!important;font-size:4.3mm!important;line-height:6.2mm!important}
+.page.d-e.gift .vis .qrbox{grid-column:2;grid-row:1/3;align-self:center;margin:0!important}
+.page.d-e.gift .vis .qrbox svg,.page.d-e.gift .vis .qrbox img{width:20mm!important;height:20mm!important}
+.page.d-e.gift .vis .vt{grid-column:1;grid-row:2;width:auto!important;justify-self:stretch;margin:2.4mm 0 0!important;padding-top:2.4mm;border-top:.3mm solid #E2D8CA}
+.page.d-e.gift .zf{left:15mm}
+.page.d-e.gift .zf .arch{right:5mm;width:21mm;height:27.5mm;border-radius:10.5mm 10.5mm 0 0}
+.page.d-e.gift .zf .ring{right:3.4mm;width:24.2mm;height:29.3mm;border-radius:12.1mm 12.1mm 0 0}
+.page.d-e.gift .zf .tx{right:31mm;left:21mm;top:4.2mm}
+.page.d-e.gift .zf .tx b{font-size:4.1mm;line-height:1.18;margin-top:.8mm}
+.page.d-e.gift .zf .q{display:contents}
+.page.d-e.gift .zf .q i{position:absolute;left:5mm;top:50%;transform:translateY(-50%)}
+.page.d-e.gift .zf .q i svg{width:11mm!important;height:11mm!important}
+.page.d-e.gift .zf .qt{position:absolute;right:31mm;left:21mm;bottom:4.2mm}
+.page.d-e.gift .spt{left:15mm;right:15mm;top:98mm;height:44mm;box-sizing:border-box;padding:3.4mm 6mm 0;background:#F6F2EC;border-radius:5mm;text-align:right}
+.page.d-e.gift .handle{left:21mm;top:101.4mm;font-size:2.4mm;line-height:1}
+.page.d-e.gift .sponsors{left:19mm;right:19mm;top:106mm;grid-template-columns:repeat(4,1fr);gap:0}
+.page.d-e.gift .s{height:11.6mm;border-left:.25mm solid #E6DED2}
+.page.d-e.gift .s:nth-child(4n){border-left:0}
+.page.d-e.gift .s:nth-child(-n+8){border-bottom:.25mm solid #E6DED2}
+.page.d-e.gift .s img{max-height:8.6mm;max-width:84%}
 </style>
 </head>
 <body>
