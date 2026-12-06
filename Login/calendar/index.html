@@ -895,7 +895,8 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.back .bk-lic{right:15mm;left:auto;top:53mm;bottom:auto}
 /* رمز الراعي في واجهة الشهر: نفس كلمة «برعاية» وشعار الراعي — يرتبط بصرياً بمربع الرعاية أعلى الصفحة */
 .d-e .dock .sq .qrbox{border-color:var(--cb);box-shadow:0 0 0 .6mm rgba(184,146,109,.18)}
-.d-e .dock .sq .sl{display:block;width:26mm;height:6.4mm;margin:.6mm 0 .4mm}
+.d-e .dock .sq .sl{display:block;width:17mm;height:5.6mm;margin:.6mm 0 .4mm}
+.d-e .dock .sq .qt small{white-space:nowrap}
 .d-e .dock .sq .sl img{width:100%;height:100%;object-fit:contain;object-position:right center;mix-blend-mode:multiply}
 /* هوامش الأمان: غلاف المحتوى المصغَّر، ونصوص الصورة داخل الهوامش */
 .d-e .safe{left:0;top:0;width:210mm;height:150mm;transform-origin:0 0;pointer-events:none}
@@ -3492,13 +3493,13 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
  // مواضع الكشيدة في كلمة: بعد حرف يتصل بما بعده وقبل حرف عربي، مع تجنّب «لا» وأول حرف في الكلمة؛ الأفضل قبل آخر حرف
  function spots(w){const out=[];for(let i=1;i<w.length;i++){const c=w[i];if(DUAL.indexOf(c)<0)continue;let j=i+1;while(j<w.length&&MARK.test(w[j]))j++;
    if(j>=w.length||!AR.test(w[j])||w[j]==="ء")continue;if(c==="ل"&&"اأإآ".indexOf(w[j])>-1)continue;out.push(j)}return out.reverse()}
- function stretch(line,target){const words=line.textContent.split(" ");let guard=0;
+ function stretch(line,target,mx){mx=mx||2;const words=line.textContent.split(" ");let guard=0;
   const W=()=>line.getBoundingClientRect().width;let w=W();if(target-w<.5)return;
   // ترتيب الكلمات: الأطول أولاً، وكشيدة واحدة لكل كلمة في كل جولة
   const order=words.map((x,i)=>i).sort((a,b)=>words[b].length-words[a].length);
   const used=words.map(()=>0);
   while(w<target-.5&&guard++<240){let did=false;
-   for(const i of order){const sp=spots(words[i].replace(/ـ/g,""));if(!sp.length||used[i]>=Math.min(2,sp.length*2))continue;
+   for(const i of order){const sp=spots(words[i].replace(/ـ/g,""));if(!sp.length||used[i]>=Math.min(mx,sp.length*mx))continue;
     const base=words[i].replace(/ـ/g,""),k=sp[used[i]%sp.length],n=Math.floor(used[i]/sp.length)+1;
     // إعادة بناء الكلمة بعدد الكشيدات المتراكم في كل موضع
     const cnt={};for(let u=0;u<=used[i];u++){const kk=sp[u%sp.length];cnt[kk]=(cnt[kk]||0)+1}
@@ -3529,7 +3530,7 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
   a.textContent=words.slice(0,best.k).join(" ");b.textContent=words.slice(best.k).join(" ");
   const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target);return target};
  // سطران منفصلان (كعبارة الصورة: سطر عريض وسطر تحته) يُشدّ الأقصر منهما ليساوي الأطول
- window.kashidaTo=function(el,t){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t)};
+ window.kashidaTo=function(el,t,mx){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t,mx)};
  window.kashidaPair=function(a,b){[a,b].forEach(e=>{e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap"});
   const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;stretch(wa<wb?a:b,Math.max(wa,wb))};
 })();
@@ -3563,7 +3564,7 @@ function fitE2(root){
  root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2").forEach(p=>{try{kashidaTwo(p)}catch(_){}});
  // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
  root.querySelectorAll(".d-e.month.lay-w").forEach(pg=>{const h=pg.querySelector("h1"),sl=pg.querySelector(".slogan");if(!h||!sl||!window.kashidaTo)return;const rg=document.createRange();rg.selectNodeContents(h);const tn=[...h.childNodes].find(n=>n.nodeType===3);if(!tn)return;rg.selectNode(tn);const k=h.getBoundingClientRect().width/h.offsetWidth||1,T=rg.getBoundingClientRect().width/k;
-  [...sl.querySelectorAll("b,span")].forEach(e=>{e.style.fontSize="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap";let fs=parseFloat(getComputedStyle(e).fontSize),n=0;while(e.getBoundingClientRect().width/k>T+.3&&n++<40){fs*=.97;e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k)}catch(_){}})});
+  [...sl.querySelectorAll("b,span")].forEach(e=>{e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);fs*=T*.86/W();e.style.fontSize=fs+"px";try{kashidaTo(e,T*k,5)}catch(_){}let n=0;while(W()<T-.4&&n++<30){fs*=1.01;e.style.fontSize=fs+"px"}n=0;while(W()>T+.4&&n++<30){fs*=.99;e.style.fontSize=fs+"px"}})});
  root.querySelectorAll(".d-e.gift").forEach(pg=>{
   const h=pg.querySelector(".ssn h2");if(h){h.style.fontSize="";let fs=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+.5&&n++<40){fs*=.97;h.style.fontSize=fs+"px"}}
   pg.querySelectorAll(".vis p,.ssn p").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width;
