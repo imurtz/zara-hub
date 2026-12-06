@@ -3891,7 +3891,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var me = currentUser; if(!me) return [];
     var d0 = new Date(); d0.setHours(0, 0, 0, 0); var keep = hb.open ? (hb.panelSeen || 0) : hbSeen();
     // الموظف يشوف إشعاراته هو بس (wsNotifs الموجّهة له). نشاط الأقسام («في أقسامك») للأدمن فقط، وبدون اللي سواه هو
-    var feed = me.role !== "admin" ? [] : hb.feed.filter(function(f){ return f.byId !== me.id && f.by !== me.name && (f.at >= d0.getTime() || f.at > keep); });
+    // نشاط المهام والمواعيد ما يطلع في الجرس — مكانه «👥 مهام الموظفين»
+    var feed = me.role !== "admin" ? [] : hb.feed.filter(function(f){ return f.sec !== "tasks" && f.byId !== me.id && f.by !== me.name && (f.at >= d0.getTime() || f.at > keep); });
     var mine = hb.mine.filter(function(n){ return n.from !== me.name; }).filter(function(n){ return n.at > Date.now() - 864e5 || !n.read || n.at > hbSeen(); }).map(function(n){ return { id: n.id, at: n.at, ic: n.type === "cv-hired" ? "🎉" : "🔔", text: n.text, by: n.from || "", sec: n.type === "cv-hired" ? "cv" : "tasks", mine: true }; });
     return mine.concat(feed).sort(function(a, b){ return b.at - a.at; });
   }
