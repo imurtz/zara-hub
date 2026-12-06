@@ -3569,10 +3569,15 @@ function fitE2(root){
   // عرض ثابت لكل الأشهر = أعرض اسم شهر؛ الأقصر يُمدّ بالكشيدة ثم ضبط دقيق للحجم
   if(pgs.length&&window.kashidaTo){const mw0=pgs[0].querySelector("h1 .mw");if(mw0){const k0=mw0.getBoundingClientRect().width/mw0.offsetWidth||1,c=mw0.cloneNode();c.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;width:max-content;display:block";mw0.parentNode.appendChild(c);
    ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"].forEach(n=>{c.textContent=n;T=Math.max(T,c.getBoundingClientRect().width/k0)});c.remove()}}
+  // حجم خط موحّد لسطري العبارة في كل الأشهر: أطول عبارة تملأ العرض طبيعياً، والأقصر تُمدّ بالكشيدة
+  let FB=0,FS=0;if(T&&pgs.length){const sb=pgs[0].querySelector(".slogan b"),ss=pgs[0].querySelector(".slogan span"),k0=pgs[0].getBoundingClientRect().width/pgs[0].offsetWidth||1;
+   const TX=i=>{const m=(typeof draft!=="undefined"&&draft["m"+pad(i+1)])||{};return[(m.s1||SLOG[i][0]),(m.s2||SLOG[i][1])]};
+   const sz=(el,j)=>{if(!el)return 0;const c=el.cloneNode();c.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;width:max-content";el.parentNode.appendChild(c);const base=parseFloat(getComputedStyle(c).fontSize);let mw=0;for(let i=0;i<12;i++){c.textContent=TX(i)[j].replace(/ـ/g,"");mw=Math.max(mw,c.getBoundingClientRect().width/k0)}c.remove();return mw?base*T/mw:0};
+   FB=sz(sb,0);FS=Math.min(FB,sz(ss,1))}
   pgs.forEach(pg=>{const h=pg.querySelector("h1"),mw=h&&h.querySelector(".mw"),sl=pg.querySelector(".slogan");if(!mw||!T)return;const k=mw.getBoundingClientRect().width/mw.offsetWidth||1;
-   const fit=(e,mx,pre,lim)=>{lim=lim||40;e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);if(pre&&W()>T*pre){fs*=T*pre/W();e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k,mx,mx>20)}catch(_){}let n=0;while(W()<T-.3&&n++<lim){fs*=1.006;e.style.fontSize=fs+"px"}n=0;while(W()>T+.3&&n++<lim){fs*=.994;e.style.fontSize=fs+"px"}};
+   const fit=(e,mx,pre,lim,fx)=>{lim=lim||40;e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);if(fx){fs=fx;e.style.fontSize=fs+"px"}else if(pre&&W()>T*pre){fs*=T*pre/W();e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k,mx,mx>20)}catch(_){}let n=0;while(W()<T-.3&&n++<lim){fs*=1.006;e.style.fontSize=fs+"px"}n=0;while(W()>T+.3&&n++<lim){fs*=.994;e.style.fontSize=fs+"px"}};
    const H0=parseFloat(getComputedStyle(mw).fontSize);fit(mw,30,0,8);mw.style.lineHeight=(H0/parseFloat(mw.style.fontSize||H0))+"";
-   if(sl)[...sl.querySelectorAll("b,span")].forEach(e=>fit(e,12,.9,6))});
+   if(sl)[...sl.querySelectorAll("b,span")].forEach(e=>fit(e,40,.9,4,e.tagName==="B"?FB:FS))});
   // ربط فني: خيط ذهبي ناعم من شعار الراعي إلى كيو آر صفحته
   root.querySelectorAll(".d-e.month").forEach(pg=>{pg.querySelectorAll(".sq-link").forEach(x=>x.remove());const a=pg.querySelector(".sp .sb"),q=pg.querySelector(".dock .sq .qrbox");if(!a||!q)return;
    const P=pg.getBoundingClientRect(),k=P.width/pg.offsetWidth||1,A=a.getBoundingClientRect(),Q=q.getBoundingClientRect();
