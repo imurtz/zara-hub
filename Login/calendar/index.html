@@ -895,7 +895,9 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.back .bk-lic{right:15mm;left:auto;top:53mm;bottom:auto}
 /* رمز الراعي في واجهة الشهر: نفس كلمة «برعاية» وشعار الراعي — يرتبط بصرياً بمربع الرعاية أعلى الصفحة */
 .d-e .dock .sq .qrbox{border-color:var(--cb);box-shadow:0 0 0 .6mm rgba(184,146,109,.18)}
-.d-e .dock .sq .sl{display:block;width:17mm;height:5.6mm;margin:.6mm 0 .4mm}
+.d-e .dock .sq .qt b{color:var(--cb)}
+.d-e .sq-link{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
+.d-e.month.lay-w h1 .mw{display:block;font:inherit;color:inherit}
 .d-e .dock .sq .qt small{white-space:nowrap}
 .d-e .dock .sq .sl img{width:100%;height:100%;object-fit:contain;object-position:right center;mix-blend-mode:multiply}
 /* هوامش الأمان: غلاف المحتوى المصغَّر، ونصوص الصورة داخل الهوامش */
@@ -3563,8 +3565,21 @@ function fitE2(root){
  // عبارة رمز التبرع في الغلافين: سطران متساويان بالكشيدة
  root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2").forEach(p=>{try{kashidaTwo(p)}catch(_){}});
  // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
- root.querySelectorAll(".d-e.month.lay-w").forEach(pg=>{const h=pg.querySelector("h1"),sl=pg.querySelector(".slogan");if(!h||!sl||!window.kashidaTo)return;const rg=document.createRange();rg.selectNodeContents(h);const tn=[...h.childNodes].find(n=>n.nodeType===3);if(!tn)return;rg.selectNode(tn);const k=h.getBoundingClientRect().width/h.offsetWidth||1,T=rg.getBoundingClientRect().width/k;
-  [...sl.querySelectorAll("b,span")].forEach(e=>{e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);fs*=T*.86/W();e.style.fontSize=fs+"px";try{kashidaTo(e,T*k,5)}catch(_){}let n=0;while(W()<T-.4&&n++<30){fs*=1.01;e.style.fontSize=fs+"px"}n=0;while(W()>T+.4&&n++<30){fs*=.99;e.style.fontSize=fs+"px"}})});
+ {const pgs=[...root.querySelectorAll(".d-e.month.lay-w")];let T=0;
+  // عرض ثابت لكل الأشهر = أعرض اسم شهر؛ الأقصر يُمدّ بالكشيدة ثم ضبط دقيق للحجم
+  if(pgs.length&&window.kashidaTo){const mw0=pgs[0].querySelector("h1 .mw");if(mw0){const k0=mw0.getBoundingClientRect().width/mw0.offsetWidth||1,c=mw0.cloneNode();c.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;width:max-content;display:block";mw0.parentNode.appendChild(c);
+   ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"].forEach(n=>{c.textContent=n;T=Math.max(T,c.getBoundingClientRect().width/k0)});c.remove()}}
+  pgs.forEach(pg=>{const h=pg.querySelector("h1"),mw=h&&h.querySelector(".mw"),sl=pg.querySelector(".slogan");if(!mw||!T)return;const k=mw.getBoundingClientRect().width/mw.offsetWidth||1;
+   const fit=(e,mx,pre)=>{e.style.fontSize="";e.style.wordSpacing="";e.textContent=e.textContent.replace(/ـ/g,"");e.style.display="block";e.style.width="max-content";e.style.whiteSpace="nowrap";const W=()=>e.getBoundingClientRect().width/k;let fs=parseFloat(getComputedStyle(e).fontSize);if(pre){fs*=T*pre/W();e.style.fontSize=fs+"px"}try{kashidaTo(e,T*k,mx)}catch(_){}let n=0;while(W()<T-.3&&n++<40){fs*=1.006;e.style.fontSize=fs+"px"}n=0;while(W()>T+.3&&n++<40){fs*=.994;e.style.fontSize=fs+"px"}};
+   const H0=parseFloat(getComputedStyle(mw).fontSize);fit(mw,4,0);mw.style.lineHeight=(H0/parseFloat(mw.style.fontSize||H0))+"";
+   if(sl)[...sl.querySelectorAll("b,span")].forEach(e=>fit(e,5,.86))});
+  // ربط فني: خيط ذهبي ناعم من شعار الراعي إلى كيو آر صفحته
+  root.querySelectorAll(".d-e.month").forEach(pg=>{pg.querySelectorAll(".sq-link").forEach(x=>x.remove());const a=pg.querySelector(".sp .sb"),q=pg.querySelector(".dock .sq .qrbox");if(!a||!q)return;
+   const P=pg.getBoundingClientRect(),k=P.width/pg.offsetWidth||1,A=a.getBoundingClientRect(),Q=q.getBoundingClientRect();
+   const x1=(A.left-P.left)/k-1.2,y1=(A.top+A.height*.5-P.top)/k,x2=(Q.right-P.left)/k+1.6,y2=(Q.top+Q.height*.42-P.top)/k;if(x1-x2<4||Math.abs(x1-x2)>260)return;
+   const mx=(x1+x2)/2,d=`M${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+   const sv=document.createElementNS("http://www.w3.org/2000/svg","svg");sv.setAttribute("class","sq-link");sv.setAttribute("viewBox",`0 0 ${pg.offsetWidth} ${pg.offsetHeight}`);
+   sv.innerHTML=`<path d="${d}" fill="none" stroke="#B8926D" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="0.1 3.2" opacity=".9"/><circle cx="${x1}" cy="${y1}" r="1.9" fill="#B8926D"/><circle cx="${x1}" cy="${y1}" r="3.6" fill="none" stroke="#B8926D" stroke-width=".6" opacity=".45"/><path d="M${x2+3.2} ${y2-2.4} L${x2} ${y2} L${x2+3.2} ${y2+2.4}" fill="none" stroke="#B8926D" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;pg.appendChild(sv)})}
  root.querySelectorAll(".d-e.gift").forEach(pg=>{
   const h=pg.querySelector(".ssn h2");if(h){h.style.fontSize="";let fs=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+.5&&n++<40){fs*=.97;h.style.fontSize=fs+"px"}}
   pg.querySelectorAll(".vis p,.ssn p").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width;
@@ -3575,14 +3590,14 @@ function fitE2(root){
 /* رمز الراعي: في الأشهر المرعية يحلّ محل رمز حملة الشهر (الأصفر) ويوجّه لحساب الراعي عبر رابط Bitly ثابت على awamiach.com
    — لتغيير الوجهة عدّل الرابط في Bitly لا هنا. الأشهر بلا رابط هنا تبقى على رمز الحملة الأصفر */
 const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
-const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>${esc(S().lblSponsor)} · Sponsored by</small>${m&&m.sponsorImg?`<i class="sl"><img src="${blob(m.sponsorImg)}" alt="${esc(x[1])}"></i>`:`<b>${esc(x[1])}</b>`}<span>تابعهم على إنستغرام</span></div></div>`;
+const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>صفحة الراعي</small><b>${esc(x[1])}</b><span>تابعهم على إنستغرام</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt">${k===1&&m.q1a?'<small>من أثرنا في 2026</small>':""}<b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
  return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}${m.place?`<span class="pl"><i> · </i>${esc(m.place)}</span>`:""}</div>${logo()}
  <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
- <h1>${MONTH_AR[mo-1]}<span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
+ <h1><b class="mw">${MONTH_AR[mo-1]}</b><span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
  <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
  <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo],m):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
