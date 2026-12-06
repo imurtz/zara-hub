@@ -18283,7 +18283,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var meta = (adUI.meta && adUI.meta.projects) || {}, d = Object.assign({}, t.don || {});
     if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
     if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
-    var adId = "task_" + t.id, at = Date.now(), ref = db.collection("donAds").doc(adId);
+    var at = Date.now(), near = (adUI.ads || []).filter(function(a){ return a.pid === d.pid && !a.dup && Math.abs((a.at || 0) - at) < 6 * 3600e3; }).sort(function(a, b){ return a.at - b.at; })[0];
+    // نفس المشروع انتشر قبل أقل من 6 ساعات → نفس القياس (ما نحسب التبرعات مرتين)
+    var adId = near ? near.id : "task_" + t.id, ref = db.collection("donAds").doc(adId);
     var rec = { pid: d.pid, amt0c: adNowAmt(d.pid), title: (meta[d.pid] && meta[d.pid].t) || "", ch: "كل القنوات", at: at, note: "مهمة: " + String(t.title || "").slice(0, 120), taskId: t.id, by: currentUser.id, byName: currentUser.name || "", createdAt: at, done: false };
     ref.get().then(function(snap){
       if(snap.exists){ var x = snap.data(); return { at: x.at, title: x.title }; }
@@ -19652,7 +19654,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140"/></label><p class="ms-note ad-wide">بعد ما تضبطها، اضغط على المشروع فوق.</p></div>' : '') +
         '</div>';
     }
-    var ads = adUI.ads;
+    var ads = adUI.ads && adUI.ads.filter(function(a){ return !a.dup; });
     if(!ads) h += '<p class="report-empty">جارٍ التحميل…</p>';
     else if(!ads.length) h += '<p class="report-empty">ما فيه إعلانات مسجّلة. سجّل أول إعلان لحظة نشره.</p>';
     else {
@@ -19692,6 +19694,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
       var meta = (adUI.meta && adUI.meta.projects) || {};
       var rec = { pid: pid, amt0c: Math.abs(Date.now() - at) < 20 * 60000 ? adNowAmt(pid) : null, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      var dupA = (adUI.ads || []).find(function(a){ return a.pid === rec.pid && !a.dup && Math.abs((a.at || 0) - rec.at) < 6 * 3600e3; });
+      if(dupA){ showToast("هذا المشروع مسجّل له إعلان قبل " + Math.round(Math.abs(rec.at - dupA.at) / 60000) + " دقيقة — نفس القياس"); adUI.form = false; docRender(); return; }
       if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
