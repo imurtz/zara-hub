@@ -806,6 +806,12 @@ body.embedded header.top{justify-content:flex-start}
 /* رموز QR في مواضع ثابتة بكل الصفحات: ثلاثة أعمدة متساوية، والرمز في بداية كل عمود مهما طال النص */
 .d-e .dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3mm;justify-content:stretch}
 .d-e .dock .q{justify-self:start;min-width:0}
+
+/* نصوص رموز QR: مقاس موحّد في كل الصفحات (يصغر الطويل فقط عبر --qs) */
+.d-e .dock .q{gap:2.4mm}
+.d-e .dock .qt b{font-size:calc(3.1mm * var(--qs,1));line-height:1.3}
+.d-e .dock .qt span{font-size:calc(2.6mm * var(--qs,1));line-height:1.3}
+.d-e .dock .qt small{font-size:calc(2mm * var(--qs,1));line-height:1.3}
 </style>
 </head>
 <body>
@@ -3438,6 +3444,9 @@ function fitE(root){if(!window.kashidaTwo||!root)return;
 function fitE2(root){
  const fitW=(el,max,min)=>{el.style.fontSize="";let fs=parseFloat(getComputedStyle(el).fontSize),n=0;const lim=el.parentElement.getBoundingClientRect().width+.5;
   while(el.scrollWidth>el.clientWidth+.5&&fs>min&&n++<40){fs*=.97;el.style.fontSize=fs+"px"}};
+ // نصوص رموز QR في صفحة الشهر: مقاس موحّد، ويصغر النص الطويل فقط حتى لا يتجاوز عموده
+ root.querySelectorAll(".d-e.month .dock").forEach(dk=>{const g=parseFloat(getComputedStyle(dk).columnGap)||0,col=(dk.clientWidth-2*g)/3;
+  dk.querySelectorAll(".q").forEach(q=>{const t=q.querySelector(".qt");if(!t)return;t.style.removeProperty("--qs");let f=1,n=0;while(q.scrollWidth>col+.5&&f>.62&&n++<30){f*=.96;t.style.setProperty("--qs",f)}})});
  root.querySelectorAll(".d-e.gift").forEach(pg=>{
   const h=pg.querySelector(".ssn h2");if(h){h.style.fontSize="";let fs=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+.5&&n++<40){fs*=.97;h.style.fontSize=fs+"px"}}
   pg.querySelectorAll(".vis p,.ssn p").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width;
