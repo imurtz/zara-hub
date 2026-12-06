@@ -328,22 +328,28 @@ async function bufferSync(env, nowMs) {
   }
   const writes = [], wr = (p, f, mask) => Object.assign({ update: { name: "projects/" + PROJECT + "/databases/(default)/documents/" + p, fields: f } }, mask ? { updateMask: { fieldPaths: Object.keys(f) } } : {});
   const existing = {}; (await list(env, "waPosts")).forEach(w => { existing[w._id] = w; });
-  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.role === "admin" && s.active);
+  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.id === "admin-1" && s.active) || staff.find(s => s.role === "admin" && s.active);
   const dues = posts.map(p => p && p.dueAt).filter(Boolean).sort();
   const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0, variant: dbg.v, errs: dbg.errs.slice(0, 3), firstDue: dues[0] || "", lastDue: dues[dues.length - 1] || "" };
-  for (const key in groups) {
+  // مهمة واتساب وحدة لكل يوم: منشورات نفس اليوم تنضاف لمهمة اليوم (waIds)
+  const dayTask = {}; Object.values(existing).forEach(w => { if (w.taskId && w.date && !dayTask[w.date]) dayTask[w.date] = w.taskId; });
+  const order = Object.keys(groups).sort((a, b) => groups[a].at - groups[b].at);
+  for (const key of order) {
     const g = groups[key], ex = existing[key], link = (g.text.match(/https?:\/\/\S+/) || [""])[0];
     const rec = { date: g.date, time: g.time, at: g.at, text: g.text.slice(0, 4000), link, images: g.images, channels: g.channels, bufferIds: g.bufferIds.slice(0, 20), syncedAt: nowMs };
     if (ex && ex.status === "sent") continue;
     if (!ex) {
       rec.status = "new";
-      if (admin) {
+      if (admin && dayTask[g.date]) {
+        rec.taskId = dayTask[g.date];
+        writes.push({ transform: { document: "projects/" + PROJECT + "/databases/(default)/documents/wsTasks/" + rec.taskId, fieldTransforms: [{ fieldPath: "waIds", appendMissingElements: { values: [{ stringValue: key }] } }] } });
+      } else if (admin) {
         const tid = "wa-" + key.slice(3), first = g.text.replace(/https?:\/\/\S+/g, "").split(/\n/).map(x => x.trim()).filter(Boolean)[0] || "منشور الحملة";
         const t = { id: tid, title: ("📲 واتساب: " + first).slice(0, 120), desc: g.text.slice(0, 1000), assigneeId: admin.id, createdBy: admin.id, projectId: null, status: "todo", priority: "medium",
           startDate: g.date, dueDate: g.date, dueTime: g.time, repeat: "", attachments: [], comments: [], eventIds: [], log: [{ by: "بفر", text: "انضافت تلقائياً من جدول بفر", at: nowMs }],
-          createdAt: nowMs, waId: key, don: { on: true, pid: "" } };
+          createdAt: nowMs, waId: key, waIds: [key], don: { on: true, pid: "" } };
         writes.push(wr("wsTasks/" + tid, fva(t).mapValue.fields));
-        rec.taskId = tid; out.tasks++;
+        rec.taskId = tid; dayTask[g.date] = tid; out.tasks++;
       }
       out.created++;
     } else out.updated++;

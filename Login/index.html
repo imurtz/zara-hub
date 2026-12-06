@@ -18177,7 +18177,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var from = (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l, to = WS_STATUS.find(function(s){ return s.k === status; }).l;
     t = wsPatchTask(t, { status: status }, "نقل من «" + from + "» إلى «" + to + "»");
     if(status === "done" && t.don && (t.don.on || t.don.pid) && !t.don.adId) wsDonPublish(t, true);
-    if(status === "done" && t.waId){ var wp = (waUI.list || []).find(function(x){ return x.id === t.waId; }); if(!wp || wp.status !== "sent") db.collection("waPosts").doc(t.waId).update({ status: "sent", sentAt: Date.now(), sentBy: currentUser.id, sentByName: currentUser.name || "" }).catch(function(){}); }
+    if(status === "done" && (t.waId || (t.waIds && t.waIds.length))) waTaskIds(t).forEach(function(wid){ var wp = (waUI.list || []).find(function(x){ return x.id === wid; }); if(!wp || wp.status !== "sent") db.collection("waPosts").doc(wid).update({ status: "sent", sentAt: Date.now(), sentBy: currentUser.id, sentByName: currentUser.name || "" }).catch(function(){}); });
     if(status === "done"){ try{ playDoneChime(); }catch(e){} var nx = wsSpawnRepeat(t); if(nx) showToast("↻ انضافت الجاية: " + wsFmtDate(nx.dueDate)); }
     if(status === "review" && t.createdBy) wsNotify(t.createdBy, "review", "«" + t.title + "» بانتظار المراجعة", { task: t.id });
   }
@@ -18283,7 +18283,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var meta = (adUI.meta && adUI.meta.projects) || {}, d = Object.assign({}, t.don || {});
     if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
     if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
-    var adId = "task_" + t.id, at = Date.now(), ref = db.collection("donAds").doc(adId);
+    var at = Date.now(), near = (adUI.ads || []).filter(function(a){ return a.pid === d.pid && !a.dup && Math.abs((a.at || 0) - at) < 6 * 3600e3; }).sort(function(a, b){ return a.at - b.at; })[0];
+    // نفس المشروع انتشر قبل أقل من 6 ساعات → نفس القياس (ما نحسب التبرعات مرتين)
+    var adId = near ? near.id : "task_" + t.id, ref = db.collection("donAds").doc(adId);
     var rec = { pid: d.pid, amt0c: adNowAmt(d.pid), title: (meta[d.pid] && meta[d.pid].t) || "", ch: "كل القنوات", at: at, note: "مهمة: " + String(t.title || "").slice(0, 120), taskId: t.id, by: currentUser.id, byName: currentUser.name || "", createdAt: at, done: false };
     ref.get().then(function(snap){
       if(snap.exists){ var x = snap.data(); return { at: x.at, title: x.title }; }
@@ -18335,7 +18337,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       wsField("الوقت", '<input type="time" data-wsf="dueTime" value="' + (wsIsTime(t.dueTime) ? t.dueTime : "") + '"' + dis + '/>') +
       wsField("التكرار", wsSel("repeat", t.repeat || "", [["", "بدون تكرار"]].concat(Object.keys(WS_REPEAT).map(function(k){ return [k, WS_REPEAT[k]]; })), dis)) + '</div>';
     html += wsField("الوصف", '<textarea rows="3" data-wsf="desc" placeholder="تفاصيل المهمة"' + dis + '>' + escapeHTML(t.desc || "") + '</textarea>');
-    if(t.waId) html += waTaskHTML(t);
+    if(t.waId || (t.waIds && t.waIds.length)) html += waTaskHTML(t);
     html += wsDonHTML(t, can);
     var advOpen = !!(t.campaign || (t.attachments || []).length || (t.eventIds || []).length);
     html += '<details class="ws-adv"' + (advOpen ? " open" : "") + '><summary>خيارات إضافية <small>تاريخ البدء، ربط فعالية، مرفقات</small></summary>';
@@ -19558,10 +19560,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     return h;
   }
+  function waTaskIds(t){ return t.waIds && t.waIds.length ? t.waIds : (t.waId ? [t.waId] : []); }
   function waTaskHTML(t){
     waLoad();
-    var w = (waUI.list || []).find(function(x){ return x.id === t.waId; });
-    return '<div class="ws-sec wa-in-task"><div class="ws-sec-head"><b>📲 منشور الواتساب</b></div>' + (w ? waCardHTML(w, { head: false }) : '<p class="ws-hint">جارٍ تحميل المنشور…</p>') + '</div>';
+    var ids = waTaskIds(t), ws_ = ids.map(function(id){ return (waUI.list || []).find(function(x){ return x.id === id; }); }).filter(Boolean);
+    return '<div class="ws-sec wa-in-task"><div class="ws-sec-head"><b>📲 ' + (ids.length > 1 ? "منشورات الواتساب اليوم (" + ids.length + ")" : "منشور الواتساب") + '</b></div>' +
+      (ws_.length ? ws_.map(function(w){ return waCardHTML(w, { head: ids.length > 1 }); }).join("") : '<p class="ws-hint">جارٍ تحميل المنشور…</p>') + '</div>';
   }
   function waFiles(w){
     return Promise.all((w.images || []).map(function(u, i){
@@ -19582,8 +19586,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(cur.status === "sent") return;
     db.collection("waPosts").doc(w.id).update({ status: "sent", sentAt: Date.now(), sentBy: currentUser.id, sentByName: currentUser.name || "" }).catch(function(e){ showToast("تعذّر الحفظ: " + ((e && e.code) || "")); });
     var t = w.taskId && ws.tasks && ws.tasks.find(function(x){ return x.id === w.taskId; });
-    if(t && t.status !== "done") wsMoveTask(t.id, "done"); // المهمة فيها «دعوة للتبرع» → تنضاف لأثر الإعلانات تلقائياً
-    showToast("✅ انتشر — " + (t ? "انشطبت المهمة وبدأ رصد التبرع" : "تسجّل"));
+    // المهمة تنشطب لما تنتشر كل منشورات يومها (المهمة فيها «دعوة للتبرع» → تنضاف لأثر الإعلانات تلقائياً)
+    var left = t ? waTaskIds(t).filter(function(id){ if(id === w.id) return false; var x = (waUI.list || []).find(function(y){ return y.id === id; }); return x && x.status !== "sent"; }) : [];
+    if(t && t.status !== "done" && !left.length) wsMoveTask(t.id, "done");
+    showToast("✅ انتشر — " + (!t ? "تسجّل" : left.length ? "باقي " + left.length + " منشور لهذا اليوم" : "انشطبت المهمة وبدأ رصد التبرع"));
   }
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-wa]"); if(!b || !currentUser) return;
@@ -19652,7 +19658,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140"/></label><p class="ms-note ad-wide">بعد ما تضبطها، اضغط على المشروع فوق.</p></div>' : '') +
         '</div>';
     }
-    var ads = adUI.ads;
+    var ads = adUI.ads && adUI.ads.filter(function(a){ return !a.dup; });
     if(!ads) h += '<p class="report-empty">جارٍ التحميل…</p>';
     else if(!ads.length) h += '<p class="report-empty">ما فيه إعلانات مسجّلة. سجّل أول إعلان لحظة نشره.</p>';
     else {
@@ -19692,6 +19698,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(at > Date.now() + 5 * 60000){ showToast("وقت النشر بالمستقبل"); return; }
       var meta = (adUI.meta && adUI.meta.projects) || {};
       var rec = { pid: pid, amt0c: Math.abs(Date.now() - at) < 20 * 60000 ? adNowAmt(pid) : null, title: (meta[pid] && meta[pid].t) || "", ch: (document.getElementById("adCh") || {}).value || "كل القنوات", at: at, note: ((document.getElementById("adNote") || {}).value || "").trim().slice(0, 140), by: currentUser.id, byName: currentUser.name || "", createdAt: Date.now(), done: false };
+      var dupA = (adUI.ads || []).find(function(a){ return a.pid === rec.pid && !a.dup && Math.abs((a.at || 0) - rec.at) < 6 * 3600e3; });
+      if(dupA){ showToast("هذا المشروع مسجّل له إعلان قبل " + Math.round(Math.abs(rec.at - dupA.at) / 60000) + " دقيقة — نفس القياس"); adUI.form = false; docRender(); return; }
       if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
