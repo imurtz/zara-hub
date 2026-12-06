@@ -843,6 +843,13 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.gift .s:nth-child(4n){border-left:0}
 .page.d-e.gift .s:nth-child(-n+8){border-bottom:.25mm solid #E6DED2}
 .page.d-e.gift .s img{max-height:8.6mm;max-width:84%}
+/* هوامش ٢ سم: غلاف المحتوى المصغَّر، ونصوص الصورة تبتعد ٢ سم عن حافة الورقة */
+.d-e .safe{left:0;top:0;width:210mm;height:150mm;transform-origin:0 0;pointer-events:none}
+.d-e .safe>*{position:absolute;pointer-events:auto}
+.d-e.month:not(.lay-w) .slogan{left:20mm;width:40mm;bottom:29mm;padding:0;align-items:flex-end;text-align:right}
+.d-e.month:not(.lay-w) .credit{padding-left:20mm;padding-right:4mm;padding-bottom:20mm;text-align:right}
+.d-e.month.lay-w .logo{left:20mm;top:20mm}
+.d-e.month.lay-w .credit{left:20mm}
 </style>
 </head>
 <body>
@@ -3468,7 +3475,17 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
    • اسم الموسم: سطر واحد؛ يصغر خطه فقط إن تجاوز عرضه، وارتفاع سطره ثابت فلا يتحرك ما تحته
    • جملة الموسم ورسالة الزائر: سطران دائماً، متساويا الطول بالكشيدة؛ يصغر الخط فقط إن تجاوزا العرض المتاح
    • عنوان الحملة بجانب الرمز: سطر واحد يصغر عند الحاجة */
-function fitE(root){if(!window.kashidaTwo||!root)return;
+/* هوامش أمان ٢ سم من كل الجهات: الصور والخلفيات تظل لين حافة الورقة، وباقي المحتوى يُصغَّر بنسبة موحّدة داخل ١٧×١١ سم.
+   [يسار، أعلى، يمين، أسفل] حدود المحتوى الأصلية لكل نوع صفحة، ثابتة حتى تبقى المواضع واحدة في كل الشهور */
+const SAFE_BLEED=/(^| )(pat|photo|her|her-fade|cv-art|cv-veil|bk-art)( |$)/;
+function safeE(root){if(!root)return;root.querySelectorAll(".page.d-e").forEach(pg=>{if(pg.querySelector(":scope>.safe"))return;
+ const c=pg.classList,w=c.contains("lay-w"),mo=c.contains("month");let b,al="c",top=20,bot=130;
+ if(mo&&w){b=[15,67,195,140];top=67}else if(mo){b=[78,13,195,134];al="r"}else if(c.contains("gift"))b=[15,11,195,142];else if(c.contains("cover"))b=[12,14,196,139];else if(c.contains("back"))b=[12,12,196,139];else return;
+ const sc=Math.min(170/(b[2]-b[0]),(bot-top)/(b[3]-b[1])),wd=(b[2]-b[0])*sc,tx=(al==="r"?190-wd:105-wd/2)-sc*b[0],ty=top-sc*b[1];
+ const sf=document.createElement("div");sf.className="safe";sf.style.transform=`translate(${tx}mm,${ty}mm) scale(${sc})`;
+ const kids=[...pg.children].filter(k=>{const n=typeof k.className==="string"?k.className:"";if(SAFE_BLEED.test(n))return false;if(mo&&!w&&/(^| )(credit|slogan)( |$)/.test(n))return false;if(mo&&w&&/(^| )(credit|logo)( |$)/.test(n))return false;return true});
+ if(!kids.length)return;pg.insertBefore(sf,kids[0]);kids.forEach(k=>sf.appendChild(k))})}
+function fitE(root){safeE(root);if(!window.kashidaTwo||!root)return;
  // القياس يتم على المقاس الطبيعي للصفحة: المعاينة مصغّرة (وقد تكون بمقياس صفر وهي مخفية) فيُلغى التصغير لحظة القياس
  const rig=root.closest&&root.closest("#rig"),rigT=rig?rig.style.transform:null;if(rig)rig.style.transform="none";
  try{fitE2(root)}finally{if(rig)rig.style.transform=rigT}}
