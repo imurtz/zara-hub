@@ -802,6 +802,10 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month.lay-w .meta span.en{font-size:2.2mm;white-space:nowrap}
 /* مصدر الصورة: على الصورة نفسها، أسفل يسارها، بكبسولة شفافة هادئة */
 .d-e.month.lay-w .credit{left:5mm;right:auto;top:auto;bottom:auto;top:56.4mm;padding:.7mm 2.6mm;border-radius:10mm;background:rgba(20,32,31,.38);color:rgba(255,255,255,.92);font-size:2.1mm;font-weight:500;text-align:left;backdrop-filter:blur(1mm)}
+
+/* رموز QR في مواضع ثابتة بكل الصفحات: ثلاثة أعمدة متساوية، والرمز في بداية كل عمود مهما طال النص */
+.d-e .dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3mm;justify-content:stretch}
+.d-e .dock .q{justify-self:start;min-width:0}
 </style>
 </head>
 <body>
