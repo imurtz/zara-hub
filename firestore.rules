@@ -23,7 +23,8 @@ service cloud.firestore {
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
         'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash',
-        'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds', 'waPosts'
+        'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds', 'waPosts',
+        'graves', 'cemeteryMeta'
       ]);
     }
 
@@ -106,6 +107,11 @@ service cloud.firestore {
         && request.resource.data.taken.diff(resource.data.get('taken', {})).removedKeys().size() == 0);
       allow delete: if isStaff();
     }
+
+    // المقبرة الرقمية: مواضع القبور وصورة الدرون — لمن فُتح له القسم فقط حالياً.
+    // عند إطلاق الصفحة العامة: تصير القراءة عامة (allow read: if true) والكتابة تبقى للقسم.
+    match /graves/{id} { allow read, write: if sec('cemetery'); }
+    match /cemeteryMeta/{id} { allow read, write: if sec('cemetery'); }
 
     // المناسبات الاجتماعية: تسجيل عام، والحذف وسلة المهملات لأصحاب القسم
     // المناسبات: التسجيل العام يدخل «بانتظار المراجعة» فقط، والصفحة العامة تعدّل موضع الصورة بس

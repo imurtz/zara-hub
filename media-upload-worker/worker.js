@@ -13,7 +13,8 @@ const PUBLIC_BASE_URL = "https://media.gzara.org";
 
 // المجلدات المسموح الرفع إليها — يمنع تخزين ملفات بمسارات عشوائية غير متوقعة
 // "reports": أصول التقريرين (صور بجودتها الأصلية وملفات) — تُرفع من خدمة «وثّق» بلا أي ضغط
-const ALLOWED_FOLDERS = ["events", "logos", "templates", "fonts", "reports"];
+// "cemetery": صور الدرون للمقبرة الرقمية وصور القبور والشواهد
+const ALLOWED_FOLDERS = ["events", "logos", "templates", "fonts", "reports", "cemetery"];
 
 // رُفع من 15 إلى 95 ميقابايت لصور الكاميرات الاحترافية بجودتها الأصلية (حد الطلب الواحد على الباقة المجانية 100)
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;

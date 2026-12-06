@@ -3500,6 +3500,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 15.5l4.5-4 3.5 3 3-2.5 6 5"/><circle cx="15.5" cy="9" r="1.4"/><path d="M7 3h10"/></svg></span>
       الصور التاريخية
     </div>
+    <div class="nav-tab" data-section="cemetery">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 6.5v6M9.5 8.8h5"/></svg></span>
+      المقبرة الرقمية
+    </div>
     <div class="nav-tab" data-section="stats">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/></svg></span>
       إحصائيات الزوار
@@ -3569,6 +3573,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     <!-- ===== الصور التاريخية — ما يرفعه الأهالي من gzara.org/turath، محفوظ في zara-cv ===== -->
     <div class="section-view" id="view-heritage">
       <div id="htRoot"></div>
+    </div>
+    <!-- ===== المقبرة الرقمية — خريطة المقبرة من صورة الدرون وتحديد القبور وربطها بالوفيات. الكود في Login/cemetery.js ===== -->
+    <div class="section-view" id="view-cemetery">
+      <div id="cemRoot"></div>
     </div>
     <!-- ===== أوامر صرف ← المبنى الإداري ===== -->
     <div class="section-view" id="view-bldg">
@@ -3954,6 +3962,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "photos", label: "معالجة الصور" },
     { key: "labels", label: "ملصقات الملفات" },
     { key: "heritage", label: "الصور التاريخية" },
+    { key: "cemetery", label: "المقبرة الرقمية" },
     { key: "stats", label: "إحصائيات الزوار", adminOnly: true },
     { key: "suggest", label: "صندوق المقترحات", adminOnly: true }
   ];
@@ -4155,6 +4164,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(activeSectionNow === "roster") rsRender();
     if(activeSectionNow === "photos") phRender();
     if(activeSectionNow === "labels") lbRender();
+    if(activeSectionNow === "cemetery") cemOpen();
     if(activeSectionNow === "sponsor") spRender();
     if(activeSectionNow === "cv") cvOpen();
     if(activeSectionNow === "events"){
@@ -4214,6 +4224,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "heritage", label: "الصور التاريخية — العوامية والقطيف", perms: [
       { k: "heritage.view", l: "فتح القسم واستعراض الصور وتنزيل الأصل" },
       { k: "heritage.manage", l: "اعتماد الصور وتعديل بياناتها وحذفها" }
+    ] },
+    { key: "cemetery", label: "المقبرة الرقمية — خريطة مقبرة العوامية", perms: [
+      { k: "cemetery.view", l: "فتح القسم واستعراض الخريطة والقبور" },
+      { k: "cemetery.edit", l: "تحديد القبور على الخريطة وتعديل بياناتها وصورها" },
+      { k: "cemetery.manage", l: "رفع صورة الدرون وإعدادات المقبرة وحذف القبور" }
     ] },
     { key: "calendars", label: "التقاويم الميلادية", perms: [
       { k: "calendars.view", l: "فتح القسم واستعراض التقاويم المعتمدة" },
@@ -5202,6 +5217,32 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   });
   document.addEventListener("change", function(ev){ var i = ev.target.closest && ev.target.closest("#sgRoot [data-sg-note]"); if(i) sgSave(i.getAttribute("data-sg-note"), { note: i.value.trim() }); });
 
+  // ===== المقبرة الرقمية: الكود كامل في Login/cemetery.js ويُحمَّل عند فتح القسم أول مرة فقط =====
+  // الجسر يعطي الملف ما يحتاجه من اللوحة (قاعدة البيانات، المستخدم، الصلاحيات، الرفع) بدون ما يلمس باقي الكود
+  window.ZaraCem = {
+    db: function(){ return db; },
+    user: function(){ return currentUser; },
+    can: function(p){ return can(p); },
+    esc: function(s){ return escapeHTML(s); },
+    toast: function(m){ showToast(m); },
+    upload: function(blob){
+      return fetch(MEDIA_UPLOAD_ENDPOINT, { method: "POST", headers: { "Content-Type": blob.type || "image/jpeg", "X-Folder": "cemetery" }, body: blob })
+        .then(function(r){ if(!r.ok) throw new Error("upload_" + r.status); return r.json(); })
+        .then(function(j){ if(!j || !j.url) throw new Error("upload_nourl"); return j.url; });
+    }
+  };
+  var _cemLoading = null;
+  function cemOpen(){
+    if(!currentUser || !can("cemetery.view")) return;
+    if(window.ZaraCemApp){ window.ZaraCemApp.open(); return; }
+    var root = document.getElementById("cemRoot");
+    if(root && !root.innerHTML) root.innerHTML = '<div class="cv-card">جارٍ تحميل خريطة المقبرة…</div>';
+    if(_cemLoading) return;
+    _cemLoading = new Promise(function(ok, bad){ var sc = document.createElement("script"); sc.src = "/Login/cemetery.js?v=1"; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); })
+      .then(function(){ window.ZaraCemApp.open(); })
+      .catch(function(){ _cemLoading = null; if(root) root.innerHTML = '<div class="cv-card">تعذّر تحميل قسم المقبرة — حدّث الصفحة.</div>'; });
+  }
+
   // ===== الصور التاريخية: صور قديمة للعوامية والقطيف يرفعها الأهالي من gzara.org/turath — محفوظة في zara-cv (R2 خاص) =====
   var HT_ST = [["new", "جديدة"], ["approved", "معتمدة للأرشيف"], ["rejected", "مستبعدة"]];
   var htUI = { rows: null, f: "all", q: "", err: "", manage: false, th: {}, lim: 60, cur: null, full: {} };
@@ -5439,7 +5480,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { k: "media", l: "المناسبات والإعلام", ic: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M3.5 16l5-4.5 4 3.5 2.5-2 5 4"/>', s: ["events", "designs", "photos"] },
     { k: "cal", l: "التقويم", ic: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8.5 14h2M13.5 14h2M8.5 17h2"/>', s: ["calendars", "sponsor"] },
     { k: "prog", l: "البرامج والمالية", ic: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M16 7.5h4.5M16 11h4.5M17.5 14.5h3"/>', s: ["roster", "cv", "bldg"] },
-    { k: "archive", l: "الأرشفة", ic: '<rect x="8" y="3" width="8" height="18" rx="1.5"/><path d="M8 7.5h8M10 11v5M14 11v5"/>', s: ["labels", "heritage"] },
+    { k: "archive", l: "الأرشفة", ic: '<rect x="8" y="3" width="8" height="18" rx="1.5"/><path d="M8 7.5h8M10 11v5M14 11v5"/>', s: ["labels", "heritage", "cemetery"] },
     { k: "stats", l: "الإحصائيات", ic: '<path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>', s: ["stats", "suggest"] }
   ];
   var navgOpen = "";
@@ -5505,6 +5546,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(tab.dataset.section === "stats") stOpen();
       if(tab.dataset.section === "suggest") sgOpen();
       if(tab.dataset.section === "heritage") htOpen();
+      if(tab.dataset.section === "cemetery") cemOpen();
     });
   });
 
