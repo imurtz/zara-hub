@@ -328,7 +328,7 @@ async function bufferSync(env, nowMs) {
   }
   const writes = [], wr = (p, f, mask) => Object.assign({ update: { name: "projects/" + PROJECT + "/databases/(default)/documents/" + p, fields: f } }, mask ? { updateMask: { fieldPaths: Object.keys(f) } } : {});
   const existing = {}; (await list(env, "waPosts")).forEach(w => { existing[w._id] = w; });
-  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.role === "admin" && s.active);
+  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.id === "admin-1" && s.active) || staff.find(s => s.role === "admin" && s.active);
   const dues = posts.map(p => p && p.dueAt).filter(Boolean).sort();
   const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0, variant: dbg.v, errs: dbg.errs.slice(0, 3), firstDue: dues[0] || "", lastDue: dues[dues.length - 1] || "" };
   for (const key in groups) {
