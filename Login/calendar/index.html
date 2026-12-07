@@ -3668,7 +3668,7 @@ const demo=(mo,m)=>{const x=SPX[mo],L=x&&SPL[x.url];return Object.assign({},m,{s
    الشعار يُقصّ من الهوامش الفارغة (أبيض أو شفاف) ليظهر بحجمه الحقيقي، وملف PDF تُرسم صفحته الأولى صورةً */
 const SPX={},SPL={};let SPR=[],SPT={};
 function spSync(){const by={};SPR.forEach(r=>{by[r.id]=r});
- for(let i=1;i<=12;i++){const r=by[SPT[String(i)]];if(r&&r.status!=="cancelled"&&r.logoUrl){SPX[i]={org:r.org||"",url:r.logoUrl,pdf:r.logoType==="application/pdf"||/\.pdf(\?|$)/i.test(r.logoUrl)};spLogo(SPX[i])}else delete SPX[i]}
+ for(let i=1;i<=12;i++){const r=by[SPT[String(i)]];if(r&&r.status!=="cancelled"&&r.logoUrl){if(SP_FIXM[i]&&!SP_FIX[r.logoUrl])SP_FIX[r.logoUrl]=SP_FIXM[i];SPX[i]={org:r.org||"",url:r.logoUrl,pdf:r.logoType==="application/pdf"||/\.pdf(\?|$)/i.test(r.logoUrl)};spLogo(SPX[i])}else delete SPX[i]}
  drawPreview()}
 function spScript(u){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
 let PDFJS=null;
@@ -3698,6 +3698,7 @@ function spSplit(c){const W=c.width,H=c.height;if(W/H>2.2||H<40)return c;const d
  g.drawImage(ic,o.width-ic.width,0);g.drawImage(tx,0,(Hi-th)/2,tw,th);return o}
 function spTrim(c){c=spSplit(spCrop(c));return{src:c.toDataURL("image/png"),r:c.width/c.height}}
 // شعارات جُهِّزت يدوياً لتملأ مستطيل الراعي (رمز يميناً واسم يساراً، بلا إطار ولا خلفية) — تُستخدم ما دام الراعي لم يغيّر ملف شعاره
+const SP_FIXM={3:"sponsors/alzad.png"};
 const SP_FIX={"https://media.gzara.org/logos/29e50ca2-d107-4a7e-b62e-bff67872d423.pdf":"sponsors/inout.png","https://media.gzara.org/logos/23e23e35-257e-467f-bd36-ffe408a466e8.pdf":"sponsors/tayeb.png","https://media.gzara.org/logos/6d51ea73-28c1-4a8b-8532-01afaeed48f4.jpg":"sponsors/dunya.png","https://media.gzara.org/logos/b7ddba40-fa26-4b15-9131-7075ab75f40e.png":"sponsors/arab-advance.png?v=2","https://media.gzara.org/logos/fb6b7751-e791-45c8-b49c-466719581bfe.png":"sponsors/asdaf.png?v=2"};
 function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};const fx=SP_FIX[x.url];
  const src=fx||(BRIDGE&&BRIDGE.logoMap&&BRIDGE.logoMap[x.url])||x.url,pdf=x.pdf&&!fx;
