@@ -3598,7 +3598,7 @@ function fitE2(root){
 
 /* رمز الراعي: في الأشهر المرعية يحلّ محل رمز حملة الشهر (الأصفر) ويوجّه لحساب الراعي عبر رابط Bitly ثابت على awamiach.com
    — لتغيير الوجهة عدّل الرابط في Bitly لا هنا. الأشهر بلا رابط هنا تبقى على رمز الحملة الأصفر */
-const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
+const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],3:["cal27-sp03","الزاد الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
 const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>صفحة الراعي</small><b>${esc(x[1])}</b><span>تابعهم على إنستغرام</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
