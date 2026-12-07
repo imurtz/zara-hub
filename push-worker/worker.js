@@ -117,13 +117,15 @@ function inQuiet(p, hm) {
   if (!p.quiet) return false;
   return p.quietFrom <= p.quietTo ? (hm >= p.quietFrom && hm < p.quietTo) : (hm >= p.quietFrom || hm < p.quietTo);
 }
+// الموظفين والأجهزة والإعدادات تتغير نادراً → نخزنها 20 دقيقة بدل قراءتها كل مرة (حصة Firebase المجانية 50 ألف قراءة/يوم)
+const CACHE = {}; async function cached(env, col) { const c = CACHE[col]; if (c && Date.now() - c.at < 20 * 60000) return c.rows; const rows = await list(env, col); CACHE[col] = { at: Date.now(), rows }; return rows; }
 async function run(env, nowMs) {
   const L = local(nowMs);
   const state = await fs(env, "/pushState/cron");
   const last = state && state.fields && state.fields.last ? +state.fields.last.integerValue : nowMs - 60000;
   const from = Math.max(last, nowMs - 10 * 60000), to = nowMs;
   const [tasks, events, metas, tokens, staffIdx, logDoc] = await Promise.all([
-    query(env, "wsTasks", "dueDate", L.date), query(env, "wsEvents", "date", L.date), list(env, "wsMeta"), list(env, "pushTokens"), list(env, "staffIndex"),
+    query(env, "wsTasks", "dueDate", L.date), query(env, "wsEvents", "date", L.date), cached(env, "wsMeta"), cached(env, "pushTokens"), cached(env, "staffIndex"),
     fs(env, "/pushLog/" + L.date)
   ]);
   const sentLog = logDoc && logDoc.fields ? obj(logDoc.fields) : {};
@@ -369,7 +371,7 @@ async function staffFromReq(env, req) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
+    if (+local(Date.now()).hm.slice(3) % 5 === 0) ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
     ctx.waitUntil(donTick(env, Date.now()).catch(e => console.error("don", e && e.message)));
     if (local(Date.now()).hm.slice(3) === "07") ctx.waitUntil(bufferSync(env, Date.now()).catch(e => console.error("buffer", e && e.message)));
   },
