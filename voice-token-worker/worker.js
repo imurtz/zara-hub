@@ -103,13 +103,17 @@ async function ask(req, env, emp) {
   const ctx = JSON.stringify(b.ctx || {}).slice(0, 14000);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-8).map(h => ({ role: h.role === "assistant" ? "assistant" : "user", content: String(h.content || "").slice(0, 1200) }));
   const messages = [{ role: "system", content: sysPrompt(me) + "\n\nبيانات الموظف الحالية (JSON):\n" + ctx }].concat(hist, [{ role: "user", content: text }]);
-  const model = env.AI_MODEL || AI_MODEL;
-  let raw = "", plan = null;
-  for (let i = 0; i < 2 && !plan; i++) {
-    const r = await env.AI.run(model, /gpt-oss/.test(model) ? { input: messages, reasoning: { effort: "low" } } : { messages, max_tokens: 900 });
-    raw = pickText(r); plan = parsePlan(raw);
+  // النموذج الأساسي ثم بديل احتياطي لو تعثّر أو رجّع رد غير صالح
+  const models = [env.AI_MODEL || AI_MODEL, "@cf/meta/llama-4-scout-17b-16e-instruct"];
+  let plan = null, err = "";
+  for (const model of models) {
+    try {
+      const r = await env.AI.run(model, /gpt-oss/.test(model) ? { input: messages, reasoning: { effort: "low" } } : { messages, max_tokens: 900 });
+      plan = parsePlan(pickText(r));
+    } catch (e) { err = String((e && e.message) || e).slice(0, 120); }
+    if (plan) break;
   }
-  if (!plan) return { status: 200, body: { say: "ما فهمت عليك زين، عيد الطلب بصيغة ثانية؟", actions: [], choices: [] } };
+  if (!plan) return { status: 200, body: { say: "ما فهمت عليك زين، عيد الطلب بصيغة ثانية؟", actions: [], choices: [], err } };
   return { status: 200, body: cleanPlan(plan) };
 }
 
