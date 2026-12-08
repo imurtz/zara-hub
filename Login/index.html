@@ -2130,6 +2130,16 @@
     .ev-sender-td{white-space:nowrap;}
   }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
+  /* بطاقات الإعلانات: عنوان + 3 أرقام رئيسية (قبل / بعد 24 ساعة / الفارق) + سطر تفاصيل صغير */
+  .adl{display:flex; flex-direction:column; gap:10px;}
+  .adl-i{border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 18px; align-items:center;}
+  .adl-t{min-width:0;} .adl-t b{display:block; font-size:15px; color:var(--ink);} .adl-t small{display:block; color:var(--ink-soft); font-size:11.5px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;}
+  .adl-n{display:flex; gap:8px;} .adl-n div{min-width:96px; background:var(--bg-soft,#f5f8f7); border-radius:10px; padding:6px 10px; text-align:center;}
+  .adl-n span{display:block; font-size:11px; color:var(--ink-soft);} .adl-n b{font-size:16px; font-variant-numeric:tabular-nums;} .adl-n .adl-d{background:#eaf5ec;} .adl-n .adl-d b{color:#2e7d32;} .adl-n .adl-d.neg{background:#fbeeee;} .adl-n .adl-d.neg b{color:#A93226;}
+  .adl-n em{font-style:normal; font-size:12px; color:var(--ink-soft);}
+  .adl-x{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12px; color:var(--ink-soft); border-top:1px dashed var(--line); padding-top:7px; align-items:center;}
+  .adl-x b{color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums;} .adl-x .ws-dx{margin-inline-start:auto;}
+  @media(max-width:640px){ .adl-i{grid-template-columns:minmax(0,1fr);} .adl-t{min-width:0;} .adl-n div{min-width:0; flex:1;} }
   .ws-staff-sub{font-size:11.5px; font-weight:600; color:var(--teal-dark); margin:6px 4px 2px;}
   .ws-staff-ev{cursor:default;}
   .ws-staff{border:1px solid var(--line); border-radius:14px; padding:8px 12px; margin-bottom:8px; background:#fff;}
@@ -18289,12 +18299,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!d.on) return html + '</div>';
     if(d.adId){
       var ad = (adUI.ads || []).find(function(a){ return a.id === d.adId; }) || {}, nm = (meta[d.pid] && meta[d.pid].t) || d.title || "";
-      var b0 = adBefore(ad), small = function(h){ var v = ad["r" + h]; return v != null ? "+" + adNum(v) : (Date.now() < d.at + h * 3600e3 ? "⏳" : "…"); };
+      var b0 = adBefore(ad), small = function(h){ var v = ad["r" + h]; return v != null ? adNum(v) : (Date.now() < d.at + h * 3600e3 ? "⏳" : "…"); };
       return html + '<p class="ws-hint">انتشرت «' + escapeHTML(nm) + '» ' + wsFmtTime(d.at) + ' — الرصد النهائي تلقائي بعد 24 ساعة (' + wsFmtTime(d.at + 864e5) + ').</p><div class="ws-roi">' +
         '<div><span>قبل النشر</span><b>' + (b0 != null ? adNum(b0) : "—") + '</b></div>' +
         '<div><span>بعد 24 ساعة</span><b>' + (ad.amt24 != null ? adNum(ad.amt24) : "⏳") + '</b></div>' +
-        '<div><span>الفارق</span><b class="' + (ad.r24 != null ? "up" : "") + '">' + (ad.r24 != null ? "+" + adNum(ad.r24) : "⏳") + '</b></div>' +
-        '<div><span>الأثر فوق المعدل</span><b>' + (ad.r24 != null && ad.base24 != null ? (ad.r24 - ad.base24 >= 0 ? "+" : "") + adNum(ad.r24 - ad.base24) : "—") + '</b></div></div>' +
+        '<div><span>الفارق</span><b class="' + (ad.r24 != null ? "up" : "") + '">' + (ad.r24 != null ? adNum(ad.r24) : "⏳") + '</b></div>' +
+        '<div><span>الأثر فوق المعدل</span><b>' + (ad.r24 != null && ad.base24 != null ? adNum(ad.r24 - ad.base24) : "—") + '</b></div></div>' +
         '<p class="ws-hint">بعد ساعة: ' + small(1) + ' · بعد 6 ساعات: ' + small(6) + '</p></div>';
     }
     var pid = d.pid || wsDonGuess(t);
@@ -19689,23 +19699,27 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!ads) h += '<p class="report-empty">جارٍ التحميل…</p>';
     else if(!ads.length) h += '<p class="report-empty">ما فيه إعلانات مسجّلة. سجّل أول إعلان لحظة نشره.</p>';
     else {
-      var now = Date.now(), cell = function(ad, hh){
+      var clock = function(t){ var x = new Date(t); return wsFmtClock((x.getHours() < 10 ? "0" : "") + x.getHours() + ":" + (x.getMinutes() < 10 ? "0" : "") + x.getMinutes()); };
+      var part = function(ad, hh, lbl){
         var v = ad["r" + hh];
-        if(v !== undefined && v !== null) return '<b class="ad-up">+' + adNum(v) + '</b>';
-        if(now < ad.at + hh * 3600e3) return '<small>⏳ ' + wsFmtClock((function(t){ var x = new Date(t); return (x.getHours() < 10 ? "0" : "") + x.getHours() + ":" + (x.getMinutes() < 10 ? "0" : "") + x.getMinutes(); })(ad.at + hh * 3600e3)) + '</small>';
-        return '<small>…</small>';
+        if(v !== undefined && v !== null) return '<span>' + lbl + ': <b>' + adNum(v) + '</b></span>';
+        if(Date.now() < ad.at + hh * 3600e3) return '<span>' + lbl + ': ⏳ ' + clock(ad.at + hh * 3600e3) + '</span>';
+        return '';
       };
-      h += '<div class="ad-tbl"><table><thead><tr><th>الإعلان</th><th>قبل النشر</th><th>بعد 24 ساعة</th><th>الفارق</th><th>بعد ساعة · 6 ساعات</th><th>المعدل الطبيعي/يوم</th><th>الأثر</th><th></th></tr></thead><tbody>' +
-        ads.map(function(ad){
-          var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null;
-          return '<tr><td><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(ad.ch || "") + ' · ' + adFmtAt(ad.at) + (ad.note ? ' · ' + escapeHTML(ad.note) : '') + (ad.byName ? ' · ' + escapeHTML(ad.byName) : '') + '</small>' + (ad.note && /لقطة/.test(ad.note) ? '' : '') + '</td>' +
-            '<td>' + (adBefore(ad) != null ? '<b>' + adNum(adBefore(ad)) + '</b>' : '—') + '</td>' +
-            '<td>' + (ad.amt24 != null ? '<b>' + adNum(ad.amt24) + '</b>' : (Date.now() < ad.at + 864e5 ? '<small>⏳ يُرصد ' + adFmtAt(ad.at + 864e5) + '</small>' : '<small>…</small>')) + '</td>' +
-            '<td>' + cell(ad, 24) + '</td><td>' + cell(ad, 1) + ' ' + cell(ad, 6) + '</td>' +
-            '<td>' + (ad.base24 != null ? adNum(ad.base24) : (ad.done ? '<small>بعد أسبوع من الرصد</small>' : '—')) + '</td>' +
-            '<td>' + (lift === null ? '—' : '<b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + (lift >= 0 ? "+" : "") + adNum(lift) + '</b>') + '</td>' +
-            '<td>' + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</td></tr>';
-        }).join("") + '</tbody></table></div><p class="ms-note">«الأثر» = اللي انجمع خلال 24 ساعة بعد الإعلان ناقص المعدل الطبيعي لليوم (متوسط آخر 7 أيام قبله).</p>';
+      h += '<div class="adl">' + ads.map(function(ad){
+        var before = adBefore(ad), after = ad.amt24, diff = ad.r24 != null ? ad.r24 : (after != null && before != null ? after - before : null);
+        var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null, waiting = after == null && Date.now() < ad.at + 864e5;
+        var sub = [ad.ch || "", adFmtAt(ad.at), ad.byName || ""].filter(Boolean).join(" · ");
+        return '<div class="adl-i"><div class="adl-t"><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(sub) + '</small>' +
+            (ad.note ? '<small title="' + escapeHTML(ad.note) + '">' + escapeHTML(ad.note) + '</small>' : '') + '</div>' +
+          '<div class="adl-n"><div><span>قبل النشر</span><b>' + adNum(before) + '</b></div>' +
+            '<div><span>بعد 24 ساعة</span>' + (after != null ? '<b>' + adNum(after) + '</b>' : '<em>' + (waiting ? '⏳ يُرصد ' + adFmtAt(ad.at + 864e5) : '…') + '</em>') + '</div>' +
+            '<div class="adl-d' + (diff != null && diff < 0 ? ' neg' : '') + '"><span>الفارق</span>' + (diff != null ? '<b>' + adNum(Math.abs(diff)) + '</b>' : '<em>—</em>') + '</div></div>' +
+          '<div class="adl-x">' + part(ad, 1, "بعد ساعة") + part(ad, 6, "بعد 6 ساعات") +
+            (ad.base24 != null ? '<span>المعدل الطبيعي لليوم: <b>' + adNum(ad.base24) + '</b></span><span>الأثر الصافي: <b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + adNum(Math.abs(lift)) + (lift < 0 ? ' أقل من المعتاد' : '') + '</b></span>'
+              : (after != null ? '<span>الأثر الصافي يظهر بعد أسبوع من الرصد</span>' : '')) +
+            ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</div></div>';
+      }).join("") + '</div><p class="ms-note">«الفارق» = كم زاد المبلغ خلال 24 ساعة من النشر. «الأثر الصافي» = الفارق ناقص المعدل الطبيعي لليوم (متوسط آخر 7 أيام قبله).</p>';
     }
     h += '</div>';
     // المبالغ الحالية
