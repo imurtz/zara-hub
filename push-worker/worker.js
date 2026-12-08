@@ -267,7 +267,7 @@ async function donTick(env, nowMs) {
         up.base24 = wk === null ? null : Math.round((base - wk) / 7);
         up.done = true;
         const nm = names[ad.pid] || ad.title || "المشروع", extra = up.base24 === null ? "" : " (المعدل الطبيعي ليوم " + up.base24.toLocaleString("en") + ")";
-        const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "قبل " + base.toLocaleString("en") + " ← بعد 24 ساعة " + up.amt24.toLocaleString("en") + " · الفارق +" + up.r24.toLocaleString("en") + " ريال" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
+        const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "قبل " + base.toLocaleString("en") + " ← بعد 24 ساعة " + up.amt24.toLocaleString("en") + " · الفارق " + up.r24.toLocaleString("en") + " ريال" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
         for (const uid of [...new Set(admins.concat(ad.by ? [ad.by] : []))]) await sendUser(env, tokens, uid, msg);
       }
     }
