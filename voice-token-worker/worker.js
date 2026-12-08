@@ -143,7 +143,8 @@ async function quotaOk(env) {
   try {
     const r = await fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": env.ELEVENLABS_API_KEY } });
     const d = await r.json();
-    QUOTA = { at: Date.now(), ok: r.ok && d.character_count < 0.9 * d.character_limit && d.status !== "past_due" };
+    // نوقف الصوت فقط لو تأكدنا إن الرصيد قارب يخلص؛ لو المفتاح ما يسمح بقراءة الاشتراك نكمل عادي
+    QUOTA = { at: Date.now(), ok: !(r.ok && (d.character_count >= 0.9 * d.character_limit || d.status === "past_due")) };
   } catch (e) { QUOTA = { at: Date.now(), ok: true }; }
   return QUOTA.ok;
 }
@@ -161,7 +162,7 @@ async function speak(req, env, h) {
     method: "POST", headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
     body: JSON.stringify({ text, model_id: "eleven_flash_v2_5", language_code: "ar" })
   });
-  if (!r.ok) { if (r.status === 401 || r.status === 402 || r.status === 429) QUOTA = { at: Date.now(), ok: false }; return json({ error: "tts " + r.status }, 502, h); }
+  if (!r.ok) { const why = (await r.text()).slice(0, 200); console.log(JSON.stringify({ tts_error: r.status, why })); if (r.status === 402) QUOTA = { at: Date.now() - 25 * 60000, ok: false }; return json({ error: "tts " + r.status }, 502, h); }
   const a = await r.arrayBuffer();
   await cache.put(key, new Response(a, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=2592000" } }));
   return new Response(a, { headers: Object.assign({ "Content-Type": "audio/mpeg", "X-Cache": "miss" }, h) });
