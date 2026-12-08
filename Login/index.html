@@ -2138,14 +2138,14 @@
     .ev-sender-td{white-space:nowrap;}
   }
   .ws-arch{background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin-top:12px;}
-  .ws-arch-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px;} .ws-arch-head span{color:var(--ink-soft); font-size:12.5px;}
+  .ws-arch-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;} .ws-arch-meta{display:flex; gap:6px; align-items:center; color:var(--ink-soft); font-size:12.5px;} .ws-arch-del{color:#A93226 !important;}
   .ws-arch-tools{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px;} .ws-arch-tools input{flex:1 1 220px; min-width:0; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; font-size:14px;}
   .ws-arch-m h4{margin:14px 0 6px; font-size:13px; color:var(--ink-soft);}
   .ws-arch-i{display:flex; align-items:center; gap:8px; border-bottom:1px dashed var(--line); padding:6px 0;}
   .ws-arch-main{flex:1; min-width:0; display:flex; gap:12px; align-items:center; border:0; background:none; text-align:start; cursor:pointer; padding:4px 0; font:inherit; color:inherit;}
   .ws-arch-d{flex-shrink:0; width:46px; text-align:center; background:#f3f6f5; border-radius:10px; padding:4px 0;} .ws-arch-d b{display:block; font-size:17px; line-height:1.2;} .ws-arch-d small{font-size:10.5px; color:var(--ink-soft);}
   .ws-arch-t{min-width:0;} .ws-arch-t b{display:block; font-size:14.5px;} .ws-arch-t small{display:block; font-size:12px; color:var(--ink-soft);} .ws-arch-t .ws-arch-x{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  @media(max-width:620px){ .ws-arch{padding:12px;} .ws-arch-i .ws-pill{padding:6px 10px; font-size:12px;} }
+  @media(max-width:620px){ .ws-arch{padding:12px;} .ws-arch-i{flex-wrap:wrap;} .ws-arch-main{flex-basis:100%;} .ws-arch-i .ws-pill{padding:6px 10px; font-size:12px;} }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   /* بطاقات الإعلانات: عنوان + 3 أرقام رئيسية (قبل / بعد 24 ساعة / الفارق) + سطر تفاصيل صغير */
   .adl{display:flex; flex-direction:column; gap:10px;}
@@ -17902,12 +17902,57 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       m.style.display = any ? "" : "none";
     });
   });
+  function wsArchiveList(){
+    var q = String(wsUI.arQ || "").trim(), cat = wsUI.arCat || "";
+    return ws.events.filter(wsEvEnded).filter(function(e){ return (!cat || (e.category || "فعالية") === cat) && (!q || ((e.title || "") + " " + (e.details || "")).indexOf(q) > -1); })
+      .sort(function(a, b){ return (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")); });
+  }
+  function wsEvAudTxt(e){ var a = e.aud || []; return a.indexOf("all") > -1 ? "كل الموظفين" : a.map(function(id){ return wsEmpName(id) || ""; }).filter(Boolean).join("، ") || "صاحبها"; }
+  var WS_WD = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"], WS_MON = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  function wsArchiveXlsx(){
+    if(typeof window.XLSX === "undefined"){ showToast("مكتبة Excel لسه تتحمّل، جرّب بعد ثواني"); return; }
+    var list = wsArchiveList(); if(!list.length){ showToast("ما فيه مناسبات للتصدير"); return; }
+    var rows = list.slice().reverse().map(function(e, i){ var d = new Date(e.date + "T00:00:00"); return { "م": i + 1, "التاريخ": e.date, "اليوم": WS_WD[d.getDay()], "الوقت": wsIsTime(e.time) ? wsFmtClock(e.time) : "", "المناسبة": e.title || "", "النوع": e.category || "فعالية", "التفاصيل": e.details || "", "لمن": wsEvAudTxt(e), "أضافها": wsEmpName(e.createdBy) || "" }; });
+    var sh = window.XLSX.utils.json_to_sheet(rows);
+    sh["!cols"] = [{ wch: 5 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 34 }, { wch: 12 }, { wch: 60 }, { wch: 22 }, { wch: 18 }];
+    var wb = window.XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+    window.XLSX.utils.book_append_sheet(wb, sh, "أرشيف المناسبات");
+    window.XLSX.writeFile(wb, "أرشيف-الفعاليات-والتذكيرات-" + toISODate(new Date()) + ".xlsx");
+  }
+  // تقرير A4 جاهز للطباعة أو «حفظ PDF»: ملخص بالأرقام والأنواع، ثم جدول مرتب بالشهور يتمدد حسب المحتوى
+  function wsArchivePdf(){
+    var list = wsArchiveList(); if(!list.length){ showToast("ما فيه مناسبات للتقرير"); return; }
+    var w = window.open("", "_blank"); if(!w){ showToast("المتصفح منع فتح نافذة التقرير — اسمح بالنوافذ المنبثقة"); return; }
+    var asc = list.slice().reverse(), first = asc[0].date, lastD = asc[asc.length - 1].date, cats = {};
+    asc.forEach(function(e){ var c = e.category || "فعالية"; cats[c] = (cats[c] || 0) + 1; });
+    var fd = function(x){ var d = new Date(x + "T00:00:00"); return d.getDate() + " " + WS_MON[d.getMonth()] + " " + d.getFullYear(); };
+    var filt = [wsUI.arCat ? "النوع: " + wsUI.arCat : "", wsUI.arQ ? "بحث: «" + wsUI.arQ + "»" : ""].filter(Boolean).join(" · ");
+    var body = "", mk = "";
+    asc.forEach(function(e){
+      var k = e.date.slice(0, 7), d = new Date(e.date + "T00:00:00");
+      if(k !== mk){ if(mk) body += '</tbody></table>'; mk = k; body += '<h2>' + WS_MON[d.getMonth()] + ' ' + d.getFullYear() + '</h2><table><thead><tr><th style="width:17%">التاريخ</th><th style="width:28%">المناسبة</th><th style="width:11%">النوع</th><th>التفاصيل</th></tr></thead><tbody>'; }
+      body += '<tr><td><b>' + d.getDate() + ' ' + WS_MON[d.getMonth()] + '</b><small>' + WS_WD[d.getDay()] + (wsIsTime(e.time) ? ' · ' + wsFmtClock(e.time) : '') + '</small></td><td><b>' + escapeHTML(e.title || "") + '</b><small>' + escapeHTML(wsEvAudTxt(e)) + '</small></td><td><span class="tag">' + escapeHTML(e.category || "فعالية") + '</span></td><td class="det">' + (e.details ? escapeHTML(e.details) : '<span class="mute">—</span>') + '</td></tr>';
+    });
+    body += '</tbody></table>';
+    w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير أرشيف الفعاليات والتذكيرات</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet"><style>' +
+      '@page{size:A4;margin:14mm 12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#141c1b;margin:0;padding:0;font-size:11pt;line-height:1.6}' +
+      '.wrap{max-width:186mm;margin:0 auto;padding:10px 0}.bar0{position:sticky;top:0;background:#fff;padding:10px 0;text-align:left;border-bottom:1px solid #e3e9e7;margin-bottom:12px}.bar0 button{font:600 14px inherit;background:#324c4b;color:#fff;border:0;border-radius:999px;padding:9px 18px;cursor:pointer}' +
+      '.hd{background:#324c4b;color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:12px}.hd small{color:#e8cfaf;font-size:10pt}.hd h1{margin:2px 0 4px;font-size:19pt}.hd p{margin:0;color:#d5e0df;font-size:10pt}' +
+      '.kp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.kp div{flex:1 1 90px;border:1px solid #e3e9e7;border-radius:12px;padding:8px 12px;background:#f6f8f7}.kp b{display:block;font-size:16pt;color:#324c4b}.kp span{font-size:9.5pt;color:#5d6b69}' +
+      'h2{font-size:12.5pt;color:#324c4b;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid #e8cfaf;break-after:avoid}table{width:100%;border-collapse:collapse;font-size:10pt}thead{display:table-header-group}th{background:#eef3f2;color:#324c4b;text-align:start;padding:6px 8px;font-weight:700}td{border-bottom:1px solid #e3e9e7;padding:7px 8px;vertical-align:top}tr{break-inside:avoid}td small{display:block;color:#5d6b69;font-size:9pt}td.det{white-space:pre-wrap}.tag{display:inline-block;background:#f3ece2;color:#7a5a3a;border-radius:999px;padding:1px 9px;font-size:9pt}.mute{color:#9aa7a5}' +
+      '.ft{margin-top:18px;font-size:9pt;color:#7b8886;text-align:center}@media print{.bar0{display:none}.wrap{padding:0}}' +
+      '</style></head><body><div class="wrap"><div class="bar0"><button onclick="window.print()">طباعة / حفظ PDF</button></div>' +
+      '<div class="hd"><small>جمعية العوامية الخيرية · بوابة زارة</small><h1>تقرير أرشيف الفعاليات والتذكيرات</h1><p>من ' + fd(first) + ' إلى ' + fd(lastD) + (filt ? ' · ' + escapeHTML(filt) : '') + '</p></div>' +
+      '<div class="kp"><div><b>' + asc.length + '</b><span>مناسبة</span></div>' + Object.keys(cats).sort(function(a, b){ return cats[b] - cats[a]; }).map(function(c){ return '<div><b>' + cats[c] + '</b><span>' + escapeHTML(c) + '</span></div>'; }).join("") + '</div>' +
+      body + '<p class="ft">صدر من بوابة زارة · ' + fd(toISODate(new Date())) + ' · ' + escapeHTML(currentUser.name || "") + '</p></div></body></html>');
+    w.document.close();
+  }
   function wsArchiveHTML(){
     var q = String(wsUI.arQ || "").trim(), cat = wsUI.arCat || "";
     var all = ws.events.filter(wsEvEnded).sort(function(a, b){ return (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")); });
     var cats = []; all.forEach(function(e){ var c = e.category || "فعالية"; if(cats.indexOf(c) < 0) cats.push(c); });
     var list = all.filter(function(e){ return (!cat || (e.category || "فعالية") === cat) ; });
-    var h = '<div class="ws-arch"><div class="ws-arch-head"><b>🗂 أرشيف الفعاليات والتذكيرات</b><span>' + all.length + ' مناسبة انتهت</span></div>' +
+    var h = '<div class="ws-arch"><div class="ws-arch-head"><b>🗂 أرشيف الفعاليات والتذكيرات</b><span class="ws-arch-meta">' + all.length + ' مناسبة انتهت' + (all.length ? '<button type="button" class="ws-pill" data-ws="ar-pdf">📄 تقرير PDF</button><button type="button" class="ws-pill" data-ws="ar-xlsx">📊 Excel</button>' : '') + '</span></div>' +
       '<div class="ws-arch-tools"><input type="search" id="wsArQ" placeholder="ابحث باسم المناسبة أو تفاصيلها" value="' + escapeHTML(q) + '"/>' +
       '<button type="button" class="ws-qchip' + (!cat ? " on" : "") + '" data-ws="ar-cat" data-cat="">الكل</button>' +
       cats.map(function(c){ return '<button type="button" class="ws-qchip' + (cat === c ? " on" : "") + '" data-ws="ar-cat" data-cat="' + escapeHTML(c) + '">' + escapeHTML(c) + '</button>'; }).join("") + '</div>';
@@ -17923,7 +17968,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           '<span class="ws-arch-t"><b>' + escapeHTML(e.title) + '</b><small>' + escapeHTML(e.category || "فعالية") + (wsIsTime(e.time) ? ' · ' + wsFmtClock(e.time) : '') + ' · ' + (ago <= 0 ? "اليوم" : ago === 1 ? "أمس" : "قبل " + ago + " يوم") + '</small>' +
           (e.details ? '<small class="ws-arch-x">' + escapeHTML(String(e.details).split("\n")[0].slice(0, 140)) + '</small>' : '') + '</span></button>' +
         (wsRole() !== "viewer" ? '<button type="button" class="ws-pill" data-ws="ar-repeat" data-id="' + e.id + '" title="نسخة جديدة بتاريخ جديد">↻ كرّرها</button>' : '') +
-        (can ? '<button type="button" class="ws-dx" data-ws="del-event-id" data-id="' + e.id + '" title="حذف">×</button>' : '') + '</div>';
+        (can ? '<button type="button" class="ws-pill" data-ws="open-event" data-id="' + e.id + '">✎ تعديل</button><button type="button" class="ws-pill ws-arch-del" data-ws="del-event-id" data-id="' + e.id + '">🗑 حذف</button>' : '') + '</div>';
     });
     return h + '</div></div>';
   }
@@ -18711,6 +18756,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }
       case "quick": wsUI.quick = wsUI.quick === b.dataset.q ? "" : b.dataset.q; wsRender(); break;
       case "ar-cat": wsUI.arCat = b.dataset.cat; wsRender(); break;
+      case "ar-pdf": wsArchivePdf(); break;
+      case "ar-xlsx": wsArchiveXlsx(); break;
       case "ar-repeat": {
         var oe = ws.events.find(function(x){ return x.id === b.dataset.id; }); if(!oe) break;
         var nx = new Date(oe.date + "T00:00:00"); nx.setFullYear(nx.getFullYear() + 1);
