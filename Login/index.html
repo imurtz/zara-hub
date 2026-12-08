@@ -2096,6 +2096,14 @@
   .wa-nimg{font-size:11.5px; color:var(--ink-soft); font-weight:400;}
   .wa-body{flex:1; min-width:0;} .wa-meta{display:flex; gap:8px; align-items:baseline; margin-bottom:4px;} .wa-meta small{color:var(--ink-soft); font-size:11.5px;}
   .wa-text{white-space:pre-wrap; font-size:13.5px; line-height:1.7; max-height:160px; overflow:auto; margin-bottom:8px;}
+  .wa-cap{display:block; margin-bottom:8px;} .wa-cap span{display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-bottom:3px;} .wa-cap span button{border:0; background:none; color:var(--accent,#517771); font:600 11.5px inherit; cursor:pointer; padding:0;}
+  .wa-cap textarea{width:100%; min-height:96px; max-height:260px; resize:vertical; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-family:inherit; font-size:14px; line-height:1.7; box-sizing:border-box; background:#fbfdfc; direction:rtl;}
+  .wa-cap small{display:block; font-size:11px; color:var(--ink-soft); margin-top:3px; min-height:14px;}
+  .wa-tags{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;}
+  .wa-don{border:1px solid var(--line); background:#f5f8f7; border-radius:999px; padding:4px 10px; font:600 12px inherit; color:var(--ink-soft); cursor:pointer;} .wa-don.on{background:#eaf5ec; border-color:#bfe0c6; color:#2e7d32;}
+  .wa-skip{margin-inline-start:auto; border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 10px; font:600 12px inherit; color:#8a6d5a; cursor:pointer;}
+  .wa-hidden{margin-top:6px;} .wa-hidden summary{cursor:pointer; font-size:12.5px; color:var(--ink-soft);} .wa-hidden .wa-hrow{display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--line); font-size:12.5px;} .wa-hidden .wa-hrow span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
+  .adl-del{border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 10px; font:600 11.5px inherit; color:#A93226; cursor:pointer; margin-inline-start:auto;}
   .wa-acts{display:flex; flex-wrap:wrap; gap:6px;} .wa-acts .wa-ok{border-color:#2e7d32; color:#2e7d32;} .wa-done{color:#2e7d32; font-weight:600; margin:0;}
   .wa-in-task .wa-card, .wa-in-task .wa-card.wa-one{flex-direction:column;} .wa-in-task .wa-card.wa-one .wa-imgs{grid-template-columns:1fr;} .wa-in-task .wa-card.wa-one .wa-imgs img{aspect-ratio:auto; max-height:280px;}
   @media(max-width:620px){ .wa-card, .wa-card.wa-one{flex-direction:column;} .wa-card.wa-one .wa-imgs{grid-template-columns:1fr;} .wa-imgs{grid-template-columns:repeat(4, 1fr);} .wa-card.wa-one .wa-imgs img{aspect-ratio:auto; max-height:300px;} }
@@ -19576,7 +19584,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     return '<div class="wa-card' + (sent ? " is-sent" : "") + (imgs.length <= 1 ? " wa-one" : "") + '">' +
       (imgs.length ? '<div class="wa-imgs">' + imgs.map(function(u, i){ return '<img loading="lazy" src="' + waImg(w, i) + '" alt=""/>'; }).join("") + '</div>' : '') +
       '<div class="wa-body">' + (opt.head === false ? '' : '<div class="wa-meta"><b>' + wsFmtDate(w.date) + ' · ' + wsFmtClock(w.time) + '</b><small>' + escapeHTML((w.channels || []).join("، ")) + '</small>' + (imgs.length > 1 ? '<span class="wa-nimg">· ' + imgs.length + ' صور</span>' : '') + '</div>') +
-      '<div class="wa-text">' + escapeHTML(w.text || "") + '</div>' +
+      (sent || opt.inTask ? '<div class="wa-text">' + escapeHTML(waTextOf(w)) + '</div>' :
+        '<label class="wa-cap" data-id="' + w.id + '"><span>نص الواتساب <button type="button" data-wa="reset" data-id="' + w.id + '">↺ من كابشن بفر</button></span><textarea data-wa-cap="' + w.id + '">' + escapeHTML(waTextOf(w)) + '</textarea><small></small></label>') +
+      (function(){ var t = waTask(w), on = !!(t && t.don && t.don.on); return '<div class="wa-tags">' + (t ? '<button type="button" class="wa-don' + (on ? ' on' : '') + '" data-wa="don" data-id="' + w.id + '">' + (on ? '💰 فيه دعوة تبرع · يُرصد أثره' : '○ بدون دعوة تبرع') + '</button>' : '') + (sent ? '' : '<button type="button" class="wa-skip" data-wa="skip" data-id="' + w.id + '">✕ ما ينشر في الواتساب</button>') + '</div>'; })() +
       (sent ? '<p class="wa-done">✅ انتشر ' + (w.sentAt ? wsFmtTime(w.sentAt) : "") + (w.sentByName ? " · " + escapeHTML(w.sentByName) : "") + '</p>' + waAdHTML(w) :
       '<div class="wa-acts"><button type="button" class="btn-primary" data-wa="send" data-id="' + w.id + '">📤 أرسل للواتساب</button>' +
         '<button type="button" class="btn-secondary" data-wa="copy" data-id="' + w.id + '">نسخ النص</button>' +
@@ -19600,11 +19610,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!waUI.list) return h + '<p class="report-empty">جارٍ التحميل…</p>';
     if(!waUI.list.length) return h + '<p class="report-empty">ما فيه منشورات من بفر بعد. اضغط «تحديث من بفر».</p>';
     var today = wsToday(), byDay = {};
-    waUI.list.forEach(function(w){ (byDay[w.date] = byDay[w.date] || []).push(w); });
+    var skipped = waUI.list.filter(function(w){ return w.status === "skip"; });
+    waUI.list.forEach(function(w){ if(w.status !== "skip") (byDay[w.date] = byDay[w.date] || []).push(w); });
     Object.keys(byDay).sort().forEach(function(d){
       if(d < today && byDay[d].every(function(w){ return w.status === "sent"; })) return;
       h += '<div class="report-section-card rp-card wa-day' + (d === today ? " is-today" : "") + '"><h3>' + (d === today ? "اليوم · " : d < today ? "⚠️ فات موعده · " : "") + wsFmtDate(d) + '</h3>' + byDay[d].map(function(w){ return waCardHTML(w, { head: true }); }).join("") + '</div>';
     });
+    if(skipped.length) h += '<details class="wa-hidden report-section-card rp-card"><summary>منشورات ما تنشر في الواتساب (' + skipped.length + ')</summary>' + skipped.map(function(w){ return '<div class="wa-hrow"><span>' + wsFmtDate(w.date) + ' · ' + escapeHTML(waDefault(w.text).split("\n")[0].slice(0, 80)) + '</span><button type="button" class="btn-secondary" data-wa="unskip" data-id="' + w.id + '">↩ رجّعه</button></div>'; }).join("") + '</details>';
     return h;
   }
   function waTaskIds(t){ return t.waIds && t.waIds.length ? t.waIds : (t.waId ? [t.waId] : []); }
@@ -19612,7 +19624,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     waLoad();
     var ids = waTaskIds(t), ws_ = ids.map(function(id){ return (waUI.list || []).find(function(x){ return x.id === id; }); }).filter(Boolean);
     return '<div class="ws-sec wa-in-task"><div class="ws-sec-head"><b>📲 ' + (ids.length > 1 ? "منشورات الواتساب اليوم (" + ids.length + ")" : "منشور الواتساب") + '</b></div>' +
-      (ws_.length ? ws_.map(function(w){ return waCardHTML(w, { head: ids.length > 1 }); }).join("") : '<p class="ws-hint">جارٍ تحميل المنشور…</p>') + '</div>';
+      (ws_.length ? ws_.map(function(w){ return waCardHTML(w, { head: ids.length > 1, inTask: true }); }).join("") : '<p class="ws-hint">جارٍ تحميل المنشور…</p>') + '</div>';
   }
   function waFiles(w){
     return Promise.all((w.images || []).map(function(u, i){
@@ -19626,7 +19638,21 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       im.onerror = function(){ rej(new Error("img")); }; im.src = u;
     });
   }
-  function waCopyText(w){ return navigator.clipboard.writeText(w.text || ""); }
+  // نص الواتساب مستقل عن كابشن بفر: يبدأ من كابشن بفر بدون الهاشتاقات والمنشن، ويتعدّل ويتحفظ في مهمة اليوم (waTexts)
+  function waTask(w){ return (ws.tasks || []).find(function(t){ return t.id === w.taskId || waTaskIds(t).indexOf(w.id) > -1; }); }
+  function waDefault(txt){ return String(txt || "").replace(/(^|\s)[#@][^\s#@]+/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim(); }
+  function waTextOf(w){ var t = waTask(w), saved = t && t.waTexts && t.waTexts[w.id]; if(typeof saved === "string") return saved; try{ var l = localStorage.getItem("zaraHub.waText." + w.id); if(l != null) return l; }catch(e){} return waDefault(w.text); }
+  var waSaveT = {};
+  function waSaveText(w, v){
+    clearTimeout(waSaveT[w.id]);
+    waSaveT[w.id] = setTimeout(function(){
+      var t = waTask(w);
+      if(t){ var m = Object.assign({}, t.waTexts || {}); m[w.id] = String(v).slice(0, 4000); wsPatchTask(t, { waTexts: m }, ""); }
+      else try{ localStorage.setItem("zaraHub.waText." + w.id, v); }catch(e){}
+      var el = document.querySelector('.wa-cap[data-id="' + w.id + '"] small'); if(el) el.textContent = "✓ انحفظ";
+    }, 700);
+  }
+  function waCopyText(w){ return navigator.clipboard.writeText(waTextOf(w)); }
   function waCopyImg(w){ return waFiles(w).then(function(fl){ if(!fl[0]) throw new Error("none"); return waPng(fl[0]); }).then(function(png){ return navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); }); }
   function waMarkSent(w){
     var cur = (waUI.list || []).find(function(x){ return x.id === w.id; }) || w;
@@ -19634,7 +19660,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     db.collection("waPosts").doc(w.id).update({ status: "sent", sentAt: Date.now(), sentBy: currentUser.id, sentByName: currentUser.name || "" }).catch(function(e){ showToast("تعذّر الحفظ: " + ((e && e.code) || "")); });
     var t = w.taskId && ws.tasks && ws.tasks.find(function(x){ return x.id === w.taskId; });
     // المهمة تنشطب لما تنتشر كل منشورات يومها (المهمة فيها «دعوة للتبرع» → تنضاف لأثر الإعلانات تلقائياً)
-    var left = t ? waTaskIds(t).filter(function(id){ if(id === w.id) return false; var x = (waUI.list || []).find(function(y){ return y.id === id; }); return x && x.status !== "sent"; }) : [];
+    var left = t ? waTaskIds(t).filter(function(id){ if(id === w.id) return false; var x = (waUI.list || []).find(function(y){ return y.id === id; }); return x && x.status !== "sent" && x.status !== "skip"; }) : [];
     if(t && t.status !== "done" && !left.length) wsMoveTask(t.id, "done");
     showToast("✅ انتشر — " + (!t ? "تسجّل" : left.length ? "باقي " + left.length + " منشور لهذا اليوم" : "انشطبت المهمة وبدأ رصد التبرع"));
   }
@@ -19649,13 +19675,35 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       return;
     }
     if(!w) return;
+    if(a === "reset"){ var ta = document.querySelector('[data-wa-cap="' + w.id + '"]'); if(ta){ ta.value = waDefault(w.text); waSaveText(w, ta.value); } return; }
+    if(a === "don"){
+      var tk = waTask(w); if(!tk) return;
+      if(tk.don && tk.don.adId){ showToast("انتشرت وبدأ رصدها — احذفها من «أثر الإعلانات» لو مو تبرع"); return; }
+      var onNow = !(tk.don && tk.don.on);
+      wsPatchTask(tk, { don: Object.assign({}, tk.don || {}, { on: onNow, pid: onNow ? ((tk.don && tk.don.pid) || "") : "" }) }, onNow ? "فيها دعوة للتبرع" : "بدون دعوة تبرع");
+      showToast(onNow ? "💰 بيُرصد أثر التبرع لما تنتشر — تأكد إن النص فيه رابط المشروع، أو اختر المشروع من المهمة" : "ما بيُرصد كتبرع");
+      docRender(true); return;
+    }
+    if(a === "skip" || a === "unskip"){
+      var st = a === "skip" ? "skip" : "new";
+      db.collection("waPosts").doc(w.id).update({ status: st }).then(function(){
+        if(st !== "skip") return;
+        // لو ما بقى منشور ينتظر النشر في هالمهمة: تنشطب (وبدون رصد تبرع لو ما انتشر شي)
+        var tk = waTask(w); if(!tk || tk.status === "done") return;
+        var ids = waTaskIds(tk), rest = ids.filter(function(id){ if(id === w.id) return false; var x = (waUI.list || []).find(function(y){ return y.id === id; }); return x && x.status !== "sent" && x.status !== "skip"; });
+        var anySent = ids.some(function(id){ var x = (waUI.list || []).find(function(y){ return y.id === id; }); return x && x.status === "sent"; });
+        if(!rest.length){ if(!anySent) wsPatchTask(tk, { don: { on: false, pid: "" } }, "ما فيه نشر واتساب لهاليوم"); wsMoveTask(tk.id, "done"); }
+      }).catch(function(e){ showToast("تعذّر الحفظ: " + ((e && e.code) || "")); });
+      showToast(st === "skip" ? "انشال من قائمة الواتساب" : "رجع للقائمة");
+      return;
+    }
     if(a === "copy") waCopyText(w).then(function(){ showToast("انسخ النص"); }, function(){ showToast("ما قدرت أنسخ"); });
     else if(a === "copyimg") waCopyImg(w).then(function(){ showToast("انسخت الصورة — الصقها في واتساب"); }, function(){ showToast("المتصفح ما يدعم نسخ الصور — استخدم «أرسل»"); });
     else if(a === "sent"){ if(confirm("انتشر في الواتساب؟")) waMarkSent(w); }
     else if(a === "send"){
       b.disabled = true;
       waFiles(w).catch(function(){ return []; }).then(function(files){
-        var data = { text: w.text || "" }; if(files.length) data.files = files;
+        var data = { text: waTextOf(w) }; if(files.length) data.files = files;
         if(navigator.canShare && navigator.share && (!files.length || navigator.canShare({ files: files }))){
           return navigator.share(data).then(function(){ b.disabled = false; if(confirm("انتشر في الواتساب؟ (تنشطب المهمة ويبدأ رصد التبرع)")) waMarkSent(w); }, function(){ b.disabled = false; });
         }
@@ -19668,6 +19716,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         });
       });
     }
+  });
+  document.addEventListener("input", function(e){
+    var id = e.target && e.target.getAttribute && e.target.getAttribute("data-wa-cap"); if(!id) return;
+    var w = (waUI.list || []).find(function(x){ return x.id === id; }); if(!w) return;
+    var sm = e.target.parentNode.querySelector("small"); if(sm) sm.textContent = "…";
+    waSaveText(w, e.target.value);
   });
   // ===== أثر الإعلانات على التبرعات: خدمة zara-push تلتقط مبالغ كل مشاريع موقع الجمعية كل 15 دقيقة (donDays)
   // وتقيس كل إعلان مسجّل (donAds) بعد ساعة و6 و24 — وترسل النتيجة تنبيه. هنا العرض والتسجيل بس.
@@ -19697,7 +19751,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var before = adBefore(ad), after = ad.amt24, diff = ad.r24 != null ? ad.r24 : (after != null && before != null ? after - before : null);
         var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null, waiting = after == null && Date.now() < ad.at + 864e5;
         var sub = [ad.ch || "", adFmtAt(ad.at), ad.byName || ""].filter(Boolean).join(" · ");
-        return '<div class="adl-i' + (compact ? ' adl-c' : '') + '">' + (compact ? '<div class="adl-t"><b>📣 أثر التبرع · ' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b></div>' : '<div class="adl-t"><b>' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b><small>' + escapeHTML(sub) + '</small>' +
+        return '<div class="adl-i' + (compact ? ' adl-c' : '') + '">' + (compact ? '<div class="adl-t"><b>📣 أثر التبرع · ' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b></div>' : '<div class="adl-t"><b style="display:flex;gap:8px;align-items:center">' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="adl-del" data-ad="del" data-id="' + ad.id + '">✕ حذف من الرصد</button>' : '') + '</b><small>' + escapeHTML(sub) + '</small>' +
             (ad.note ? '<small title="' + escapeHTML(ad.note) + '">' + escapeHTML(ad.note) + '</small>' : '') + '</div>') +
           '<div class="adl-n"><div><span>قبل النشر</span><b>' + adNum(before) + '</b></div>' +
             '<div><span>بعد 24 ساعة</span>' + (after != null ? '<b>' + adNum(after) + '</b>' : '<em>' + (waiting ? '⏳ يُرصد ' + adFmtAt(ad.at + 864e5) : '…') + '</em>') + '</div>' +
@@ -19705,7 +19759,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           '<div class="adl-x">' + part(ad, 1, "بعد ساعة") + part(ad, 6, "بعد 6 ساعات") +
             (ad.base24 != null ? '<span>المعدل الطبيعي لليوم: <b>' + adNum(ad.base24) + '</b></span><span>الأثر الصافي: <b class="' + (lift >= 0 ? "ad-up" : "ad-down") + '">' + adNum(Math.abs(lift)) + (lift < 0 ? ' أقل من المعتاد' : '') + '</b></span>'
               : (after != null ? '<span>الأثر الصافي يظهر بعد أسبوع من الرصد</span>' : '')) +
-            (!compact && (ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="ws-dx" data-ad="del" data-id="' + ad.id + '" title="حذف">×</button>' : '') + '</div></div>';
+ '</div></div>';
   }
   function adHTML(){
     adLoad();
@@ -19758,8 +19812,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
     }
     else if(a === "del"){
-      if(!confirm("حذف هذا الإعلان من القياس؟")) return;
-      db.collection("donAds").doc(b.dataset.id).delete().catch(function(){ showToast("تعذّر الحذف"); });
+      if(!confirm("تحذف هذا الإعلان من رصد التبرعات؟ (ما يأثر على المنشور أو المهمة)")) return;
+      var adId = b.dataset.id;
+      db.collection("donAds").doc(adId).delete().then(function(){
+        // المهمة المرتبطة ترجع «بدون دعوة تبرع» عشان ما تنضاف مرة ثانية
+        (ws.tasks || []).filter(function(t){ return t.don && t.don.adId === adId; }).forEach(function(t){ wsPatchTask(t, { don: { on: false, pid: "" } }, "انشالت من رصد التبرعات"); });
+        showToast("انحذف من رصد التبرعات");
+      }).catch(function(){ showToast("تعذّر الحذف"); });
     }
   });
   document.addEventListener("click", function(e){
