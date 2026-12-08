@@ -165,10 +165,7 @@ export default {
       catch (e) { return json({ error: "خلل في المساعد: " + String((e && e.message) || e).slice(0, 160) }, 502, h); }
     }
     if (new URL(req.url).pathname === "/speak") return speak(req, env, h);
-    if (!env.ELEVENLABS_API_KEY || !env.AGENT_ID) return json({ error: "الوسيط غير مُعدّ: مفتاح ElevenLabs أو معرّف المساعد ناقص" }, 500, h);
-    const r = await fetch(`https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(env.AGENT_ID)}`, { headers: { "xi-api-key": env.ELEVENLABS_API_KEY } });
-    if (!r.ok) return json({ error: "ElevenLabs رفض الطلب (" + r.status + ") — تأكد من المفتاح والرصيد" }, 502, h);
-    const d = await r.json();
-    return json({ signed_url: d.signed_url }, 200, Object.assign({ "Cache-Control": "no-store" }, h));
+    // المكالمات الصوتية الطويلة أُلغيت بطلب الإدارة: الصوت فقط عبارات قصيرة عبر /speak
+    return json({ error: "المكالمة الصوتية موقوفة. استخدم المايك في بطاقة المساعد" }, 410, h);
   }
 };
