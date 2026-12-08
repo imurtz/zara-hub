@@ -61,7 +61,7 @@
     '<div class="za-hirow"><div class="za-hi"></div><div class="za-opts"><select class="za-tt" aria-label="ينادينيّ المساعد بـ"><option value="">ناديني بـ…</option>' + TITLES.map(function(t){ return '<option>' + t + '</option>'; }).join("") + '</select><button type="button" class="za-snd za-tt"></button><div class="za-vt" role="group" aria-label="صوت المساعد"><button type="button" data-v="male">صوت رجل</button><button type="button" data-v="female">صوت امرأة</button></div></div></div>' +
     '<div class="za-top"><button class="za-orb" type="button" aria-label="كلّم المساعد">' + MIC + '</button>' +
     '<form class="za-f"><input placeholder="اضغط المايك وتكلّم، أو اكتب هنا" autocomplete="off"><button type="submit">أرسل</button></form></div>' +
-    '<div class="za-note">المساعد يرد كتابة ويعطيك خيارات، ويتكلم للضرورة بس وبجملة قصيرة</div><div class="za-st"></div><div class="za-live"></div>' +
+    '<div class="za-note">تكلّم والمساعد ينفّذ على طول ويرد بكلمتين، ولو غلط اضغط «تراجع». الحذف بس يحتاج تأكيد</div><div class="za-st"></div><div class="za-live"></div>' +
     '<div class="za-log" aria-live="polite"></div>' +
     '';
   function mount(){
@@ -134,38 +134,66 @@
   function paintSnd(){ sndBtn.textContent = soundOn() ? "🔊 صوت قصير" : "🔇 بدون صوت"; sndBtn.setAttribute("aria-pressed", soundOn()); }
   paintSnd();
   sndBtn.addEventListener("click", function(){ try{ localStorage.setItem("zaraHub.sound", soundOn() ? "off" : "on"); }catch(e){} paintSnd(); });
+  // الصوت: عبارة قصيرة من ElevenLabs (العبارات المتكررة من الكاش)، ولو تعذّر يرد بصوت الجهاز المجاني.
+  // cb تنادى لما يخلص الكلام (عشان يرجع يسمع للمتابعة بدون ما يلتقط صوته)
   var audio = null;
-  function say(t){
-    t = String(t || "").trim(); if(!t || !soundOn()) return;
+  function deviceSay(t, cb){
+    try{
+      var u = new SpeechSynthesisUtterance(t); u.lang = "ar-SA"; u.rate = 1.05;
+      var v = speechSynthesis.getVoices().filter(function(x){ return /^ar/i.test(x.lang); })[0]; if(v) u.voice = v;
+      u.onend = function(){ cb && cb(); }; u.onerror = function(){ cb && cb(); };
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){ cb && cb(); }
+  }
+  function say(t, cb){
+    t = String(t || "").trim(); var done = false; function fin(){ if(!done){ done = true; cb && cb(); } }
+    if(!t || !soundOn()){ fin(); return; }
     A().token().then(function(idt){
       if(!idt) return null;
       return fetch(SPEAK_URL, { method: "POST", headers: { "Authorization": "Bearer " + idt, "Content-Type": "application/json" }, body: JSON.stringify({ text: t, voice: voicePref() }) });
     }).then(function(r){ return r && r.ok ? r.blob() : null; }).then(function(b){
-      if(!b) return;
-      try{ if(audio) audio.pause(); audio = new Audio(URL.createObjectURL(b)); audio.play().catch(function(){}); }catch(e){}
-    }).catch(function(){});
+      if(!b){ deviceSay(t, fin); return; }
+      if(audio) try{ audio.pause(); }catch(e){}
+      audio = new Audio(URL.createObjectURL(b)); audio.onended = fin; audio.onerror = fin;
+      audio.play().catch(function(){ fin(); });
+    }).catch(function(){ deviceSay(t, fin); });
   }
-  function propose(plan){
-    if(plan.speak) say(plan.speak);
-    var acts = plan.actions || [], view = acts.filter(function(a){ return a.tool === "show_view"; }), rest = acts.filter(function(a){ return a.tool !== "show_view"; });
+  // الوضع السريع: الإجراءات العادية تنفّذ فوراً مع زر «تراجع»، والتأكيد بس للحذف
+  function risky(a){ return a.tool === "delete_task" || (a.tool === "edit_reminder" && a.args && a.args.action === "delete"); }
+  function undoBtn(before, box){
+    setTimeout(function(){
+      var after = A().snap();
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "↩ تراجع";
+      b.onclick = function(){ box.classList.add("done"); line("sys", A().undo(before, after)); hist.push({ role: "user", content: "تراجعت عن آخر إجراء، لا تعتبره صار" }); };
+      var bar = document.createElement("div"); bar.className = "za-pb"; bar.appendChild(b); box.appendChild(bar);
+    }, 700);
+  }
+  function propose(plan, viaVoice){
+    var acts = plan.actions || [], safe = acts.filter(function(a){ return !risky(a); }), danger = acts.filter(risky);
     if(plan.say) line("ai", clean(plan.say));
-    if(view.length) runActs(view);
-    if(rest.length){
+    var follow = viaVoice && !danger.length && !(plan.choices || []).length;
+    var heard = function(){ if(follow) setTimeout(function(){ listen(true); }, 250); };
+    if(safe.length){
+      var before = A().snap(), box = document.createElement("div"); box.className = "za-prop";
+      box.style.cssText = "padding:0;border:0;background:none";
+      var changes = safe.some(function(a){ return a.tool !== "show_view"; });
+      runActs(safe).then(function(){ if(changes){ log.appendChild(box); log.scrollTop = log.scrollHeight; undoBtn(before, box); } });
+    }
+    if(danger.length){
       var card = document.createElement("div"); card.className = "za-prop";
-      rest.forEach(function(a){ var l = document.createElement("div"); l.className = "za-pl"; l.textContent = a.label; card.appendChild(l); });
+      danger.forEach(function(a){ var l = document.createElement("div"); l.className = "za-pl"; l.textContent = a.label; card.appendChild(l); });
       var bar = document.createElement("div"); bar.className = "za-pb";
-      var go = document.createElement("button"); go.type = "button"; go.className = "go"; go.textContent = "✓ نفّذ";
-      var ed = document.createElement("button"); ed.type = "button"; ed.textContent = "🎤 عدّل بالصوت";
-      var no = document.createElement("button"); no.type = "button"; no.className = "no"; no.textContent = "✕ إلغاء";
-      go.onclick = function(){ card.classList.add("done"); hist.push({ role: "user", content: "نفّذ" }); runActs(rest); };
-      ed.onclick = function(){ listen(); };
-      no.onclick = function(){ card.classList.add("done"); hist.push({ role: "user", content: "ألغِ الاقتراح السابق" }); line("sys", "ألغيت"); };
-      bar.appendChild(go); bar.appendChild(ed); bar.appendChild(no); card.appendChild(bar);
+      var go = document.createElement("button"); go.type = "button"; go.className = "go"; go.textContent = "🗑 احذف";
+      var no = document.createElement("button"); no.type = "button"; no.className = "no"; no.textContent = "✕ لا";
+      go.onclick = function(){ card.classList.add("done"); hist.push({ role: "user", content: "نعم احذف" }); runActs(danger); };
+      no.onclick = function(){ card.classList.add("done"); hist.push({ role: "user", content: "لا تحذف" }); line("sys", "ما حذفت شي"); };
+      bar.appendChild(go); bar.appendChild(no); card.appendChild(bar);
       log.classList.add("on"); log.appendChild(card); log.scrollTop = log.scrollHeight;
     }
     choicesEl(plan.choices);
+    if(plan.speak) say(plan.speak, heard); else heard();
   }
-  function send(text){
+  function send(text, viaVoice){
     text = String(text || "").trim(); if(!text || busy) return;
     if(!(A() && A().me())) return;
     line("me", text); busy = true; stx.textContent = "لحظة… أفكّر"; orb.classList.add("connecting");
@@ -182,18 +210,19 @@
     }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.error || "ما قدرت أوصل للمساعد"); return j; }); })
     .then(function(plan){
       hist.push({ role: "user", content: text });
-      hist.push({ role: "assistant", content: JSON.stringify({ say: plan.say, actions: (plan.actions || []).map(function(a){ return { tool: a.tool, args: a.args, label: a.label }; }), choices: plan.choices }) });
-      propose(plan);
+      hist.push({ role: "assistant", content: JSON.stringify({ say: plan.say, executed: (plan.actions || []).filter(function(a){ return !risky(a); }).map(function(a){ return a.label; }), awaiting_confirm: (plan.actions || []).filter(risky).map(function(a){ return a.label; }), choices: plan.choices }) });
+      propose(plan, viaVoice);
     }).catch(function(e){ line("sys", (e && e.message) || "صار خلل، جرّب مرة ثانية"); })
     .then(function(){ busy = false; orb.classList.remove("connecting"); stx.textContent = ""; });
   }
   // الاستماع يستمر لين يسكت الموظف 2.5 ثانية (أو يضغط المايك)، مو عند أول وقفة. ولو المتصفح قطع الجلسة يكمل تلقائياً.
   var SILENCE_MS = 2500, MAX_MS = 90000, lst = null;
-  function listen(){
+  function listen(follow){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ line("sys", "متصفحك ما يدعم تحويل الكلام. جرّب كروم أو سفاري، أو اكتب طلبك."); input.focus(); return; }
     if(lst){ finish(); return; }
-    lst = { base: "", cur: "", done: false, t0: Date.now(), timer: null, heard: false };
+    if(busy) return;
+    lst = { base: "", cur: "", done: false, t0: Date.now(), timer: null, heard: false, follow: !!follow };
     openRec();
   }
   function text(){ return (lst.base + " " + lst.cur).replace(/\s+/g, " ").trim(); }
@@ -206,19 +235,19 @@
   function end(){
     var said = lst ? text() : ""; lst = null; rec = null;
     ui("idle"); live.textContent = "";
-    if(said) send(said);
+    if(said) send(said, true);
   }
   function openRec(){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     rec = new SR(); rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-    rec.onstart = function(){ ui("listening"); stx.textContent = "أسمعك… كمّل كلامك براحتك، وأرسل لما تسكت، أو اضغط المايك لما تخلص"; if(!lst.heard) arm(9000); };
+    rec.onstart = function(){ ui("listening"); stx.textContent = "أسمعك… كمّل كلامك براحتك، وأرسل لما تسكت، أو اضغط المايك لما تخلص"; if(!lst.heard) arm(lst.follow ? 5000 : 9000); if(lst.follow) stx.textContent = "تبي شي ثاني؟ تكلّم… (أو اسكت ويقفل)"; };
     rec.onresult = function(ev){
       var t = ""; for(var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " ";
       lst.cur = t; lst.heard = true; live.textContent = text(); arm(SILENCE_MS);
     };
     rec.onerror = function(ev){
       if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){ line("sys", "لازم تسمح للمايك من شريط العنوان ثم تضغط مرة ثانية."); lst.done = true; }
-      else if(ev.error === "no-speech" && !lst.heard){ stx.textContent = "ما سمعت شي، اضغط المايك وتكلّم"; lst.done = true; }
+      else if(ev.error === "no-speech" && !lst.heard){ stx.textContent = lst.follow ? "" : "ما سمعت شي، اضغط المايك وتكلّم"; lst.done = true; }
     };
     rec.onend = function(){
       if(!lst) return;
