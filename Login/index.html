@@ -2137,6 +2137,15 @@
     .wa-acts button{min-height:42px;}
     .ev-sender-td{white-space:nowrap;}
   }
+  .ws-arch{background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin-top:12px;}
+  .ws-arch-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px;} .ws-arch-head span{color:var(--ink-soft); font-size:12.5px;}
+  .ws-arch-tools{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px;} .ws-arch-tools input{flex:1 1 220px; min-width:0; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; font-size:14px;}
+  .ws-arch-m h4{margin:14px 0 6px; font-size:13px; color:var(--ink-soft);}
+  .ws-arch-i{display:flex; align-items:center; gap:8px; border-bottom:1px dashed var(--line); padding:6px 0;}
+  .ws-arch-main{flex:1; min-width:0; display:flex; gap:12px; align-items:center; border:0; background:none; text-align:start; cursor:pointer; padding:4px 0; font:inherit; color:inherit;}
+  .ws-arch-d{flex-shrink:0; width:46px; text-align:center; background:#f3f6f5; border-radius:10px; padding:4px 0;} .ws-arch-d b{display:block; font-size:17px; line-height:1.2;} .ws-arch-d small{font-size:10.5px; color:var(--ink-soft);}
+  .ws-arch-t{min-width:0;} .ws-arch-t b{display:block; font-size:14.5px;} .ws-arch-t small{display:block; font-size:12px; color:var(--ink-soft);} .ws-arch-t .ws-arch-x{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  @media(max-width:620px){ .ws-arch{padding:12px;} .ws-arch-i .ws-pill{padding:6px 10px; font-size:12px;} }
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   /* بطاقات الإعلانات: عنوان + 3 أرقام رئيسية (قبل / بعد 24 ساعة / الفارق) + سطر تفاصيل صغير */
   .adl{display:flex; flex-direction:column; gap:10px;}
@@ -17877,6 +17886,47 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var inD = d - days[0];
     return "التذكير الجاي " + (inD === 1 ? "بكرة" : inD === 2 ? "بعد يومين" : "بعد " + inD + " أيام");
   }
+  // المناسبة «انتهت» إذا فات يومها، أو كانت اليوم ولها وقت ومرّ عليه 3 ساعات → تختفي من المربعات وتنتقل للأرشيف
+  function wsEvEnded(ev){
+    var d = wsDaysTo(ev.date); if(d == null) return false;
+    if(d < 0) return true;
+    if(d === 0 && wsIsTime(ev.time)) return Date.now() - new Date(ev.date + "T" + ev.time + ":00").getTime() > 3 * 3600e3;
+    return false;
+  }
+  document.addEventListener("input", function(e){
+    if(!e.target || e.target.id !== "wsArQ") return;
+    var q = wsUI.arQ = e.target.value.trim();
+    [].forEach.call(document.querySelectorAll(".ws-arch-m"), function(m){
+      var any = false;
+      [].forEach.call(m.querySelectorAll(".ws-arch-i"), function(r){ var ok = !q || r.textContent.indexOf(q) > -1; r.style.display = ok ? "" : "none"; if(ok) any = true; });
+      m.style.display = any ? "" : "none";
+    });
+  });
+  function wsArchiveHTML(){
+    var q = String(wsUI.arQ || "").trim(), cat = wsUI.arCat || "";
+    var all = ws.events.filter(wsEvEnded).sort(function(a, b){ return (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")); });
+    var cats = []; all.forEach(function(e){ var c = e.category || "فعالية"; if(cats.indexOf(c) < 0) cats.push(c); });
+    var list = all.filter(function(e){ return (!cat || (e.category || "فعالية") === cat) ; });
+    var h = '<div class="ws-arch"><div class="ws-arch-head"><b>🗂 أرشيف الفعاليات والتذكيرات</b><span>' + all.length + ' مناسبة انتهت</span></div>' +
+      '<div class="ws-arch-tools"><input type="search" id="wsArQ" placeholder="ابحث باسم المناسبة أو تفاصيلها" value="' + escapeHTML(q) + '"/>' +
+      '<button type="button" class="ws-qchip' + (!cat ? " on" : "") + '" data-ws="ar-cat" data-cat="">الكل</button>' +
+      cats.map(function(c){ return '<button type="button" class="ws-qchip' + (cat === c ? " on" : "") + '" data-ws="ar-cat" data-cat="' + escapeHTML(c) + '">' + escapeHTML(c) + '</button>'; }).join("") + '</div>';
+    if(!all.length) return h + '<p class="ws-empty">ما فيه مناسبات منتهية بعد. أي فعالية أو تذكير يفوت موعده ينتقل هنا تلقائياً.</p></div>';
+    if(!list.length) return h + '<p class="ws-empty">ما فيه نتائج.</p></div>';
+    var mon = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"], last = "";
+    list.forEach(function(e){
+      var k = e.date.slice(0, 7);
+      if(k !== last){ if(last) h += '</div>'; last = k; h += '<div class="ws-arch-m"><h4>' + mon[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) + '</h4>'; }
+      var ago = -wsDaysTo(e.date), can = wsCanEditEvent(e);
+      h += '<div class="ws-arch-i"><button type="button" class="ws-arch-main" data-ws="open-event" data-id="' + e.id + '">' +
+          '<span class="ws-arch-d"><b>' + (+e.date.slice(8, 10)) + '</b><small>' + mon[+e.date.slice(5, 7) - 1] + '</small></span>' +
+          '<span class="ws-arch-t"><b>' + escapeHTML(e.title) + '</b><small>' + escapeHTML(e.category || "فعالية") + (wsIsTime(e.time) ? ' · ' + wsFmtClock(e.time) : '') + ' · ' + (ago <= 0 ? "اليوم" : ago === 1 ? "أمس" : "قبل " + ago + " يوم") + '</small>' +
+          (e.details ? '<small class="ws-arch-x">' + escapeHTML(String(e.details).split("\n")[0].slice(0, 140)) + '</small>' : '') + '</span></button>' +
+        (wsRole() !== "viewer" ? '<button type="button" class="ws-pill" data-ws="ar-repeat" data-id="' + e.id + '" title="نسخة جديدة بتاريخ جديد">↻ كرّرها</button>' : '') +
+        (can ? '<button type="button" class="ws-dx" data-ws="del-event-id" data-id="' + e.id + '" title="حذف">×</button>' : '') + '</div>';
+    });
+    return h + '</div></div>';
+  }
   function wsEventCardHTML(ev){
     var d = wsDaysTo(ev.date), left = wsEventLeft(ev);
     // الألوان حسب الباقي: اليوم/بكرة، ٥ أيام وأقل، ١٠ أيام وأقل، وأبعد
@@ -18140,11 +18190,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }
     if(!ws.ready){ root.innerHTML = '<div class="ws-state"><p>جارٍ تحميل مساحة العمل…</p></div>'; return; }
     var manage = wsCanManage(), emps = loadEmployees(), tasks = wsVisibleTasks();
-    var upcoming = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return d != null && d >= 0; })
+    var upcoming = ws.events.filter(function(e){ var d = wsDaysTo(e.date); return d != null && d >= 0 && !wsEvEnded(e); })
       .sort(function(a, b){ var da = wsDaysTo(a.date), db_ = wsDaysTo(b.date); return ((da < 7 ? 0 : 1) - (db_ < 7 ? 0 : 1)) || (da - db_); });
     var html = wsInvitesHTML();
     var canEv = wsRole() !== "viewer";
-    if(upcoming.length || canEv) html += '<div class="ws-strip"><div class="ws-strip-head"><b>الفعاليات والتذكيرات</b><span class="ws-ev-legend"><i class="l1"></i>يوم <i class="l5"></i>5 أيام <i class="l10"></i>10 أيام <i class="lx"></i>أبعد</span><span class="ws-strip-actions">' + (canEv ? '<button type="button" class="ws-pill ws-pill--deep" data-ws="rem-form">' + WSI.plus + ' تذكير / فعالية</button>' : '') + '</span></div>' +
+    if(upcoming.length || canEv) html += '<div class="ws-strip"><div class="ws-strip-head"><b>الفعاليات والتذكيرات</b><span class="ws-ev-legend"><i class="l1"></i>يوم <i class="l5"></i>5 أيام <i class="l10"></i>10 أيام <i class="lx"></i>أبعد</span><span class="ws-strip-actions">' + (ws.events.some(wsEvEnded) ? '<button type="button" class="ws-pill" data-ws="view" data-view="archive">🗂 الأرشيف</button>' : '') + (canEv ? '<button type="button" class="ws-pill ws-pill--deep" data-ws="rem-form">' + WSI.plus + ' تذكير / فعالية</button>' : '') + '</span></div>' +
       (canEv && wsUI.remForm ? '<div class="ws-rem-form"><input type="text" id="wsRemTitle" placeholder="وش المناسبة؟ مثال: حفل التكريم" maxlength="120"/>' +
         '<input type="date" id="wsRemDate" value="' + toISODate(new Date(Date.now() + 7 * 86400000)) + '"/><input type="time" id="wsRemTime"/>' +
         '<select id="wsRemCat"><option>فعالية</option><option>تذكير</option><option>موعد</option><option>حملة</option><option>اجتماع</option></select>' +
@@ -18163,7 +18213,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<button type="button" class="ws-pill" data-ws="hide-guide">فهمت</button></div>';
     var doneN = tasks.filter(function(t){ return t.status === "done"; }).length;
     html += '<div class="ws-bar">' +
-      '<div class="ws-seg ws-seg--main"><button type="button" data-ws="view" data-view="days" class="' + (wsUI.view === "days" ? "on" : "") + '">' + WSI.cal + 'الأيام</button><button type="button" data-ws="view" data-view="kanban" class="' + (wsUI.view === "kanban" ? "on" : "") + '">' + WSI.board + 'كانبان</button><button type="button" data-ws="view" data-view="calendar" class="' + (wsUI.view === "calendar" ? "on" : "") + '">' + WSI.cal + 'التقويم</button></div>' +
+      '<div class="ws-seg ws-seg--main"><button type="button" data-ws="view" data-view="days" class="' + (wsUI.view === "days" ? "on" : "") + '">' + WSI.cal + 'الأيام</button><button type="button" data-ws="view" data-view="kanban" class="' + (wsUI.view === "kanban" ? "on" : "") + '">' + WSI.board + 'كانبان</button><button type="button" data-ws="view" data-view="calendar" class="' + (wsUI.view === "calendar" ? "on" : "") + '">' + WSI.cal + 'التقويم</button><button type="button" data-ws="view" data-view="archive" class="' + (wsUI.view === "archive" ? "on" : "") + '">🗂 الأرشيف</button></div>' +
       '<select id="wsFProject" class="ws-sel"><option value="">كل المشاريع</option>' + ws.projects.map(function(p){ return '<option value="' + p.id + '"' + (wsUI.fProject === p.id ? " selected" : "") + '>' + escapeHTML(p.name) + '</option>'; }).join("") + '</select>' +
 
       '<span class="ws-count">' + tasks.length + ' مهمة · أُنجز ' + doneN + '</span>' +
@@ -18206,7 +18256,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         '<div class="ws-pboard-side"><div class="ws-prog ws-prog--lg"><span><i style="width:' + bst.pct + '%"></i></span>' + bst.pct + '%</div><small>' + bst.done + ' من ' + bst.total + ' مهمة' + (bp.dueDate ? ' · التسليم ' + wsFmtDate(bp.dueDate) : '') + '</small>' +
         '<div class="ws-row"><button type="button" class="ws-pill" data-ws="open-project" data-id="' + bp.id + '">' + (wsCanManageProject(bp) ? "الفريق والتفاصيل" : "التفاصيل") + '</button><button type="button" class="ws-pill" data-ws="exit-board">كل المهام</button></div></div></div>';
     }
-    html += wsUI.view === "calendar" ? wsCalendarHTML(tasks) : wsUI.view === "days" ? wsDaysHTML(tasks) : wsKanbanHTML(tasks);
+    html += wsUI.view === "archive" ? wsArchiveHTML() : wsUI.view === "calendar" ? wsCalendarHTML(tasks) : wsUI.view === "days" ? wsDaysHTML(tasks) : wsKanbanHTML(tasks);
     var sc = root.querySelector(".ws-strip-row"), sx = sc ? sc.scrollLeft : 0;
     root.innerHTML = html;
     var sc2 = root.querySelector(".ws-strip-row");
@@ -18660,6 +18710,16 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         wsUI.remForm = false; wsRender(); showToast("انحفظ التذكير: " + rt); break;
       }
       case "quick": wsUI.quick = wsUI.quick === b.dataset.q ? "" : b.dataset.q; wsRender(); break;
+      case "ar-cat": wsUI.arCat = b.dataset.cat; wsRender(); break;
+      case "ar-repeat": {
+        var oe = ws.events.find(function(x){ return x.id === b.dataset.id; }); if(!oe) break;
+        var nx = new Date(oe.date + "T00:00:00"); nx.setFullYear(nx.getFullYear() + 1);
+        var nd_ = prompt("تاريخ النسخة الجديدة من «" + oe.title + "» (YYYY-MM-DD):", toISODate(nx));
+        if(!nd_ || !isValidDateStr(nd_.trim())) break;
+        var r_ = wsAddEvent({ title: oe.title, details: oe.details, date: nd_.trim(), time: oe.time, category: oe.category, notify: (oe.notifyDays || []).join(","), aud: oe.aud });
+        if(typeof r_ === "string") showToast(r_); else { wsUI.view = "days"; try{ localStorage.setItem("zaraHub.wsView", "days"); }catch(err){} wsRender(); showToast("انضافت «" + oe.title + "» بتاريخ " + wsFmtDate(nd_.trim())); }
+        break;
+      }
       case "keys": showToast("N مهمة جديدة · / مهمة سريعة · K كانبان · C تقويم · M مهامي · D اليوم · W الأسبوع · L متأخرة · R رصد الحملات · P المشاريع · Esc إغلاق"); break;
       case "cal-mode": wsUI.calMode = b.dataset.mode; wsRender(); break;
       case "cal-today": wsUI.calCursor = wsToday(); wsRender(); break;
