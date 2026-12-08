@@ -29,7 +29,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=16" defer></script>
+<script src="/assets/zara-assistant.js?v=17" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -22803,8 +22803,28 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         setTimeout(function(){ c.classList.remove("za-flash"); }, 3200);
       })();
     }
+    // «تراجع» للوضع السريع: لقطة من المهام والتذكيرات قبل التنفيذ، والتراجع يرجّع اللي تغيّر ويشيل اللي انضاف
+    function wsSnap(){
+      var m = function(list){ var o = {}; (list || []).forEach(function(x){ o[x.id] = JSON.stringify(x); }); return o; };
+      return { tasks: m(ws.tasks), events: m(ws.events) };
+    }
+    // يتراجع فقط عن اللي تغيّر بين لقطة «قبل» ولقطة «بعد» تنفيذ المساعد (ما يلمس تعديلات غيره)
+    function wsUndo(before, after){
+      if(!before || !after || !currentUser || !ws.ready) return "ما أقدر أتراجع الحين";
+      var n = 0;
+      [["wsTasks", "tasks"], ["wsEvents", "events"]].forEach(function(c){
+        var col = c[0], b = before[c[1]], a = after[c[1]];
+        Object.keys(a).forEach(function(id){
+          if(!(id in b)){ wsDel(col, id, { draft: true, via: "تراجع المساعد" }); n++; }
+          else if(a[id] !== b[id]){ wsSet(col, JSON.parse(b[id])); n++; }
+        });
+        Object.keys(b).forEach(function(id){ if(!(id in a)){ wsSet(col, JSON.parse(b[id])); n++; } });
+      });
+      wsRender();
+      return n ? "تم التراجع" : "ما فيه شي أتراجع عنه";
+    }
     window.ZaraAssistant = {
-      reveal: reveal, del: del, show: show,
+      reveal: reveal, del: del, show: show, snap: wsSnap, undo: wsUndo,
       summary: function(){
         if(!currentUser || !ws.ready) return null;
         var td = wsToday(), mine = ws.tasks.filter(function(t){ return t.assigneeId === currentUser.id && t.status !== "done"; });
