@@ -1,13 +1,12 @@
 // مساعد زارة: بطاقة في أعلى قسم «المهام الوظيفية». الموظف يضغط المايك ويتكلم (تحويل الكلام في المتصفح مجاناً)،
 // والنموذج (Cloudflare Workers AI عبر الوسيط /ask) يقترح إجراءات تظهر كأزرار: نفّذ / عدّل بالصوت / إلغاء + خيارات بنقرة.
-// المكالمة الصوتية الكاملة (ElevenLabs) باقية للأدمن فقط كزر جانبي.
+// لا مكالمات طويلة: الصوت جملة قصيرة للضرورة فقط عبر /speak، وكل الباقي أزرار.
 // التنفيذ كله عبر window.ZaraAssistant المعرّف داخل Login/index.html (صلاحيات البوابة نفسها).
 // التوكن يأتي من وسيط Cloudflare (voice-token-worker) بعد التحقق من دخول الموظف؛ مفتاح ElevenLabs لا يصل للمتصفح.
 (function(){
   "use strict";
   var TOKEN_URL = "https://zara-voice-token.murtada-ud.workers.dev/";
   var ASK_URL = TOKEN_URL + "ask", SPEAK_URL = TOKEN_URL + "speak";
-  var SDK_URL = "https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.38.0/+esm";
 
   var css = "" +
     "@keyframes zaFlash{0%,100%{box-shadow:0 0 0 0 rgba(176,138,90,0)}20%,60%{box-shadow:0 0 0 4px rgba(176,138,90,.85)}}" +
@@ -35,8 +34,6 @@
     ".za-m{padding:8px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;font-size:14px;line-height:1.7}" +
     ".za-m.ai{background:#eaf3f1;align-self:flex-start}.za-m.me{background:#b8906e;color:#fff;align-self:flex-end}" +
     ".za-m.act{background:#e3f5ef;color:#3e9b86;font-size:12.5px;font-weight:600;align-self:center}.za-m.sys{color:#5f7773;font-size:12.5px;align-self:center;text-align:center}" +
-    ".za-end{display:none;margin:8px auto 0;border:1px solid #dce9e6;background:#fff;border-radius:999px;font:600 12.5px inherit;color:#5f7773;padding:6px 14px;cursor:pointer}" +
-    "#zaCard.live .za-end{display:block}" +
     ".za-prop{align-self:stretch;background:#fff;border:1px solid #dce9e6;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}" +
     ".za-prop .za-pl{font-size:14px;line-height:1.7;color:#1f3b37;padding-right:18px;position:relative}.za-prop .za-pl:before{content:'•';position:absolute;right:4px;color:#b8906e}" +
     ".za-prop .za-pb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}" +
@@ -45,8 +42,6 @@
     ".za-prop.done{opacity:.6}.za-prop.done .za-pb{display:none}" +
     ".za-ch{align-self:stretch;display:flex;gap:6px;flex-wrap:wrap}.za-ch.used{display:none}" +
     ".za-live{font-size:14px;color:#1f3b37;margin:8px 4px 0;min-height:0}.za-live:empty{display:none}" +
-    ".za-call{display:none;height:32px;border:1px solid #dce9e6;background:#f1f6f5;border-radius:999px;font:600 12.5px inherit;color:#1f3b37;padding:0 12px;cursor:pointer}" +
-    "#zaCard.admin .za-call{display:inline-block}" +
     ".za-note{font-size:11.5px;color:#93a6a2;margin:6px 4px 0}" +
     "@media(max-width:560px){.za-hirow{flex-direction:column;align-items:stretch;gap:8px}.za-opts{justify-content:flex-start}.za-hi{margin-bottom:4px}#zaCard{padding:14px 12px 12px}.za-orb{width:50px;height:50px}.za-f button{padding:0 12px}}" +
     "@media(prefers-reduced-motion:reduce){.za-orb{animation:none!important}}";
@@ -63,12 +58,12 @@
   var panel = document.createElement("section");
   panel.id = "zaCard"; panel.setAttribute("aria-label", "مساعد زارة");
   panel.innerHTML =
-    '<div class="za-hirow"><div class="za-hi"></div><div class="za-opts"><select class="za-tt" aria-label="ينادينيّ المساعد بـ"><option value="">ناديني بـ…</option>' + TITLES.map(function(t){ return '<option>' + t + '</option>'; }).join("") + '</select><button type="button" class="za-snd za-tt"></button><button type="button" class="za-call">📞 مكالمة صوتية</button><div class="za-vt" role="group" aria-label="صوت المساعد"><button type="button" data-v="male">صوت رجل</button><button type="button" data-v="female">صوت امرأة</button></div></div></div>' +
+    '<div class="za-hirow"><div class="za-hi"></div><div class="za-opts"><select class="za-tt" aria-label="ينادينيّ المساعد بـ"><option value="">ناديني بـ…</option>' + TITLES.map(function(t){ return '<option>' + t + '</option>'; }).join("") + '</select><button type="button" class="za-snd za-tt"></button><div class="za-vt" role="group" aria-label="صوت المساعد"><button type="button" data-v="male">صوت رجل</button><button type="button" data-v="female">صوت امرأة</button></div></div></div>' +
     '<div class="za-top"><button class="za-orb" type="button" aria-label="كلّم المساعد">' + MIC + '</button>' +
     '<form class="za-f"><input placeholder="اضغط المايك وتكلّم، أو اكتب هنا" autocomplete="off"><button type="submit">أرسل</button></form></div>' +
     '<div class="za-note">المساعد يرد كتابة ويعطيك خيارات، ويتكلم للضرورة بس وبجملة قصيرة</div><div class="za-st"></div><div class="za-live"></div>' +
     '<div class="za-log" aria-live="polite"></div>' +
-    '<button class="za-end" type="button">إنهاء المحادثة</button>';
+    '';
   function mount(){
     var host = document.getElementById("view-tasks");
     if(host && panel.parentNode !== host) host.insertBefore(panel, host.firstChild);
@@ -77,14 +72,14 @@
 
   var $ = function(s){ return panel.querySelector(s); };
   var log = $(".za-log"), orb = $(".za-orb"), stx = $(".za-st"), input = $(".za-f input");
-  var conv = null, convMode = null, starting = false, pendingText = null;
+
 
   function line(cls, t){ log.classList.add("on"); var d = document.createElement("div"); d.className = "za-m " + cls; d.textContent = t; log.appendChild(d); log.scrollTop = log.scrollHeight; }
   function ui(state){
     orb.className = "za-orb" + (state === "idle" ? "" : " " + state);
     stx.textContent = { idle: "", connecting: "لحظة… أتصل", listening: "أسمعك… اضغط المايك مرة ثانية عشان تنهي", speaking: "يتكلم… تقدر تقاطعه" }[state];
     orb.setAttribute("aria-label", state === "idle" ? "كلّم المساعد" : "إنهاء المكالمة");
-    panel.classList.toggle("live", state !== "idle" || !!conv);
+
   }
   function A(){ return window.ZaraAssistant; }
   // نص الرد قد يحمل وسوم نبرة للصوت مثل [happy] وتنسيق ماركداون؛ تُزال من النص المعروض
@@ -107,50 +102,6 @@
     zara_update_task: function(p){ return wsWait(function(){ return A().update(p || {}); }).then(function(r){ var ok = /^تم/.test(r); line(ok ? "act" : "sys", (ok ? "✓ " : "") + r); if(ok && p && p.id && A().reveal) A().reveal(String(p.id)); return r; }); }
   };
 
-  function getSignedUrl(){
-    return A().token().then(function(idt){
-      if(!idt) throw new Error("لازم تكون مسجّل دخول بحسابك في البوابة");
-      return fetch(TOKEN_URL, { method: "POST", headers: { "Authorization": "Bearer " + idt, "Content-Type": "application/json" }, body: "{}" });
-    }).then(function(r){
-      return r.json().catch(function(){ return {}; }).then(function(j){
-        if(!r.ok || !j.signed_url) throw new Error(j.error || "ما قدرت آخذ إذن الاتصال بالمساعد");
-        return j.signed_url;
-      });
-    });
-  }
-  function endConv(){
-    var c = conv; conv = null; convMode = null;
-    if(c) try{ c.endSession(); }catch(e){}
-    ui("idle");
-  }
-  function start(m){
-    if(starting) return Promise.resolve();
-    starting = true;
-    if(m === "voice") ui("connecting");
-    var me = A().me(), first = String(me.name || "").trim().split(/\s+/)[0] || "";
-    var micReady = m === "voice" ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.resolve();
-    return micReady.then(function(){ return Promise.all([getSignedUrl(), import(SDK_URL)]); }).then(function(res){
-      var opts = {
-        signedUrl: res[0], connectionType: "websocket",
-        dynamicVariables: { employee_name: me.name, employee_first: first, employee_title: titlePref(), employee_greet: (titlePref() ? titlePref() + " " : "") + first, employee_role: me.role, today: A().today(), assistant_gender: voicePref() === "female" ? "أنثى" : "ذكر" },
-        clientTools: tools,
-        onConnect: function(){
-          if(m === "voice") ui("listening");
-          if(pendingText){ var t = pendingText; pendingText = null; try{ conv.sendUserMessage(t); }catch(e){} }
-        },
-        onDisconnect: function(){ conv = null; convMode = null; ui("idle"); },
-        onError: function(e){ line("sys", "خلل في الاتصال: " + ((e && e.message) || e)); },
-        onModeChange: function(x){ if(convMode === "voice") ui(x && x.mode === "speaking" ? "speaking" : "listening"); },
-        onMessage: function(x){ if(!x || !x.message) return; var who = (x.source || x.role) === "user" ? "me" : "ai", txt = who === "ai" ? clean(x.message) : x.message; if(txt) line(who, txt); }
-      };
-      if(m === "text"){ opts.textOnly = true; opts.overrides = { conversation: { textOnly: true } }; }
-      else opts.overrides = { tts: { voiceId: VOICES[voicePref()] } };
-      return res[1].Conversation.startSession(opts);
-    }).then(function(c){ conv = c; convMode = m; panel.classList.add("live"); }).catch(function(e){
-      conv = null; convMode = null; ui("idle");
-      line("sys", e && e.name === "NotAllowedError" ? "لازم تسمح للمايك من شريط العنوان ثم تضغط مرة ثانية." : ((e && e.message) || "ما قدرت أتصل بالمساعد"));
-    }).then(function(){ starting = false; });
-  }
 
 
   // ===== وضع الخيارات: كلام → نص (المتصفح) → اقتراح من النموذج → أزرار =====
@@ -240,7 +191,6 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ line("sys", "متصفحك ما يدعم تحويل الكلام. جرّب كروم أو سفاري، أو اكتب طلبك."); input.focus(); return; }
     if(rec){ try{ rec.stop(); }catch(e){} return; }
-    if(conv) endConv();
     var said = "";
     rec = new SR(); rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     rec.onstart = function(){ ui("listening"); stx.textContent = "أسمعك… تكلّم، ولما تسكت أرسل لحالي"; };
@@ -251,26 +201,22 @@
   }
 
   orb.addEventListener("click", function(){
-    if(conv && convMode === "voice"){ endConv(); return; }
     listen();
   });
-  $(".za-call").addEventListener("click", function(){ if(conv){ endConv(); return; } start("voice"); });
+
   function paintVoice(){ var v = voicePref(); [].forEach.call(panel.querySelectorAll(".za-vt button"), function(b){ b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); }); }
   paintVoice();
   var tsel = $(".za-tt"); tsel.value = titlePref();
-  tsel.addEventListener("change", function(){ try{ localStorage.setItem("zaraHub.title", tsel.value); }catch(err){} if(conv) line("sys", "اللقب يتطبّق من المحادثة الجاية"); });
+  tsel.addEventListener("change", function(){ try{ localStorage.setItem("zaraHub.title", tsel.value); }catch(err){} });
   $(".za-vt").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
     try{ localStorage.setItem("zaraHub.voice", b.dataset.v); }catch(err){}
     paintVoice();
-    if(conv && convMode === "voice"){ endConv(); line("sys", "تغيّر الصوت. اضغط المايك عشان تكمل بالصوت الجديد"); }
   });
-  $(".za-end").addEventListener("click", function(){ endConv(); });
   $(".za-f").addEventListener("submit", function(e){
     e.preventDefault();
     var v = input.value.trim(); if(!v) return;
     input.value = "";
-    if(conv && convMode === "voice"){ line("me", v); try{ conv.sendUserMessage(v); }catch(err){ line("sys", "ما انرسلت، حاول مرة ثانية"); } return; }
     send(v);
   });
   // تظهر البطاقة فقط بعد دخول الموظف، وتبقى في أعلى قسم المهام
@@ -278,8 +224,6 @@
     var ok = !!(A() && A().me());
     mount();
     panel.style.display = ok ? "block" : "none";
-    panel.classList.toggle("admin", ok && /^أدمن/.test(A().me().role || ""));
     if(ok){ var nm = (A().me().name || "").split(" ")[0], hi = $(".za-hi"), want = "هلا " + (titlePref() ? titlePref() + " " : "") + nm + "، وش نضيف لمهامك؟"; var sumNow = JSON.stringify((A().summary && A().summary()) || {}); if(hi.firstChild === null || hi.firstChild.nodeValue !== want || hi.dataset.sum !== sumNow) hi.innerHTML = ""; if(!hi.firstChild){ hi.appendChild(document.createTextNode(want)); var sm = document.createElement("small"); var sum = A().summary && A().summary(); sm.textContent = sum ? ("اليوم عندك " + (sum.today === 0 ? "ولا مهمة" : sum.today === 1 ? "مهمة وحدة" : sum.today === 2 ? "مهمتين" : sum.today + " مهام") + (sum.late ? " · متأخر " + sum.late : "") + (sum.next ? " · «" + sum.next.title + "» باقي " + sum.next.left : "")) : "اضغط المايك وتكلّم، وأعطيك خيارات تنقر عليها"; hi.dataset.sum = JSON.stringify(sum || {}); hi.appendChild(sm); } }
-    if(!ok && conv) endConv();
   }, 1500);
 })();
