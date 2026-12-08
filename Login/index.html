@@ -18263,10 +18263,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // ===== دعوة للتبرع داخل المهمة ← «أثر الإعلانات» تلقائياً =====
   // تختار مشروع التبرع (يقترحه من عنوان المهمة)، وأول ما تضغط «نشرتها الحين» أو تنهي المهمة، ينسجّل إعلان
   // «كل القنوات» بوقت الحين في donAds/task_<id> وتبدأ الخدمة تقيسه بعد 1 و6 و24 ساعة.
-  function wsDonGuess(t){
+  // strict = تخمين مؤكد فقط (رابط المشروع موجود في النص) — يُستخدم للنشر التلقائي عشان ما ينحسب إعلان لمشروع غلط
+  function wsDonGuess(t, strict){
     var meta = (adUI.meta && adUI.meta.projects) || {}, txt = ((t.title || "") + " " + (t.desc || "")).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه"), best = "", bestN = 0;
     var raw = String((t.title || "") + " " + (t.desc || "")), byLink = Object.keys(meta).find(function(id){ var u = String(meta[id].u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""); return u.length > 12 && raw.indexOf(u) > -1; });
-    if(byLink) return byLink;
+    if(byLink || strict) return byLink || "";
     Object.keys(meta).forEach(function(id){
       var n = 0;
       String(meta[id].t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").split(/[\s()«»،,.-]+/).forEach(function(w){
@@ -18319,7 +18320,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function wsDonPublish(t, silentDone){
     if(wsDonBusy[t.id]) return; wsDonBusy[t.id] = 1; setTimeout(function(){ delete wsDonBusy[t.id]; }, 8000);
     var meta = (adUI.meta && adUI.meta.projects) || {}, d = Object.assign({}, t.don || {});
-    if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t); }
+    if(!d.pid){ var sel = document.querySelector('[data-ws-don="pid"]'); d.pid = (sel && sel.value) || wsDonGuess(t, !!silentDone); }
     if(!d.pid){ if(!silentDone) showToast("اختر مشروع التبرع أولاً"); return; }
     var at = Date.now(), near = (adUI.ads || []).filter(function(a){ return a.pid === d.pid && !a.dup && Math.abs((a.at || 0) - at) < 6 * 3600e3; }).sort(function(a, b){ return a.at - b.at; })[0];
     // نفس المشروع انتشر قبل أقل من 6 ساعات → نفس القياس (ما نحسب التبرعات مرتين)
