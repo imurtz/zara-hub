@@ -2146,6 +2146,12 @@
   .ws-arch-d{flex-shrink:0; width:46px; text-align:center; background:#f3f6f5; border-radius:10px; padding:4px 0;} .ws-arch-d b{display:block; font-size:17px; line-height:1.2;} .ws-arch-d small{font-size:10.5px; color:var(--ink-soft);}
   .ws-arch-t{min-width:0;} .ws-arch-t b{display:block; font-size:14.5px;} .ws-arch-t small{display:block; font-size:12px; color:var(--ink-soft);} .ws-arch-t .ws-arch-x{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   @media(max-width:620px){ .ws-arch{padding:12px;} .ws-arch-i{flex-wrap:wrap;} .ws-arch-main{flex-basis:100%;} .ws-arch-i .ws-pill{padding:6px 10px; font-size:12px;} }
+  .ad-desc{display:block; font-weight:600; font-size:14px; margin-bottom:8px;} .ad-desc small{font-weight:400; color:var(--ink-soft);} .ad-desc input{display:block; width:100%; margin-top:6px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font:inherit; font-size:15px; box-sizing:border-box;}
+  .ad-kinds{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;} .ad-kind{border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font:600 12.5px inherit; color:var(--ink-soft); cursor:pointer;} .ad-kind.on{background:#324c4b; border-color:#324c4b; color:#fff;}
+  .adl-src{font:600 11px inherit; background:#f3ece2; color:#7a5a3a; border-radius:999px; padding:2px 9px;} .adl-src.t{background:#e7f1ef; color:#2f5f58;} .adl-src.k{background:#eef0f7; color:#45507a;}
+  .adl-acts{display:inline-flex; gap:6px; margin-inline-start:auto;} .adl-acts .adl-del{margin:0;} .adl-ed{border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 10px; font:600 11.5px inherit; color:#324c4b; cursor:pointer;}
+  .adl-note{margin:4px 0 2px; font-size:13.5px; color:var(--ink); line-height:1.6;} .adl-note.none{color:#a07a52; font-size:12.5px;}
+  .adl-edit{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;} .adl-edit input{flex:1 1 220px; min-width:0; border:1px solid var(--line); border-radius:10px; padding:7px 10px; font:inherit; font-size:14px;} .adl-edit select{border:1px solid var(--line); border-radius:10px; padding:6px 8px; font:inherit;}
   .ad-up{color:#2e7d32;} .ad-down{color:#A93226;}
   /* بطاقات الإعلانات: عنوان + 3 أرقام رئيسية (قبل / بعد 24 ساعة / الفارق) + سطر تفاصيل صغير */
   .adl{display:flex; flex-direction:column; gap:10px;}
@@ -19833,6 +19839,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // ===== أثر الإعلانات على التبرعات: خدمة zara-push تلتقط مبالغ كل مشاريع موقع الجمعية كل 15 دقيقة (donDays)
   // وتقيس كل إعلان مسجّل (donAds) بعد ساعة و6 و24 — وترسل النتيجة تنبيه. هنا العرض والتسجيل بس.
   var AD_CH = ["كل القنوات", "واتساب", "إنستقرام", "X", "فيسبوك", "سناب", "تيليجرام", "تيك توك"];
+  var AD_KIND = ["منشور", "فيديو / ريلز", "رسالة واتساب", "إعلان ممول", "بث مباشر", "قصة (ستوري)", "أخرى"];
   var adUI = { meta: null, ads: null, today: null, form: false, more: false, unsub: null, err: "" };
   function adLoad(){
     if(adUI.unsub || !currentUser) return;
@@ -19858,8 +19865,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var before = adBefore(ad), after = ad.amt24, diff = ad.r24 != null ? ad.r24 : (after != null && before != null ? after - before : null);
         var lift = (ad.r24 != null && ad.base24 != null) ? ad.r24 - ad.base24 : null, waiting = after == null && Date.now() < ad.at + 864e5;
         var sub = [ad.ch || "", adFmtAt(ad.at), ad.byName || ""].filter(Boolean).join(" · ");
-        return '<div class="adl-i' + (compact ? ' adl-c' : '') + '">' + (compact ? '<div class="adl-t"><b>📣 أثر التبرع · ' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b></div>' : '<div class="adl-t"><b style="display:flex;gap:8px;align-items:center">' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="adl-del" data-ad="del" data-id="' + ad.id + '">✕ حذف من الرصد</button>' : '') + '</b><small>' + escapeHTML(sub) + '</small>' +
-            (ad.note ? '<small title="' + escapeHTML(ad.note) + '">' + escapeHTML(ad.note) + '</small>' : '') + '</div>') +
+        var fromTask = !!ad.taskId || /^مهمة: /.test(ad.note || ""), noteTxt = String(ad.note || "").replace(/^مهمة: /, "");
+        var waNote = /^📲\s*واتساب:\s*/.test(noteTxt); noteTxt = noteTxt.replace(/^📲\s*واتساب:\s*/, "");
+        var srcB = '<span class="adl-src' + (fromTask ? ' t' : '') + '">' + (fromTask ? (waNote ? '📲 من نشر الواتساب' : '✅ من مهمة') : '✍️ أضفته يدوياً') + '</span>' + (ad.kind ? '<span class="adl-src k">' + escapeHTML(ad.kind) + '</span>' : '');
+        var canEd = currentUser.role === "admin", editing = adUI.edit === ad.id;
+        return '<div class="adl-i' + (compact ? ' adl-c' : '') + '">' + (compact ? '<div class="adl-t"><b>📣 أثر التبرع · ' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + '</b></div>' : '<div class="adl-t"><b style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + escapeHTML((meta[ad.pid] && meta[ad.pid].t) || ad.title || "") + srcB + '<span class="adl-acts">' + (canEd ? '<button type="button" class="adl-ed" data-ad="edit" data-id="' + ad.id + '">' + (editing ? "إلغاء" : "✎ الوصف") + '</button>' : '') + ((ad.by === currentUser.id || currentUser.role === "admin") ? '<button type="button" class="adl-del" data-ad="del" data-id="' + ad.id + '">✕ حذف من الرصد</button>' : '') + '</span></b>' +
+            (editing ? '<div class="adl-edit"><input type="text" id="adEditNote" maxlength="200" value="' + escapeHTML(noteTxt) + '" placeholder="وش هذا الإعلان؟"/><select id="adEditKind"><option value="">— النوع —</option>' + AD_KIND.map(function(k){ return '<option' + (ad.kind === k ? " selected" : "") + '>' + escapeHTML(k) + '</option>'; }).join("") + '</select><button type="button" class="btn-primary" data-ad="edit-save" data-id="' + ad.id + '">حفظ</button></div>'
+              : (noteTxt ? '<p class="adl-note">📝 ' + escapeHTML(noteTxt) + '</p>' : (canEd ? '<p class="adl-note none">ما فيه وصف — اضغط «✎ الوصف» وحدد وش هذا الإعلان</p>' : ''))) +
+            '<small>' + escapeHTML(sub) + '</small></div>') +
           '<div class="adl-n"><div><span>قبل النشر</span><b>' + adNum(before) + '</b></div>' +
             '<div><span>بعد 24 ساعة</span>' + (after != null ? '<b>' + adNum(after) + '</b>' : '<em>' + (waiting ? '⏳ يُرصد ' + adFmtAt(ad.at + 864e5) : '…') + '</em>') + '</div>' +
             '<div class="adl-d' + (diff != null && diff < 0 ? ' neg' : '') + '"><span>الفارق</span>' + (diff != null ? '<b>' + adNum(Math.abs(diff)) + '</b>' : '<em>—</em>') + '</div></div>' +
@@ -19880,12 +19893,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var used = {}; (adUI.ads || []).forEach(function(a, i){ if(!(a.pid in used)) used[a.pid] = i; });
       var order = pids.slice().sort(function(a, b){ var ua = a in used ? used[a] : 1e9, ub = b in used ? used[b] : 1e9; return ua - ub || (meta[a].t || "").localeCompare(meta[b].t || "", "ar"); });
       var d = new Date(), loc = toISODate(d) + "T" + (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
-      h += '<div class="ad-form"><p class="ad-q">وش المشروع اللي نشرت إعلانه؟ <small>(ينسجّل إنه انتشر الحين في كل القنوات)</small></p>' +
+      h += '<div class="ad-form"><label class="ad-desc">وش هذا الإعلان؟ <small>(وصف قصير يساعدك ترجع له بعدين)</small><input type="text" id="adNote" maxlength="200" placeholder="مثال: بوست سؤال وجواب عن المبنى الإداري" value="' + escapeHTML(adUI.draftNote || "") + '"/></label>' +
+        '<div class="ad-kinds">' + AD_KIND.map(function(k){ return '<button type="button" class="ad-kind' + (adUI.kind === k ? " on" : "") + '" data-ad="kind" data-k="' + escapeHTML(k) + '">' + escapeHTML(k) + '</button>'; }).join("") + '</div>' +
+        '<p class="ad-q">وش المشروع اللي نشرت إعلانه؟ <small>(ينسجّل إنه انتشر الحين في كل القنوات)</small></p>' +
         (order.length ? '<div class="ad-chips">' + order.map(function(id){ return '<button type="button" class="ad-chip" data-ad="pick" data-pid="' + id + '">' + escapeHTML(meta[id].t) + '</button>'; }).join("") + '</div>' : '<p class="report-empty">… بانتظار أول لقطة من الموقع</p>') +
         '<button type="button" class="ad-more" data-ad="more">' + (adUI.more ? "▴ إخفاء الخيارات" : "▾ نشرته بوقت ثاني أو في قنوات معينة؟") + '</button>' +
         (adUI.more ? '<div class="ad-opts"><label>وقت النشر<input type="datetime-local" id="adAt" value="' + loc + '"/></label>' +
           '<label>القنوات<select id="adCh">' + AD_CH.map(function(c){ return '<option' + (c === "كل القنوات" ? " selected" : "") + '>' + c + '</option>'; }).join("") + '</select></label>' +
-          '<label class="ad-wide">ملاحظة (اختياري)<input type="text" id="adNote" maxlength="140"/></label><p class="ms-note ad-wide">بعد ما تضبطها، اضغط على المشروع فوق.</p></div>' : '') +
+          '<p class="ms-note ad-wide">بعد ما تضبطها، اضغط على المشروع فوق.</p></div>' : '') +
         '</div>';
     }
     var ads = adUI.ads && adUI.ads.filter(function(a){ return !a.dup; });
@@ -19906,6 +19921,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var a = b.dataset.ad;
     if(a === "form"){ adUI.form = !adUI.form; adUI.more = false; docRender(); }
     else if(a === "more"){ adUI.more = !adUI.more; docRender(); }
+    else if(a === "kind"){ var ne_ = document.getElementById("adNote"); adUI.draftNote = ne_ ? ne_.value : ""; adUI.kind = adUI.kind === b.dataset.k ? "" : b.dataset.k; docRender(); return; }
+    else if(a === "edit"){ adUI.edit = adUI.edit === b.dataset.id ? "" : b.dataset.id; docRender(); return; }
+    else if(a === "edit-save"){
+      var id_ = b.dataset.id, nt = ((document.getElementById("adEditNote") || {}).value || "").trim().slice(0, 200), kd = (document.getElementById("adEditKind") || {}).value || "";
+      b.disabled = true;
+      db.collection("donAds").doc(id_).update({ note: nt, kind: kd }).then(function(){ adUI.edit = ""; showToast("انحفظ"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
+      return;
+    }
     else if(a === "pick"){
       var pid = b.dataset.pid, atEl = document.getElementById("adAt"), at = atEl ? new Date(atEl.value).getTime() : Date.now();
       if(!at || isNaN(at)){ showToast("حدد وقت النشر"); return; }
@@ -19916,7 +19939,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(dupA){ showToast("هذا المشروع مسجّل له إعلان قبل " + Math.round(Math.abs(rec.at - dupA.at) / 60000) + " دقيقة — نفس القياس"); adUI.form = false; docRender(); return; }
       if(!confirm("تسجيل إعلان «" + rec.title + "» — " + rec.ch + "؟")) return;
       b.disabled = true;
-      db.collection("donAds").add(rec).then(function(){ adUI.form = false; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
+      rec.src = "manual"; if(adUI.kind) rec.kind = adUI.kind;
+      if(!rec.note){ showToast("اكتب وش هذا الإعلان عشان تعرفه بعدين"); var ne = document.getElementById("adNote"); if(ne) ne.focus(); return; }
+      db.collection("donAds").add(rec).then(function(){ adUI.form = false; adUI.kind = ""; adUI.draftNote = ""; showToast("انسجّل — يوصلك الأثر بعد 24 ساعة"); docRender(); }).catch(function(err){ b.disabled = false; showToast("تعذّر الحفظ: " + ((err && err.code) || "")); });
     }
     else if(a === "del"){
       if(!confirm("تحذف هذا الإعلان من رصد التبرعات؟ (ما يأثر على المنشور أو المهمة)")) return;
