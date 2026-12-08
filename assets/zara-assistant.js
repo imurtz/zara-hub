@@ -187,17 +187,47 @@
     }).catch(function(e){ line("sys", (e && e.message) || "صار خلل، جرّب مرة ثانية"); })
     .then(function(){ busy = false; orb.classList.remove("connecting"); stx.textContent = ""; });
   }
+  // الاستماع يستمر لين يسكت الموظف 2.5 ثانية (أو يضغط المايك)، مو عند أول وقفة. ولو المتصفح قطع الجلسة يكمل تلقائياً.
+  var SILENCE_MS = 2500, MAX_MS = 90000, lst = null;
   function listen(){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SR){ line("sys", "متصفحك ما يدعم تحويل الكلام. جرّب كروم أو سفاري، أو اكتب طلبك."); input.focus(); return; }
-    if(rec){ try{ rec.stop(); }catch(e){} return; }
-    var said = "";
-    rec = new SR(); rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-    rec.onstart = function(){ ui("listening"); stx.textContent = "أسمعك… تكلّم، ولما تسكت أرسل لحالي"; };
-    rec.onresult = function(ev){ var t = ""; for(var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; said = t; live.textContent = t; };
-    rec.onerror = function(ev){ if(ev.error === "not-allowed" || ev.error === "service-not-allowed") line("sys", "لازم تسمح للمايك من شريط العنوان ثم تضغط مرة ثانية."); else if(ev.error === "no-speech") stx.textContent = "ما سمعت شي، اضغط المايك وتكلّم"; else if(ev.error !== "aborted") line("sys", "ما قدرت أسمع (" + ev.error + ")"); };
-    rec.onend = function(){ rec = null; ui("idle"); live.textContent = ""; if(said.trim()) send(said); };
-    try{ rec.start(); }catch(e){ rec = null; ui("idle"); }
+    if(lst){ finish(); return; }
+    lst = { base: "", cur: "", done: false, t0: Date.now(), timer: null, heard: false };
+    openRec();
+  }
+  function text(){ return (lst.base + " " + lst.cur).replace(/\s+/g, " ").trim(); }
+  function arm(ms){ clearTimeout(lst.timer); lst.timer = setTimeout(finish, ms); }
+  function finish(){
+    if(!lst || lst.done) return;
+    lst.done = true; clearTimeout(lst.timer);
+    if(rec){ try{ rec.stop(); }catch(e){} } else end();
+  }
+  function end(){
+    var said = lst ? text() : ""; lst = null; rec = null;
+    ui("idle"); live.textContent = "";
+    if(said) send(said);
+  }
+  function openRec(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    rec = new SR(); rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    rec.onstart = function(){ ui("listening"); stx.textContent = "أسمعك… كمّل كلامك براحتك، وأرسل لما تسكت، أو اضغط المايك لما تخلص"; if(!lst.heard) arm(9000); };
+    rec.onresult = function(ev){
+      var t = ""; for(var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " ";
+      lst.cur = t; lst.heard = true; live.textContent = text(); arm(SILENCE_MS);
+    };
+    rec.onerror = function(ev){
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){ line("sys", "لازم تسمح للمايك من شريط العنوان ثم تضغط مرة ثانية."); lst.done = true; }
+      else if(ev.error === "no-speech" && !lst.heard){ stx.textContent = "ما سمعت شي، اضغط المايك وتكلّم"; lst.done = true; }
+    };
+    rec.onend = function(){
+      if(!lst) return;
+      // المتصفح أحياناً يقفل الجلسة بنفسه وسط الكلام؛ نحفظ اللي انقال ونفتح جلسة جديدة لين يخلص
+      lst.base = text(); lst.cur = "";
+      if(!lst.done && Date.now() - lst.t0 < MAX_MS){ try{ openRec(); return; }catch(e){} }
+      end();
+    };
+    try{ rec.start(); }catch(e){ end(); }
   }
 
   orb.addEventListener("click", function(){
