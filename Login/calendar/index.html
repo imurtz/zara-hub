@@ -910,6 +910,14 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month .her,.d-e.month .her-fade{height:9mm}
 .d-e.month:not(.lay-w) .credit .pl{display:block}
 .d-e.month:not(.lay-w) .credit .pl i{display:none}
+/* اسم المكان: شارة مستقلة بارزة أعلى الصورة داخل هامش الأمان */
+.d-e .plc{position:absolute;left:15mm;top:20mm;max-width:44mm;display:flex;align-items:center;gap:1.4mm;padding:1.5mm 3mm 1.5mm 2.4mm;border-radius:5mm;background:rgba(20,34,33,.58);backdrop-filter:blur(2mm);-webkit-backdrop-filter:blur(2mm);border:.25mm solid rgba(255,255,255,.35);color:#fff;font-size:3.2mm;font-weight:700;line-height:1.3;direction:rtl;z-index:3;box-shadow:0 .6mm 2.4mm rgba(0,0,0,.22)}
+.d-e .plc svg{width:3.4mm;height:3.4mm;flex:none;fill:#E9C9A4}
+.d-e.month.lay-w .plc{left:auto;right:15mm}
+/* مسافة أوسع بين اسم مشروع التبرع و«ابدأ خيرك الآن» */
+.page.d-e.gift .vis .vt span{margin-top:1.3mm}
+/* بوابة زارة: مسافة أوسع تحت العنوان الصغير، وسطران متساويان */
+.page.d-e.gift .zf .tx b,.d-e .zf .tx b{margin-top:2mm;line-height:1.32}
 </style>
 </head>
 <body>
@@ -3350,7 +3358,7 @@ function monthMeta(mo){const nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),a=hij
   [12,1,"اليوم العالمي للإيدز","#c0392b"],[12,3,"اليوم الدولي للإعاقة","#2f9e5b"],[12,5,"يوم التطوع السعودي والعالمي","#3b6fb5"],[12,10,"اليوم العالمي لحقوق الإنسان","#8e4aa8"],[12,18,"يوم اللغة العربية","#4f9a8f"]];
  const MOV=[[5,1,2,"اليوم العالمي للربو","#2f9e5b"],[6,3,0,"اليوم العالمي للأب","#3b6fb5"],[9,2,6,"اليوم العالمي للإسعافات","#c0392b"]];
  const nth=(m,n,wd)=>{const f=new Date(Date.UTC(YEAR,m-1,1)).getUTCDay();return 1+((wd-f+7)%7)+(n-1)*7};
- const SCHOOL={2027:[[1,8,"بداية إجازة منتصف العام"],[2,26,"بداية إجازة عيد الفطر"],[5,7,"بداية إجازة عيد الأضحى"],[6,24,"بداية إجازة نهاية العام"],[8,22,"بداية العام الدراسي"],[11,19,"بداية إجازة الخريف"]]};
+ const SCHOOL={2027:[[1,8,"بداية إجازة منتصف العام"],[2,26,"بداية إجازة عيد الفطر"],[5,7,"بداية إجازة عيد الأضحى"],[6,24,"بداية إجازة نهاية العام"],[8,22,"بداية العام الدراسي"]] /* إجازة الخريف 2027 لم تُعلن رسمياً بعد — تُضاف عند صدور التقويم الدراسي */};
 
  for(let m=1;m<=12;m++){const nd=new Date(Date.UTC(YEAR,m,0)).getUTCDate();for(let d=1;d<=nd;d++){const h=hij(m,d);HJ.forEach(e=>{if(h.month===e[0]&&h.day===e[1])add(m,d,e[2],e[3])})}}
  FIX.forEach(e=>add(e[0],e[1],e[2],e[3]));MOV.forEach(e=>add(e[0],nth(e[0],e[1],e[2]),e[3],e[4]));(SCHOOL[YEAR]||[]).forEach(e=>add(e[0],e[1],e[2],"#d9822b"))})();
@@ -3520,17 +3528,17 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
   el.innerHTML=lines.map(l=>`<span class="kl" style="display:block;white-space:nowrap;width:max-content">${l.w.join(" ")}</span>`).join("");
   const ls=[...el.querySelectorAll(".kl")],target=Math.max(...ls.map(x=>x.getBoundingClientRect().width));ls.forEach(l=>stretch(l,target))};
  // سطران دائماً: يُختار موضع الكسر الذي يجعل السطرين أقرب طولاً، ثم يُشدّ الأقصر بالكشيدة — فيبقى شكل العبارة وموضعها ثابتين في كل الصفحات
- window.kashidaTwo=function(el){if(el.dataset.ksrc==null)el.dataset.ksrc=el.textContent;const text=el.dataset.ksrc.replace(/ـ/g,"").replace(/\s*\|\s*/g," | ").replace(/\s+/g," ").trim(),words=text.split(" ");
+ window.kashidaTwo=function(el,mx,f){if(el.dataset.ksrc==null)el.dataset.ksrc=el.textContent;const text=el.dataset.ksrc.replace(/ـ/g,"").replace(/\s*\|\s*/g," | ").replace(/\s+/g," ").trim(),words=text.split(" ");
   if(words.length<2){el.textContent=text;return 0}
   const st='display:block;white-space:nowrap;width:max-content';el.innerHTML=`<span class="kl" style="${st}"></span><span class="kl" style="${st}"></span>`;
   const a=el.children[0],b=el.children[1];let best=null;
   // «|» في النص يحدد موضع الكسر يدوياً (حتى لا ينقسم المعنى)، وإلا يُختار الموضع الأكثر توازناً
   const bar=words.indexOf("|");if(bar>0&&bar<words.length-1){words.splice(bar,1);a.textContent=words.slice(0,bar).join(" ");b.textContent=words.slice(bar).join(" ");
-   const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;stretch(wa<wb?a:b,Math.max(wa,wb));return Math.max(wa,wb)}
+   const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;stretch(wa<wb?a:b,Math.max(wa,wb),mx,f);return Math.max(wa,wb)}
   for(let k=1;k<words.length;k++){a.textContent=words.slice(0,k).join(" ");b.textContent=words.slice(k).join(" ");
    const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width,d=Math.abs(wa-wb);if(!best||d<best.d)best={k,d,wa,wb}}
   a.textContent=words.slice(0,best.k).join(" ");b.textContent=words.slice(best.k).join(" ");
-  const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target);return target};
+  const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target,mx,f);return target};
  // سطران منفصلان (كعبارة الصورة: سطر عريض وسطر تحته) يُشدّ الأقصر منهما ليساوي الأطول
  window.kashidaTo=function(el,t,mx,f){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t,mx,f)};
  window.kashidaPair=function(a,b){[a,b].forEach(e=>{e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap"});
@@ -3567,7 +3575,7 @@ function fitE2(root){
  root.querySelectorAll(".d-e.month").forEach(pg=>{const L=pg.querySelector(".legend"),D=pg.querySelector(".dock");if(!L||!D)return;L.style.fontSize="";L.style.lineHeight="";L.style.rowGap="";L.querySelectorAll("b").forEach(b=>{b.style.cssText=b.style.cssText.replace(/(font-size|height|line-height|min-width):[^;]+;?/g,"")});
   const k=pg.getBoundingClientRect().width/pg.offsetWidth||1,mm=pg.offsetWidth/210;let f=2.2,n=0;const over=()=>L.getBoundingClientRect().bottom>D.getBoundingClientRect().top-1.6*mm*k;
   while(over()&&n++<12){f-=.06;L.style.fontSize=f+"mm";L.style.lineHeight=(f*1.1)+"mm";L.style.rowGap=(f*.3)+"mm";L.querySelectorAll("b").forEach(b=>{b.style.fontSize=(f*.9)+"mm";b.style.height=b.style.lineHeight=(f*1.1)+"mm";b.style.minWidth=(f*1.55)+"mm"})}});
- root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2").forEach(p=>{try{kashidaTwo(p)}catch(_){}});
+ root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2,.d-e .zf .tx b").forEach(p=>{try{kashidaTwo(p,10)}catch(_){}});
  // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
  {const pgs=[...root.querySelectorAll(".d-e.month.lay-w")];let T=0;
   // عرض ثابت لكل الأشهر = أعرض اسم شهر؛ الأقصر يُمدّ بالكشيدة ثم ضبط دقيق للحجم
@@ -3604,7 +3612,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt">${k===1&&m.q1a?'<small>من أثرنا في 2026</small>':""}<b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
- return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div><div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}${m.place?`<span class="pl"><i> · </i>${esc(m.place)}</span>`:""}</div>${logo()}
+ return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div>${m.place?`<div class="plc"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg><span>${esc(m.place)}</span></div>`:""}${m.artist?`<div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}</div>`:""}${logo()}
  <div class="sp"><em>${esc(S().lblSponsor)}<small>Sponsored by</small></em><div class="sb">${spBox(m)}</div></div>
  <h1><b class="mw">${MONTH_AR[mo-1]}</b><span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
@@ -3618,7 +3626,7 @@ function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page 
 const ZARA_URL="https://gzara.org";
 function zImpact(mo){const m=draft["m"+pad(mo+1)]||{};if(!m.q1a)return "";return `<div class="zi"><b>${esc(m.q1a)}</b><div class="t"><small>من أثرنا في 2026</small><span>${esc(m.q1b||"")}</span></div></div>`}
 const Z_IMG={grad:"42% 30%",marriage:"50% 30%",baby:"62% 40%",honor:"72% 40%"},Z_MO=["grad","marriage","baby","honor","marriage","grad","grad","baby","honor","marriage","baby","honor"];
-function zAd(mo){const k=Z_MO[mo]||"grad";return `<div class="zf"><div class="ring"></div><div class="arch"><img src="zara/${k}.webp" style="object-position:${Z_IMG[k]}" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل<br>يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
+function zAd(mo){const k=Z_MO[mo]||"grad";return `<div class="zf"><div class="ring"></div><div class="arch"><img src="zara/${k}.webp" style="object-position:${Z_IMG[k]}" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل | يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
 const GIDX=g=>{for(let i=1;i<=12;i++)if(draft["g"+pad(i)]===g)return i-1;return Math.max(0,cur.mo-1)};
 /* بيانات توضيحية للأشهر الاثني عشر (راعٍ وشعاره، صورة الشهر، اسم الفنان) — كلها افتراضية ومرسومة هنا.
    تظهر في المعاينة والطباعة ما دامت الخانة فارغة، ولا تُحفظ في القاعدة، وقائمة المراجعة تعدّها ناقصة. */
