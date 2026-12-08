@@ -349,7 +349,7 @@ async function bufferSync(env, nowMs) {
         const tid = "wa-" + key.slice(3), first = g.text.replace(/https?:\/\/\S+/g, "").split(/\n/).map(x => x.trim()).filter(Boolean)[0] || "منشور الحملة";
         const t = { id: tid, title: ("📲 واتساب: " + first).slice(0, 120), desc: g.text.slice(0, 1000), assigneeId: admin.id, createdBy: admin.id, projectId: null, status: "todo", priority: "medium",
           startDate: g.date, dueDate: g.date, dueTime: g.time, repeat: "", attachments: [], comments: [], eventIds: [], log: [{ by: "بفر", text: "انضافت تلقائياً من جدول بفر", at: nowMs }],
-          createdAt: nowMs, waId: key, waIds: [key], don: { on: true, pid: "" } };
+          createdAt: nowMs, waId: key, waIds: [key], don: { on: /تبرع|تبرّع|ساهم|ساهموا|بادر|ادعم|صدقة|awamiach\.sa\/\S*(project|donat|campaign|p\/)/i.test(g.text), pid: "" } }; // دعوة تبرع فقط لو النص فيه كلمات التبرع أو رابط مشروع
         writes.push(wr("wsTasks/" + tid, fva(t).mapValue.fields));
         rec.taskId = tid; dayTask[g.date] = tid; out.tasks++;
       }
