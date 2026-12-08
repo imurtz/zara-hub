@@ -4699,7 +4699,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { k: "confirmed", l: "مؤكد", c: "#3d7a5a" },
     { k: "cancelled", l: "ملغى", c: "#9aa3a2" }
   ];
-  var spUI = { year: 2027, started: false, reqs: [], taken: {}, err: "", flt: "" };
+  var spUI = { year: 2027, started: false, reqs: [], taken: {}, err: "", flt: "", tr: [], trErr: "" };
   function spSt(k){ for(var i = 0; i < SP_STATUS.length; i++) if(SP_STATUS[i].k === k) return SP_STATUS[i]; return SP_STATUS[0]; }
   function spEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   function spDate(t){ if(!t) return ""; var d = new Date(t); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }); }
@@ -4712,6 +4712,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       spUI.err = ""; spPaintIfOpen();
     }, function(e){ console.error("calSponsorRequests", e); spUI.err = e && e.code || "error"; spPaintIfOpen(); });
     spMetaRef().onSnapshot(function(s){ spUI.taken = (s.exists && s.data().taken) || {}; spPaintIfOpen(); }, function(){});
+    // سجل التحويلات الواردة من صفحة التحويل العامة (gzara.org/sponsor/pay)
+    db.collection("payTransfers").orderBy("at", "desc").limit(300).onSnapshot(function(snap){
+      spUI.tr = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; }); spUI.trErr = ""; spPaintIfOpen();
+    }, function(e){ console.error("payTransfers", e); spUI.trErr = e && e.code || "error"; spPaintIfOpen(); });
   }
   function spPaintIfOpen(){ var a = document.querySelector(".nav-tab.active"); if(a && a.dataset.section === "sponsor") spRender(); }
   function spRender(){
@@ -4757,14 +4761,33 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       h += '<div class="sp-row' + (r.status === "cancelled" ? " off" : "") + '">' +
         '<a class="sp-logo" href="' + spEsc(r.logoUrl) + '" target="_blank" rel="noopener" title="فتح الشعار">' + img + '</a>' +
         '<div class="sp-info"><b>' + spEsc(r.org) + '</b><div class="sp-meta"><span class="sp-chip">' + spEsc(r.monthName || SP_MONTHS[r.month - 1]) + ' ' + spUI.year + ' · ' + SP_HIJRI[r.month - 1] + '</span>' +
-        '<a href="tel:' + spEsc(r.phone) + '" dir="ltr">' + spEsc(r.phone) + '</a> · <a href="https://wa.me/' + spEsc(wa) + '" target="_blank" rel="noopener">واتساب</a> · <a href="https://wa.me/' + spEsc(wa) + '?text=' + encodeURIComponent("السلام عليكم ورحمة الله،\nشكراً لرعايتكم شهر " + (r.monthName || SP_MONTHS[r.month - 1]) + " في التقويم الميلادي 2027 — " + (r.org || "") + ".\nبيانات التحويل وإرسال الإيصال من هنا:\nhttps://gzara.org/sponsor/?pay=1") + '" target="_blank" rel="noopener">إرسال رابط التحويل</a> · <span>' + spDate(r.createdAt) + '</span>' +
+        '<a href="tel:' + spEsc(r.phone) + '" dir="ltr">' + spEsc(r.phone) + '</a> · <a href="https://wa.me/' + spEsc(wa) + '" target="_blank" rel="noopener">واتساب</a> · <a href="https://wa.me/' + spEsc(wa) + '?text=' + encodeURIComponent("السلام عليكم ورحمة الله،\nشكراً لرعايتكم شهر " + (r.monthName || SP_MONTHS[r.month - 1]) + " في التقويم الميلادي 2027 — " + (r.org || "") + ".\nبيانات التحويل وإرسال الإيصال من هنا:\nhttps://gzara.org/sponsor/pay/") + '" target="_blank" rel="noopener">إرسال رابط التحويل</a> · <span>' + spDate(r.createdAt) + '</span>' +
         ' · <a href="' + spEsc(r.logoUrl) + '" download="' + spEsc(r.logoName || "logo") + '">تنزيل الشعار</a> <span class="sp-muted">(' + spEsc(r.logoName || "") + ')</span>' +
         (r.receiptUrl ? ' · <a class="sp-rc" href="' + spEsc(r.receiptUrl) + '" target="_blank" rel="noopener">🧾 إيصال التحويل</a>' + (r.purpose ? ' <span class="sp-muted">(' + spEsc(r.purpose) + ')</span>' : "") : "") + '</div></div>' +
         '<div class="sp-ctl">' + (edit ? '<select data-sp="st" data-id="' + r.id + '">' + SP_STATUS.map(function(s){ return '<option value="' + s.k + '"' + ((r.status || "new") === s.k ? " selected" : "") + '>' + s.l + '</option>'; }).join("") + '</select>' +
           '<button type="button" class="sp-mini del" data-sp="del" data-id="' + r.id + '">حذف</button>' : '<i class="sp-tag" style="background:' + st.c + '">' + st.l + '</i>') +
         (r.status !== "cancelled" && !holds ? '<span class="sp-muted sp-warn">الشهر ليس محجوزاً لهذا الطلب</span>' : "") + '</div></div>';
     });
+    // التحويلات الواردة
+    var trSum = spUI.tr.reduce(function(t, x){ return t + (parseFloat(x.amount) || 0); }, 0);
+    h += '<div class="sp-list-h" style="margin-top:22px"><h3>التحويلات الواردة <span class="sp-muted" style="font-weight:400;font-size:13px">(' + spUI.tr.length + (trSum ? ' · المجموع المُدخل ' + trSum.toLocaleString("en-US") + ' ريال' : '') + ')</span></h3>' +
+      '<button type="button" class="sp-btn ghost" data-sp="trcsv"' + (spUI.tr.length ? '' : ' disabled') + '>تنزيل Excel</button></div>';
+    if(spUI.trErr) h += '<div class="sp-err">تعذّر تحميل التحويلات (' + spEsc(spUI.trErr) + ')</div>';
+    if(!spUI.tr.length && !spUI.trErr) h += '<div class="sp-empty">لم يصل أي تحويل بعد — كل إيصال يُرسل من صفحة التحويل يظهر هنا باسم الجهة ووقته</div>';
+    spUI.tr.forEach(function(x){
+      var d = new Date(x.at || 0);
+      h += '<div class="sp-row"><div class="sp-info"><b>' + spEsc(x.org) + (x.amount ? ' <span class="sp-chip">' + spEsc(x.amount) + ' ريال</span>' : '') + '</b><div class="sp-meta">' +
+        '<span>' + d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ' · ' + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }) + '</span>' +
+        ' · <span>' + spEsc(x.purpose) + '</span> · <a class="sp-rc" href="' + spEsc(x.receiptUrl) + '" target="_blank" rel="noopener">🧾 الإيصال</a></div></div>' +
+        (can("sponsor.edit") ? '<div class="sp-ctl"><button type="button" class="sp-mini del" data-sp="trdel" data-id="' + x.id + '">حذف</button></div>' : '') + '</div>';
+    });
     root.innerHTML = h;
+  }
+  function spTrCsv(){
+    var rows = [["اسم الجهة", "المبلغ", "غرض التحويل", "التاريخ", "الوقت", "رابط الإيصال"]];
+    spUI.tr.forEach(function(x){ var d = new Date(x.at || 0); rows.push([x.org || "", x.amount || "", x.purpose || "", d.toLocaleDateString("en-CA"), d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }), x.receiptUrl || ""]); });
+    var csv = "\ufeff" + rows.map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "التحويلات-الواردة.csv"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   // الإلغاء يحرّر الشهر (يعود متاحاً في الصفحة العامة)؛ إعادة التفعيل تحجزه مجدداً إن كان متاحاً
   function spSetStatus(id, st){
@@ -4883,7 +4906,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!b || b.tagName === "SELECT" || !currentUser) return;
     var a = b.getAttribute("data-sp");
     if(a === "copy"){ copyToClipboard("https://gzara.org/sponsor/"); showToast("نُسخ رابط صفحة التسجيل"); }
-    else if(a === "copypay"){ copyToClipboard("https://gzara.org/sponsor/?pay=1"); showToast("نُسخ رابط صفحة التحويل"); }
+    else if(a === "copypay"){ copyToClipboard("https://gzara.org/sponsor/pay/"); showToast("نُسخ رابط صفحة التحويل"); }
+    else if(a === "trcsv") spTrCsv();
+    else if(a === "trdel" && can("sponsor.edit")){ var tid = b.getAttribute("data-id"), t = spUI.tr.find(function(x){ return x.id === tid; }); if(t && confirm("حذف تحويل «" + (t.org || "") + "» من السجل؟")) db.collection("payTransfers").doc(tid).delete().catch(function(err){ alert("تعذّر الحذف: " + (err && err.code || err)); }); }
     else if(a === "pdf") spPdf();
     else if(a === "del" && can("sponsor.edit")) spDelete(b.getAttribute("data-id"));
     else if(a === "free" && can("sponsor.edit")) spFree(+b.getAttribute("data-m"));

@@ -22,7 +22,7 @@ service cloud.firestore {
         'docEntries', 'bldgOrders',
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
-        'calendars', 'calendarsApproved', 'calSponsorRequests', 'eventsTrash',
+        'calendars', 'calendarsApproved', 'calSponsorRequests', 'payTransfers', 'eventsTrash',
         'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds', 'waPosts',
         'graves', 'cemeteryMeta'
       ]);
@@ -97,6 +97,14 @@ service cloud.firestore {
       allow update: if sec('sponsor') || (resource.data.get('receiptUrl', null) == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiptUrl', 'receiptName', 'receiptAt', 'purpose']));
       allow delete: if sec('sponsor');
+    }
+    // سجل التحويلات من صفحة التحويل العامة (gzara.org/sponsor/pay): إضافة فقط بحقول محددة، والقراءة لقسم الرعاة
+    match /payTransfers/{id} {
+      allow create: if isStaff() || (request.resource.data.keys().hasOnly(['org', 'purpose', 'amount', 'receiptUrl', 'receiptName', 'receiptType', 'at', 'day', 'src'])
+        && request.resource.data.org is string && request.resource.data.org.size() <= 150
+        && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 200
+        && request.resource.data.receiptUrl is string && request.resource.data.receiptUrl.size() <= 500);
+      allow read, update, delete: if sec('sponsor');
     }
     // الأشهر المحجوزة: الصفحة العامة تضيف حجز شهر فاضي فقط، ما تغيّر ولا تمسح حجز موجود
     match /calSponsorMeta/{id} {
