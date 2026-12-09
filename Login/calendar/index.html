@@ -910,6 +910,19 @@ body.embedded header.top{justify-content:flex-start}
 .d-e.month .her,.d-e.month .her-fade{height:9mm}
 .d-e.month:not(.lay-w) .credit .pl{display:block}
 .d-e.month:not(.lay-w) .credit .pl i{display:none}
+/* رقم الشهر بجانب شعار كل راعٍ (ظهر الأشهر والغلاف الخلفي) */
+.d-e .s{position:relative}
+.d-e .s .mn{position:absolute;right:1.2mm;top:50%;transform:translateY(-50%);font-style:normal;font-family:var(--fb),sans-serif;font-size:2.1mm;font-weight:700;color:var(--cb);line-height:1;letter-spacing:.1mm;opacity:.9}
+.page.d-e.gift .s img,.page.d-e.back .bk-sp .s img{max-width:76%;margin-right:3mm}
+/* عبارات المواسم: أكبر قليلاً */
+.page.d-e.gift .ssn p{font-size:3.75mm!important;line-height:6.4mm!important;height:12.8mm!important}
+/* اسم المشروع: لا قصّ لأسفل الحروف (ز، ي، ر) */
+.page.d-e.gift .vis .vt b{line-height:1.6!important;padding-bottom:.3mm;overflow:visible}
+/* الغلاف الخلفي: رمز أصغر قليلاً والعبارة في منتصف المساحة الباقية */
+.page.d-e.back .bk-q .qrbox{width:26mm;height:26mm}
+.page.d-e.back .bk-q .qrbox svg,.page.d-e.back .bk-q .qrbox img{width:23mm!important;height:23mm!important}
+.page.d-e.back .bk-q p{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:5.4mm;line-height:1.55}
+.page.d-e.back .bk-q p .kl{margin:0 auto}
 /* اسم المكان: شارة مستقلة بارزة أعلى الصورة داخل هامش الأمان */
 .d-e .plc{position:absolute;left:15mm;top:20mm;max-width:44mm;display:flex;align-items:center;gap:1.4mm;padding:1.5mm 3mm 1.5mm 2.4mm;border-radius:5mm;background:rgba(20,34,33,.58);backdrop-filter:blur(2mm);-webkit-backdrop-filter:blur(2mm);border:.25mm solid rgba(255,255,255,.35);color:#fff;font-size:3.2mm;font-weight:700;line-height:1.3;direction:rtl;z-index:3;box-shadow:0 .6mm 2.4mm rgba(0,0,0,.22)}
 .d-e .plc svg{width:3.4mm;height:3.4mm;flex:none;fill:#E9C9A4}
@@ -3403,7 +3416,7 @@ const lic=()=>{const s=draft.settings;return[s.licNo||"—",s.licStart||"—",s.
 const hy=y=>y.replace("-"," - ");
 function sadu(h){const t=6,W=210;return `<svg class="band" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" width="${W}mm" height="${h}mm"><defs><pattern id="sadu" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" style="fill:var(--cg)"/><polygon points="3,0.45 5.55,3 3,5.55 0.45,3" style="fill:var(--cb)"/><polygon points="3,1.55 4.45,3 3,4.45 1.55,3" style="fill:var(--cg)"/><rect x="2.6" y="2.6" width=".8" height=".8" fill="#fff"/><rect x="-.25" y="-.25" width=".5" height=".5" fill="#fff"/><rect x="5.75" y="-.25" width=".5" height=".5" fill="#fff"/><rect x="-.25" y="5.75" width=".5" height=".5" fill="#fff"/><rect x="5.75" y="5.75" width=".5" height=".5" fill="#fff"/></pattern></defs><rect width="${W}" height="${h}" fill="url(#sadu)"/></svg>`}
 const form=()=>{const t=S(),o=String(t.fOpts).split(/[،,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("");return `<div class="form"><div class="ft"><i></i>${esc(t.fTitle)}</div><div class="f"><label>${esc(t.fName)}</label><p></p></div><div class="f"><label>${esc(t.fTo)}<sup>*</sup></label><p></p></div><div class="f"><label>${esc(t.fPhone)}<sup>*</sup></label><p></p></div><div class="f"><label>${esc(t.fModel)}<sup>*</sup></label><p class="sel">${o}</p></div></div>`};
-const allSp=()=>{let h="";for(let i=1;i<=12;i++)h+=`<div class="s">${spBox(demo(i,draft["m"+pad(i)]),"t")}</div>`;return h};
+const allSp=()=>{let h="";for(let i=1;i<=12;i++)h+=`<div class="s"><i class="mn">${pad(i)}</i>${spBox(demo(i,draft["m"+pad(i)]),"t")}</div>`;return h};
 const lc=()=>{const [a,b,c]=lic();return[esc(a),esc(b),esc(c)]};
 
 /* ---------- design A ---------- */
@@ -3539,6 +3552,10 @@ const pat=k=>`<div class="pat ${k}">${mkSvg("a")}${mkSvg("b")}${mkSvg("c")}${mkS
    const wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width,d=Math.abs(wa-wb);if(!best||d<best.d)best={k,d,wa,wb}}
   a.textContent=words.slice(0,best.k).join(" ");b.textContent=words.slice(best.k).join(" ");
   const target=Math.max(best.wa,best.wb);stretch(best.wa<best.wb?a:b,target,mx,f);return target};
+ // سطران بعرض ثابت W بالضبط (عبارة رمز التبرع في كل الأشهر): كشيدة أولاً ثم ما يتبقى يوزَّع على المسافات
+ window.kashidaFill=function(el,W,mx){if(el.dataset.ksrc==null)el.dataset.ksrc=el.textContent;const parts=el.dataset.ksrc.replace(/ـ/g,"").split("|").map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+  const st='display:block;white-space:nowrap;width:max-content';el.innerHTML=parts.map(()=>`<span class="kl" style="${st}"></span>`).join("");
+  [...el.children].forEach((l,i)=>{l.textContent=parts[i];stretch(l,W,mx||12);const w=l.getBoundingClientRect().width,g=(l.textContent.match(/ /g)||[]).length;if(g&&W-w>.3)l.style.wordSpacing=((parseFloat(l.style.wordSpacing)||0)+(W-w)/g).toFixed(2)+"px"})};
  // سطران منفصلان (كعبارة الصورة: سطر عريض وسطر تحته) يُشدّ الأقصر منهما ليساوي الأطول
  window.kashidaTo=function(el,t,mx,f){el.textContent=el.textContent.replace(/ـ/g,"");el.style.width="max-content";el.style.whiteSpace="nowrap";stretch(el,t,mx,f)};
  window.kashidaPair=function(a,b){[a,b].forEach(e=>{e.textContent=e.textContent.replace(/ـ/g,"");e.style.width="max-content";e.style.whiteSpace="nowrap"});
@@ -3562,7 +3579,7 @@ function fitE(root){safeE(root);if(!window.kashidaTwo||!root)return;
  // القياس يتم على المقاس الطبيعي للصفحة: المعاينة مصغّرة (وقد تكون بمقياس صفر وهي مخفية) فيُلغى التصغير لحظة القياس
  const rig=root.closest&&root.closest("#rig"),rigT=rig?rig.style.transform:null;if(rig)rig.style.transform="none";
  try{fitE2(root)}finally{if(rig)rig.style.transform=rigT}}
-function fitE2(root){
+function fitE2(root){fitE2.vfs=0;
  const fitW=(el,max,min)=>{el.style.fontSize="";let fs=parseFloat(getComputedStyle(el).fontSize),n=0;const lim=el.parentElement.getBoundingClientRect().width+.5;
   while(el.scrollWidth>el.clientWidth+.5&&fs>min&&n++<40){fs*=.97;el.style.fontSize=fs+"px"}};
  // سطر «من أثرنا» في ظهر الشهر: يصغر وحده إن تجاوز مكانه بجانب الشعار
@@ -3576,6 +3593,8 @@ function fitE2(root){
   const k=pg.getBoundingClientRect().width/pg.offsetWidth||1,mm=pg.offsetWidth/210;let f=2.2,n=0;const over=()=>L.getBoundingClientRect().bottom>D.getBoundingClientRect().top-1.6*mm*k;
   while(over()&&n++<12){f-=.06;L.style.fontSize=f+"mm";L.style.lineHeight=(f*1.1)+"mm";L.style.rowGap=(f*.3)+"mm";L.querySelectorAll("b").forEach(b=>{b.style.fontSize=(f*.9)+"mm";b.style.height=b.style.lineHeight=(f*1.1)+"mm";b.style.minWidth=(f*1.55)+"mm"})}});
  root.querySelectorAll(".d-e.cover .k2,.d-e.back .k2,.d-e .zf .tx b").forEach(p=>{try{kashidaTwo(p,10)}catch(_){}});
+ // الغلاف الخلفي «تبرّع الآن|لأثرٍ يدوم»: السطران بطول واحد أطول قليلاً من الطبيعي حتى تظهر الكشيدة في الاثنين
+ root.querySelectorAll(".d-e.back .bk-q .k2").forEach(p=>{try{const t=kashidaTwo(p,10);if(t)kashidaFill(p,t*1.14,6)}catch(_){}});
  // عبارة الشهر تحت اسمه (الصورة بالعرض): السطران بطول كلمة الشهر بالضبط — يصغر الخط إن زاد ثم يُشدّ بالكشيدة
  {const pgs=[...root.querySelectorAll(".d-e.month.lay-w")];let T=0;
   // عرض ثابت لكل الأشهر = أعرض اسم شهر؛ الأقصر يُمدّ بالكشيدة ثم ضبط دقيق للحجم
@@ -3599,14 +3618,20 @@ function fitE2(root){
    sv.innerHTML=`<path d="${d}" fill="none" stroke="#B8926D" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="0.1 3.2" opacity=".9"/><circle cx="${x1}" cy="${y1}" r="1.9" fill="#B8926D"/><circle cx="${x1}" cy="${y1}" r="3.6" fill="none" stroke="#B8926D" stroke-width=".6" opacity=".45"/><path d="M${x2+3.2} ${y2-2.4} L${x2} ${y2} L${x2+3.2} ${y2+2.4}" fill="none" stroke="#B8926D" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`;pg.appendChild(sv)})}
  root.querySelectorAll(".d-e.gift").forEach(pg=>{
   const h=pg.querySelector(".ssn h2");if(h){h.style.fontSize="";let fs=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>h.clientWidth+.5&&n++<40){fs*=.97;h.style.fontSize=fs+"px"}}
-  pg.querySelectorAll(".vis p,.ssn p").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width;
-   try{while(kashidaTwo(p)>W+.5&&n++<20){fs*=.96;p.style.fontSize=fs+"px"}}catch(_){}});
+  pg.querySelectorAll(".ssn p").forEach(p=>{p.style.removeProperty("font-size");let fs=parseFloat(getComputedStyle(p).fontSize),n=0;const W=p.getBoundingClientRect().width-parseFloat(getComputedStyle(p).paddingRight||0);
+   try{while(kashidaTwo(p)>W+.5&&n++<20){fs*=.96;p.style.setProperty("font-size",fs+"px","important")}}catch(_){}});
+  // عبارة رمز التبرع: نفس حجم الخط ونفس طول السطرين في كل الأشهر
+  const vp=pg.querySelector(".vis p");if(vp&&window.kashidaFill){vp.style.removeProperty("font-size");const k=pg.getBoundingClientRect().width/pg.offsetWidth||1,base=parseFloat(getComputedStyle(vp).fontSize);
+   if(!fitE2.vfs){const c=document.createElement("span");c.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;width:max-content;font:inherit";vp.appendChild(c);let mw=0;
+    for(let i=1;i<=12;i++){const g=(typeof draft!=="undefined"&&draft["g"+pad(i)])||{},t=(g.vLine||SSN[i-1][4]||"").replace(/ـ/g,"");t.split("|").forEach(x=>{c.textContent=x.trim();mw=Math.max(mw,c.getBoundingClientRect().width/k)})}c.remove();
+    const mm=pg.offsetWidth/210,vis=vp.parentElement,qb=vis.querySelector(".qrbox"),W0=(vis.getBoundingClientRect().width-(qb?qb.getBoundingClientRect().width:0))/k-14*mm;fitE2.vw=W0*.96;fitE2.vfs=Math.min(base*1.1,base*fitE2.vw/mw)}
+   vp.style.setProperty("font-size",fitE2.vfs+"px","important");try{kashidaFill(vp,fitE2.vw*k,4)}catch(_){}}
   const b=pg.querySelector(".vis .vt b");if(b){b.style.fontSize="";let fs=parseFloat(getComputedStyle(b).fontSize),n=0;while(b.scrollWidth>b.clientWidth+.5&&n++<30){fs*=.96;b.style.fontSize=fs+"px"}}
  })}
 
 /* رمز الراعي: في الأشهر المرعية يحلّ محل رمز حملة الشهر (الأصفر) ويوجّه لحساب الراعي عبر رابط Bitly ثابت على awamiach.com
    — لتغيير الوجهة عدّل الرابط في Bitly لا هنا. الأشهر بلا رابط هنا تبقى على رمز الحملة الأصفر */
-const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],3:["cal27-sp03","الزاد الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
+const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],3:["cal27-sp03","الزاد الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],7:["cal27-sp07","رويال ديزاين"],8:["cal27-sp08","الوكيل"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
 const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>صفحة الراعي</small><b>${esc(x[1])}</b><span>تابعهم على إنستغرام</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
@@ -3619,8 +3644,8 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
  <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo],m):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
 function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page d-e gift">${pat("g")}${logo()}
- <div class="ssn"><div class="kick">من مواسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(g.sLine)}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
- <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(g.go||S().lblGo)}</span></div></div></div>
+ <div class="ssn"><div class="kick">من مواسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(String(g.sLine||"").replace(/[.。]+(?=\s*(\||$))/g,"").trim())}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
+ <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(g.go||(/فدي|كفار/.test(g.camp||"")?(/كفار/.test(g.camp)?"أدِّ كفارتك الآن":"أدِّ فديتك الآن"):S().lblGo))}</span></div></div></div>
  ${zAd(mo)}<div class="spt">${esc(S().lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors">${allSp()}</div><div class="handle">${esc(draft.settings.handle)}</div></section>`}
 /* ظهر التقويم: «من أثرنا في 2026» من خانة الإنجاز في صفحة الشهر نفسه، وإعلان بوابة زارة */
 const ZARA_URL="https://gzara.org";
@@ -3707,7 +3732,7 @@ function spSplit(c){const W=c.width,H=c.height;if(W/H>2.2||H<40)return c;const d
 function spTrim(c){c=spSplit(spCrop(c));return{src:c.toDataURL("image/png"),r:c.width/c.height}}
 // شعارات جُهِّزت يدوياً لتملأ مستطيل الراعي (رمز يميناً واسم يساراً، بلا إطار ولا خلفية) — تُستخدم ما دام الراعي لم يغيّر ملف شعاره
 const SP_FIXM={3:"sponsors/alzad.png?v=2"};
-const SP_FIX={"https://media.gzara.org/logos/29e50ca2-d107-4a7e-b62e-bff67872d423.pdf":"sponsors/inout.png","https://media.gzara.org/logos/23e23e35-257e-467f-bd36-ffe408a466e8.pdf":"sponsors/tayeb.png","https://media.gzara.org/logos/6d51ea73-28c1-4a8b-8532-01afaeed48f4.jpg":"sponsors/dunya.png","https://media.gzara.org/logos/b7ddba40-fa26-4b15-9131-7075ab75f40e.png":"sponsors/arab-advance.png?v=2","https://media.gzara.org/logos/fb6b7751-e791-45c8-b49c-466719581bfe.png":"sponsors/asdaf.png?v=2"};
+const SP_FIX={"https://media.gzara.org/logos/29e50ca2-d107-4a7e-b62e-bff67872d423.pdf":"sponsors/inout.png","https://media.gzara.org/logos/23e23e35-257e-467f-bd36-ffe408a466e8.pdf":"sponsors/tayeb.png","https://media.gzara.org/logos/6d51ea73-28c1-4a8b-8532-01afaeed48f4.jpg":"sponsors/dunya.png","https://media.gzara.org/logos/b7ddba40-fa26-4b15-9131-7075ab75f40e.png":"sponsors/arab-advance.png?v=3","https://media.gzara.org/logos/fb6b7751-e791-45c8-b49c-466719581bfe.png":"sponsors/asdaf.png?v=2","https://media.gzara.org/logos/114943a9-7844-47fc-a917-326139435f6f.png":"sponsors/royal.png?v=1"};
 function spLogo(x){if(SPL[x.url])return;SPL[x.url]={src:"",r:0};const fx=SP_FIX[x.url];
  const src=fx||(BRIDGE&&BRIDGE.logoMap&&BRIDGE.logoMap[x.url])||x.url,pdf=x.pdf&&!fx;
  fetch(src).then(r=>{if(!r.ok)throw 0;return pdf?r.arrayBuffer():r.blob()}).then(b=>pdf?spPdfCanvas(b):spImgCanvas(b)).then(c=>fx?(c=spCrop(c),{src:c.toDataURL("image/png"),r:c.width/c.height}):spTrim(c))
@@ -3845,7 +3870,7 @@ function printAll(sel){const keep={mo:cur.mo,kind:cur.kind},want=k=>!sel||sel.ha
  // نقوش التراث تُستخدم كأقنعة CSS لا كصور، فلا ينتظرها المتصفح قبل الطباعة — تُحمَّل هنا صراحةً أولاً وإلا خرجت الصفحات بلا نقش
  const masks=[...new Set([...box.querySelectorAll(".her")].map(e=>(/url\(["']?([^"')]+)/.exec(e.getAttribute("style")||"")||[])[1]).filter(Boolean))];
  const pre=masks.map(u=>new Promise(r=>{const im=new Image();im.onload=im.onerror=r;im.src=u;if(im.decode)im.decode().then(r,r)}));
- Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r})).concat(pre)).then(()=>(document.fonts&&document.fonts.ready)||0).then(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,250)))).then(()=>{window.print();setTimeout(()=>{box.innerHTML="";box.style.cssText=""},1500)})}
+ Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r})).concat(pre)).then(()=>(document.fonts&&document.fonts.ready)||0).then(()=>{try{fitE(box)}catch(_){}}).then(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,250)))).then(()=>{window.print();setTimeout(()=>{box.innerHTML="";box.style.cssText=""},1500)})}
 
 /* ---------- navigation ---------- */
 function buildNav(){
