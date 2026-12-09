@@ -833,7 +833,11 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.gift .vis .qrbox svg,.page.d-e.gift .vis .qrbox img{width:21mm!important;height:21mm!important}
 .page.d-e.gift .vis .vt{grid-column:1;grid-row:2;width:auto!important;justify-self:stretch;margin:1.8mm 0 0!important;padding-top:1.8mm;border-top:.3mm solid #E2D8CA}
 .page.d-e.gift .zf{left:15mm;top:64mm;width:180mm;height:29mm;border-radius:5mm;
- background:radial-gradient(circle at 15.5mm 50%,transparent 0 11.4mm,rgba(217,180,143,.24) 11.4mm 11.7mm,transparent 11.7mm 15.2mm,rgba(217,180,143,.15) 15.2mm 15.5mm,transparent 15.5mm 19mm,rgba(217,180,143,.08) 19mm 19.3mm,transparent 19.3mm),#324C4B}
+ background:#324C4B}
+/* حلقات الخلفية رسم متجه (SVG) لا تدرّج CSS — التدرّج الدائري يتحوّل عند الطباعة إلى صورة منخفضة الدقة ويتشوّه */
+.d-e .zf .rg,.d-e .bk-z .rg{position:absolute;left:0;top:0;pointer-events:none}
+.page.d-e.gift .zf .rg{width:40mm;height:29mm}
+.page.d-e.back .bk-z .rg{width:32mm;height:25mm}
 .page.d-e.gift .zf::after{content:"";position:absolute;left:76mm;top:7mm;bottom:7mm;width:.3mm;background:rgba(217,180,143,.45)}
 .page.d-e.gift .zf .arch{right:7mm;width:21mm;height:25.5mm;border-radius:10.5mm 10.5mm 0 0}
 .page.d-e.gift .zf .ring{right:5.4mm;width:24.2mm;height:27.1mm;border-radius:12.1mm 12.1mm 0 0}
@@ -883,7 +887,7 @@ body.embedded header.top{justify-content:flex-start}
 .page.d-e.back .bk-c b{font-size:2.7mm;white-space:nowrap}
 .page.d-e.back .bk-c div{padding:1.6mm 2.4mm}
 .page.d-e.back .bk-z{right:15mm;top:115mm;width:100mm;height:25mm;border-radius:5mm;overflow:hidden;color:#fff;
- background:radial-gradient(circle at 14mm 50%,transparent 0 10.4mm,rgba(217,180,143,.24) 10.4mm 10.7mm,transparent 10.7mm 14mm,rgba(217,180,143,.14) 14mm 14.3mm,transparent 14.3mm),#324C4B}
+ background:#324C4B}
 .page.d-e.back .bk-z>*{position:absolute}
 .page.d-e.back .bk-z i{left:7mm;top:50%;transform:translateY(-50%);background:#fff;border-radius:2.4mm;padding:1.2mm;line-height:0}
 .page.d-e.back .bk-z i svg{display:block}
@@ -3651,7 +3655,7 @@ function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page 
 const ZARA_URL="https://gzara.org";
 function zImpact(mo){const m=draft["m"+pad(mo+1)]||{};if(!m.q1a)return "";return `<div class="zi"><b>${esc(m.q1a)}</b><div class="t"><small>من أثرنا في 2026</small><span>${esc(m.q1b||"")}</span></div></div>`}
 const Z_IMG={grad:"42% 30%",marriage:"50% 30%",baby:"62% 40%",honor:"72% 40%"},Z_MO=["grad","marriage","baby","honor","marriage","grad","grad","baby","honor","marriage","baby","honor"];
-function zAd(mo){const k=Z_MO[mo]||"grad";return `<div class="zf"><div class="ring"></div><div class="arch"><img src="zara/${k}.webp" style="object-position:${Z_IMG[k]}" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل | يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
+function zAd(mo){const k=Z_MO[mo]||"grad";return `<div class="zf"><svg class="rg" viewBox="0 0 40 29" aria-hidden="true"><circle cx="15.5" cy="14.5" r="11.55" fill="none" stroke="#D9B48F" stroke-opacity="0.24" stroke-width=".3"/><circle cx="15.5" cy="14.5" r="15.35" fill="none" stroke="#D9B48F" stroke-opacity="0.15" stroke-width=".3"/><circle cx="15.5" cy="14.5" r="19.15" fill="none" stroke="#D9B48F" stroke-opacity="0.08" stroke-width=".3"/></svg><div class="ring"></div><div class="arch"><img src="zara/${k}.webp" style="object-position:${Z_IMG[k]}" alt=""></div><div class="tx"><small>بوابة زارة</small><b>فرحتك تستاهل | يعرفها الكل</b></div><div class="q"><i>${qrSoft(ZARA_URL,12)}</i><div class="qt"><p>تخرّج · عقد قران · مولود · تهنئة</p><em dir="ltr">gzara.org</em></div></div></div>`}
 const GIDX=g=>{for(let i=1;i<=12;i++)if(draft["g"+pad(i)]===g)return i-1;return Math.max(0,cur.mo-1)};
 /* بيانات توضيحية للأشهر الاثني عشر (راعٍ وشعاره، صورة الشهر، اسم الفنان) — كلها افتراضية ومرسومة هنا.
    تظهر في المعاينة والطباعة ما دامت الخانة فارغة، ولا تُحفظ في القاعدة، وقائمة المراجعة تعدّها ناقصة. */
@@ -3760,7 +3764,7 @@ function eBack(b){const s=S(),lic=s.licNo&&s.licNo.trim(),c=draft.cover;
  <div class="spt bk-spt">${esc(s.lblSponsors)} <span class="en">· Calendar Sponsors</span></div><div class="sponsors bk-sp">${allSp()}</div>
  <div class="bk-q"><div class="qrbox">${qrEl(b.url,28,b.qrImg)}</div><p class="k2">${esc(b.qrLine)}</p></div>
  <div class="bk-c" style="grid-template-columns:repeat(${Math.max(1,rows.length)},minmax(0,1fr))">${rows.map(x=>`<div><span>${x[0]} <i class="en">${x[3]}</i></span><b${x[2]?' dir="ltr"':""}>${esc(x[1])}</b></div>`).join("")}</div>
- <div class="bk-z"><i>${qrSoft(ZARA_URL,11)}</i><div class="t"><small>بوابة زارة · Zara Portal</small><b>فرحتك تستاهل يعرفها الكل</b><p>تخرّج · عقد قران · مولود · تهنئة</p></div><em dir="ltr">gzara.org</em></div>
+ <div class="bk-z"><svg class="rg" viewBox="0 0 32 25" aria-hidden="true"><circle cx="14" cy="12.5" r="10.55" fill="none" stroke="#D9B48F" stroke-opacity="0.24" stroke-width=".3"/><circle cx="14" cy="12.5" r="14.15" fill="none" stroke="#D9B48F" stroke-opacity="0.14" stroke-width=".3"/></svg><i>${qrSoft(ZARA_URL,11)}</i><div class="t"><small>بوابة زارة · Zara Portal</small><b>فرحتك تستاهل يعرفها الكل</b><p>تخرّج · عقد قران · مولود · تهنئة</p></div><em dir="ltr">gzara.org</em></div>
  ${lic?`<div class="cv-lic bk-lic">${esc(s.lblLicNo||"رقم ترخيص التبرعات")}: <b>${esc(s.licNo)}</b>${s.licStart?` · ${esc(s.lblLicStart||"تاريخ البدء")}: <b>${esc(s.licStart)}</b>`:""}${s.licEnd?` · ${esc(s.lblLicEnd||"تاريخ الانتهاء")}: <b>${esc(s.licEnd)}</b>`:""}</div>`:""}</section>`}
 const R={e:[eMonth,eGift]};
 function pageHtml(){const f=R[draft.settings.design]||R.e;if(cur.kind==="c")return eCover(draft.cover);if(cur.kind==="b")return eBack(draft.back);return cur.kind==="m"?f[0](cur.mo,demo(cur.mo,draft["m"+pad(cur.mo)])):f[1](draft["g"+pad(cur.mo)])}
