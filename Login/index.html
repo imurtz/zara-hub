@@ -4278,6 +4278,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       { k: "sponsor.view", l: "الاطلاع على طلبات الرعاية والشعارات وتصديرها" },
       { k: "sponsor.edit", l: "تغيير حالة الطلب وإلغاؤه وتحرير الشهر وحذف الطلب" }
     ] },
+    // صلاحية فرعية مستقلة (قسم sponsorPay في القواعد): تفتح صفحة «متابعة الرعاة» فقط — رسالة الشكر وتأكيد الحوالات — دون بقية القسم
+    { key: "sponsorPay", label: "رعاة التقويم — متابعة الحوالات ورسالة الشكر", perms: [
+      { k: "sponsorPay.view", l: "فتح صفحة متابعة الرعاة فقط: إرسال رسالة الشكر واتساب ومتابعة الحوالات الواردة وتأكيد الدفع" }
+    ] },
     { key: "designs", label: "إصدار — منصة التصاميم الجاهزة", perms: [
       { k: "designs.view", l: "فتح القسم وتعبئة النماذج وتنزيل النسخ" },
       { k: "designs.manage", l: "إضافة النماذج وتعديل متغيراتها ومواضعها وحذفها" }
@@ -4497,7 +4501,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function empSections(emp){
     if(emp.role === "admin") return SECTION_DEFS.map(function(s){ return s.key; });
     var perms = empPerms(emp);
-    return SECTION_DEFS.filter(function(s){ return !s.adminOnly; }).map(function(s){ return s.key; }).filter(function(k){ return perms.indexOf(k + ".view") > -1; });
+    return SECTION_DEFS.filter(function(s){ return !s.adminOnly; }).map(function(s){ return s.key; }).filter(function(k){ return perms.indexOf(k + ".view") > -1 || (k === "sponsor" && perms.indexOf("sponsorPay.view") > -1); });
   }
 
   function applySectionPermissions(emp){
@@ -4754,7 +4758,15 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function spPaintIfOpen(){ var a = document.querySelector(".nav-tab.active"); if(a && a.dataset.section === "sponsor") spRender(); }
   function spRender(){
     var root = document.getElementById("spRoot");
-    if(!root || !currentUser || !can("sponsor.view")) return;
+    if(!root || !currentUser) return;
+    if(!can("sponsor.view")){
+      // صلاحية «متابعة الحوالات» وحدها: بطاقة تفتح صفحة المتابعة فقط
+      if(can("sponsorPay.view")) root.innerHTML = '<div style="max-width:560px;margin:30px auto;background:#fff;border:1px solid #E8E0D3;border-radius:18px;padding:26px;text-align:center;line-height:1.9">' +
+        '<div style="font-size:20px;font-weight:700;color:#324C4B">متابعة رعاة التقويم 2027</div>' +
+        '<div style="color:#6E7A79;font-size:14px;margin:6px 0 16px">إرسال رسالة الشكر لكل راعٍ عبر واتساب، ومتابعة الحوالات الواردة وتأكيد الدفع.</div>' +
+        '<a class="sp-btn" href="/sponsor/wa/" target="_blank" rel="noopener">فتح صفحة المتابعة ↗</a></div>';
+      return;
+    }
     spStart();
     var edit = can("sponsor.edit"), byId = {};
     spUI.reqs.forEach(function(r){ byId[r.id] = r; });

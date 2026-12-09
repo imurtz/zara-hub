@@ -93,8 +93,11 @@ service cloud.firestore {
     // طلب الرعاية من الصفحة العامة: يدخل «جديد» فقط، والجهة ترفع إيصالها مرة وحدة بعده
     match /calSponsorRequests/{id} {
       allow create: if isStaff() || request.resource.data.get('status', '') == 'new';
-      allow read: if sec('sponsor') || sec('calendars');
-      allow update: if sec('sponsor') || (resource.data.get('receiptUrl', null) == null
+      allow read: if sec('sponsor') || sec('calendars') || sec('sponsorPay');
+      // متابعة الحوالات (sponsorPay): حالة الإرسال والدفع ورقم الجوال فقط
+      allow update: if sec('sponsor')
+        || (sec('sponsorPay') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['waSentAt', 'payStatus', 'payNote', 'paidAt', 'phone']))
+        || (resource.data.get('receiptUrl', null) == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiptUrl', 'receiptName', 'receiptAt', 'purpose']));
       allow delete: if sec('sponsor');
     }
@@ -104,7 +107,9 @@ service cloud.firestore {
         && request.resource.data.org is string && request.resource.data.org.size() <= 150
         && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 200
         && request.resource.data.receiptUrl is string && request.resource.data.receiptUrl.size() <= 500);
-      allow read, update, delete: if sec('sponsor');
+      allow read: if sec('sponsor') || sec('sponsorPay');
+      allow update: if sec('sponsor') || (sec('sponsorPay') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'confirmedAt', 'confirmedBy']));
+      allow delete: if sec('sponsor');
     }
     // الأشهر المحجوزة: الصفحة العامة تضيف حجز شهر فاضي فقط، ما تغيّر ولا تمسح حجز موجود
     match /calSponsorMeta/{id} {
