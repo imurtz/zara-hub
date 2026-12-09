@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>متابعة رعاة التقويم — بوابة زارة</title>
+<link rel="icon" href="/assets/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+:root{--g:#4B7071;--gd:#324C4B;--t:#B88D66;--bg:#F6F2EC;--card:#fff;--ln:#E8E0D3;--mut:#6E7A79;--ok:#2F8A5B;--okb:#E5F3EA;--wa:#1FA855}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#22302F;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:15px}
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;color:var(--gd)}
+h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:2px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.sum div{flex:1;min-width:110px;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.sum b{display:block;font-size:22px;color:var(--gd)}
+.sum span{font-size:12px;color:var(--mut)}
+.note{background:#FFF8EE;border:1px solid #EFDCC2;border-radius:12px;padding:10px 12px;font-size:13px;color:#7A5A36;line-height:1.7}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.it{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center}
+.it.paid{border-color:#BFE2CC;background:#FBFEFC}
+.mo{grid-row:1/3;width:44px;height:44px;border-radius:12px;background:#EEF3F2;color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;line-height:1}
+.mo small{font-size:10px;font-weight:600;margin-top:3px}
+.org{font-weight:700;font-size:16px;color:var(--gd)}
+.ph{font-size:13px;color:var(--mut);direction:ltr;text-align:right;display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.ph button{border:0;background:none;color:var(--t);font:inherit;font-size:12px;cursor:pointer;padding:0}
+.st{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.chip{font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;background:#F1ECE4;color:#7A6A57}
+.chip.sent{background:#EAF1F8;color:#3D6589}
+.chip.ok{background:var(--okb);color:var(--ok)}
+.chip a{color:inherit}
+.acts{grid-row:1/3;grid-column:3;display:flex;flex-direction:column;gap:6px}
+.btn{border:0;border-radius:11px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.wa[disabled]{background:#C9D3D2;cursor:not-allowed}
+.btn.pd{background:#fff;border:1px solid var(--ln);color:var(--g)}
+.btn.pd.on{background:var(--okb);border-color:#BFE2CC;color:var(--ok)}
+.msg{margin-top:18px}
+.msg summary{cursor:pointer;color:var(--g);font-weight:600;font-size:14px}
+.msg pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;font:inherit;font-size:14px;line-height:1.8}
+.gate{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:26px;text-align:center;margin-top:30px;line-height:1.9}
+.gate a{color:var(--g);font-weight:700}
+@media (max-width:520px){.it{grid-template-columns:40px 1fr}.acts{grid-row:auto;grid-column:1/3;flex-direction:row}.acts .btn{flex:1}.st{grid-column:1/3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>متابعة رعاة التقويم 2027<small>رسالة شكر واتساب ← تأكيد الحوالة ← وصول الإيصال</small></h1>
+  </header>
+  <div id="app"><div class="gate">جارٍ التحقق من الدخول…</div></div>
+</div>
+<script>
+(function(){
+  "use strict";
+  firebase.initializeApp({
+    apiKey: "AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8",
+    authDomain: "awamia-zara.firebaseapp.com",
+    projectId: "awamia-zara",
+    storageBucket: "awamia-zara.firebasestorage.app",
+    messagingSenderId: "544481222945",
+    appId: "1:544481222945:web:f5c2ae0bd54b0393135e60"
+  });
+  var db = firebase.firestore(), YEAR = 2027, app = document.getElementById("app");
+  var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  // الرموز مكتوبة بأكوادها حتى لا تتحول إلى «؟» مهما كان ترميز الملف أو المحرر
+  var GREEN = "\u{1F49A}", LINK = "\u{1F517}";
+  var reqs = [], trs = [];
+  var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
+  // مطابقة اسم الجهة في سجل التحويلات مع اسم الراعي (بلا «شركة/مؤسسة/ال» وفروق الهمزات والتاء المربوطة)
+  var norm = function(s){ return String(s || "").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/(^|\s)(شركه|مؤسسه|مصنع|مطعم|محل|مركز|التجاريه|للتجاره|المحدوده)(?=\s|$)/g, " ").replace(/(^|\s)ال/g, " ").replace(/\s+/g, ""); };
+  var phoneIntl = function(p){ p = String(p || "").replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "");
+    if(/^05\d{8}$/.test(p)) return "966" + p.slice(1); if(/^5\d{8}$/.test(p)) return "966" + p; if(/^9665\d{8}$/.test(p)) return p; return ""; };
+  var payLink = function(r){ return "https://gzara.org/sponsor/pay/?r=" + r.id; };
+  function message(r){
+    return "*" + r.org + "* الكرام " + GREEN + "\n" +
+      "*شكرًا لرعايتكم تقويم 2027م*\n\n" +
+      "نثمّن لكم رعايتكم الكريمة للتقويم الميلادي لعام 2027م، ونعتز بشراكتكم في مسيرة العطاء بخيرية العوامية، ولاستكمال إجراءات الرعاية، نأمل منكم التكرم بتأكيد الحوالة البنكية عبر الرابط التالي:\n\n" +
+      LINK + " " + payLink(r) + "\n\n" +
+      "*شكرًا لعطائكم.. وبكم يستمر الأثر.*";
+  }
+  function payInfo(r){
+    if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true };
+    if(r.receiptUrl) return { ok: true, label: "وصل الإيصال", url: r.receiptUrl };
+    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); })[0];
+    if(t) return { ok: true, label: "وصل الإيصال" + (t.amount ? " — " + t.amount + " ريال" : ""), url: t.receiptUrl };
+    return { ok: false };
+  }
+  var fmt = function(ms){ var d = new Date(ms); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }); };
+  function render(){
+    var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
+    var paid = 0, sent = 0;
+    var h = rows.map(function(r){
+      var p = payInfo(r), ph = phoneIntl(r.phone); if(p.ok) paid++; if(r.waSentAt) sent++;
+      return '<div class="it' + (p.ok ? " paid" : "") + '">' +
+        '<div class="mo">' + String(r.month).padStart(2, "0") + '<small>' + MONTHS[r.month - 1] + '</small></div>' +
+        '<div class="org">' + esc(r.org || "—") + '</div>' +
+        '<div class="acts"><button class="btn wa" data-a="wa" data-id="' + r.id + '"' + (ph ? "" : " disabled title=\"أضف رقم الجوال أولاً\"") + '>إرسال واتساب</button>' +
+        '<button class="btn pd' + (r.payStatus === "paid" ? " on" : "") + '" data-a="paid" data-id="' + r.id + '">' + (r.payStatus === "paid" ? "✓ تم الدفع" : "تم الدفع") + '</button></div>' +
+        '<div class="ph">' + (r.phone ? esc(r.phone) : '<span style="color:#B4543C">بلا رقم</span>') + ' <button data-a="phone" data-id="' + r.id + '">' + (r.phone ? "تعديل" : "إضافة رقم") + '</button></div>' +
+        '<div class="st">' + (r.waSentAt ? '<span class="chip sent">أُرسلت الرسالة · ' + fmt(r.waSentAt) + '</span>' : '<span class="chip">لم تُرسل الرسالة</span>') +
+        (p.ok ? '<span class="chip ok">' + esc(p.label) + (p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">الإيصال</a>' : "") + '</span>' : '<span class="chip">بانتظار الحوالة</span>') + '</div></div>';
+    }).join("");
+    app.innerHTML = '<div class="sum"><div><b>' + rows.length + '</b><span>رعاة مؤكَّدون</span></div><div><b>' + sent + '</b><span>أُرسلت لهم الرسالة</span></div><div><b>' + paid + '</b><span>تم الدفع / وصل الإيصال</span></div><div><b>' + (rows.length - paid) + '</b><span>بانتظار الحوالة</span></div></div>' +
+      '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
+      '<div class="list">' + (h || '<div class="gate">لا يوجد رعاة بعد.</div>') + '</div>' +
+      '<details class="msg"><summary>نص الرسالة</summary><pre>' + esc(message({ org: "اسم الجهة", id: "…" })) + '</pre></details>';
+  }
+  app.addEventListener("click", function(e){
+    var b = e.target.closest("[data-a]"); if(!b) return;
+    var r = reqs.filter(function(x){ return x.id === b.dataset.id; })[0]; if(!r) return;
+    var ref = db.collection("calSponsorRequests").doc(r.id);
+    if(b.dataset.a === "wa"){
+      var ph = phoneIntl(r.phone); if(!ph) return;
+      // api.whatsapp.com يحافظ على الرموز (wa.me أحياناً يحوّلها إلى «؟»)
+      window.open("https://api.whatsapp.com/send?phone=" + ph + "&text=" + encodeURIComponent(message(r)), "_blank");
+      ref.update({ waSentAt: Date.now() }).catch(function(err){ alert("تعذّر حفظ حالة الإرسال: " + err.message); });
+    } else if(b.dataset.a === "paid"){
+      var on = r.payStatus !== "paid";
+      ref.update(on ? { payStatus: "paid", payNote: "تم التواصل والدفع", paidAt: Date.now() } : { payStatus: firebase.firestore.FieldValue.delete(), payNote: firebase.firestore.FieldValue.delete(), paidAt: firebase.firestore.FieldValue.delete() })
+        .catch(function(err){ alert("تعذّر الحفظ: " + err.message); });
+    } else if(b.dataset.a === "phone"){
+      var v = prompt("رقم جوال " + r.org + " (مثال: 0501234567)", r.phone || ""); if(v == null) return;
+      v = v.trim(); if(v && !phoneIntl(v)) return alert("الرقم غير صحيح — اكتبه بصيغة 05XXXXXXXX");
+      ref.update({ phone: v }).catch(function(err){ alert("تعذّر الحفظ: " + err.message); });
+    }
+  });
+  function denied(){ app.innerHTML = '<div class="gate">هذه الصفحة لفريق الجمعية فقط.<br>سجّل دخولك في <a href="/Login/">بوابة زارة</a> بحساب له صلاحية «رعاة التقويم»، ثم افتح هذا الرابط من نفس المتصفح.</div>'; }
+  firebase.auth().onAuthStateChanged(function(u){
+    if(!u) return denied();
+    db.collection("calSponsorRequests").where("year", "==", YEAR).onSnapshot(function(s){ reqs = s.docs.map(function(d){ var x = d.data(); x.id = d.id; return x; }); render(); }, denied);
+    db.collection("payTransfers").orderBy("at", "desc").limit(300).onSnapshot(function(s){ trs = s.docs.map(function(d){ return d.data(); }); if(reqs.length) render(); }, function(){});
+  });
+})();
+</script>
+</body>
+</html>

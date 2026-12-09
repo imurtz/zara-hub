@@ -245,6 +245,9 @@
     document.querySelector(".card").hidden = true; $("pay").hidden = false; $("pay").style.marginTop = "0";
   }
   var taken = {}, picked = "", file = null, lastReq = "";
+  // رابط تحويل خاص بكل راعٍ (?r=رقم الطلب) يُرسل من «متابعة الرعاة»: الإيصال يُربط بطلبه فيظهر عنده «وصل الإيصال» تلقائياً
+  var RID = (/[?&]r=([A-Za-z0-9]{15,40})\b/.exec(location.search) || [])[1] || "";
+  if(PAY && RID){ lastReq = RID; if($("rcPurpose") && !$("rcPurpose").value) $("rcPurpose").value = "رعاية التقويم الميلادي 2027"; }
 
   // ----- الأشهر حسب الإتاحة (تتحدّث مباشرة لو حجز أحد آخر) -----
   function paintMonths(){

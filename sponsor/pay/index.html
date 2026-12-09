@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://gzara.org/sponsor/pay/" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://gzara.org/sponsor/og-pay.jpg?v=1" />
-<script>location.replace("/sponsor/?pay=1");</script>
+<script>location.replace("/sponsor/?pay=1" + (location.search ? "&" + location.search.slice(1) : ""));</script>
 </head>
 <body style="font-family:sans-serif;text-align:center;padding:40px"><a href="/sponsor/?pay=1">بيانات التحويل البنكي</a></body>
 </html>

@@ -4764,6 +4764,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="sp-acts"><a class="sp-btn ghost" href="/sponsor/" target="_blank" rel="noopener">فتح صفحة التسجيل ↗</a>' +
       '<button type="button" class="sp-btn ghost" data-sp="copy">نسخ رابط التسجيل</button>' +
       '<button type="button" class="sp-btn ghost" data-sp="copypay" title="صفحة بيانات التحويل — تُرسل للجهة بعد تأكيد الرعاية">نسخ رابط التحويل</button>' +
+      '<a class="sp-btn ghost" href="/sponsor/wa/" target="_blank" rel="noopener" title="إرسال رسالة الشكر وتأكيد الحوالة لكل راعٍ عبر واتساب ومتابعة الدفع">متابعة الرعاة ↗</a>' +
       '<button type="button" class="sp-btn" data-sp="pdf">تقرير PDF</button></div></div>';
     if(spUI.err) h += '<div class="sp-err">تعذّر تحميل الطلبات (' + spEsc(spUI.err) + ')</div>';
     h += '<div class="sp-stats"><div><b>' + spUI.reqs.length + '</b><span>كل الطلبات</span></div><div><b>' + nTaken + '</b><span>أشهر محجوزة</span></div><div><b>' + (12 - nTaken) + '</b><span>أشهر متاحة</span></div><div><b>' + live.filter(function(r){ return r.status === "confirmed"; }).length + '</b><span>رعاية مؤكدة</span></div></div>';
