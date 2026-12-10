@@ -23,6 +23,9 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
 .sum div{flex:1;min-width:110px;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
 .sum b{display:block;font-size:22px;color:var(--gd)}
 .sum span{font-size:12px;color:var(--mut)}
+.tot{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:-6px 0 16px}
+.tot p{margin:0 0 8px;font-size:14px;color:var(--gd)}.tot p b{font-size:20px}.tot p span{font-size:12px;color:var(--mut)}
+.tot i{display:block;height:8px;border-radius:8px;background:#E6EEEC;overflow:hidden}.tot i u{display:block;height:100%;background:var(--ok);border-radius:8px}
 .note{background:#FFF8EE;border:1px solid #EFDCC2;border-radius:12px;padding:10px 12px;font-size:13px;color:#7A5A36;line-height:1.7}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .it{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center}
@@ -106,7 +109,10 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
   var fmt = function(ms){ var d = new Date(ms); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }); };
   function render(){
     var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
-    var paid = 0, sent = 0;
+    var paid = 0, sent = 0, FEE = 2500, due = 0, got = 0;
+    rows.forEach(function(r){ if(!payInfo(r).ok || payInfo(r).label !== "معفاة من الرسوم") due += FEE; });
+    trs.forEach(function(t){ if(t.confirmed && !t.exempt) got += +String(t.amount || "").replace(/[^\d.]/g, "") || 0; });
+    var nf = function(x){ return x.toLocaleString("en-US"); };
     var h = rows.map(function(r){
       var p = payInfo(r), ph = phoneIntl(r.phone); if(p.ok) paid++; if(r.waSentAt) sent++;
       return '<div class="it' + (p.ok ? " paid" : "") + '">' +
@@ -119,6 +125,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
         (p.ok ? '<span class="chip ok">' + esc(p.label) + (p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">الإيصال</a>' : "") + '</span>' : '<span class="chip">بانتظار الحوالة</span>') + '</div></div>';
     }).join("");
     app.innerHTML = '<div class="sum"><div><b>' + rows.length + '</b><span>رعاة مؤكَّدون</span></div><div><b>' + sent + '</b><span>أُرسلت لهم الرسالة</span></div><div><b>' + paid + '</b><span>تم الدفع / وصل الإيصال</span></div><div><b>' + (rows.length - paid) + '</b><span>بانتظار الحوالة</span></div></div>' +
+      '<div class="tot"><p>المبالغ المحصّلة <b>' + nf(got) + '</b> من أصل <b>' + nf(due) + '</b> ريال <span>(بدون الجهات المعفاة · ' + nf(FEE) + ' لكل راعٍ · المؤكَّد استلامها فقط)</span></p><i><u style="width:' + (due ? Math.min(100, Math.round(got / due * 100)) : 0) + '%"></u></i></div>' +
       '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
       '<div class="list">' + (h || '<div class="gate">لا يوجد رعاة بعد.</div>') + '</div>' +
       '<h2 class="sub">التحويلات الواردة</h2><div class="list">' + (trs.length ? trs.map(function(t){
