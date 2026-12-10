@@ -165,7 +165,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     var pct = due ? Math.round(got / due * 100) : 0;
     // صفحة A4 واحدة دائماً: تصميم مضغوط + تصغير تلقائي إذا زاد المحتوى
     var css = '@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#22302F;font-size:9.6pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}' +
-      '.pg{width:210mm;height:297mm;padding:11mm 12mm 9mm;display:flex;flex-direction:column;overflow:hidden;position:relative}#fit{transform-origin:top right}' +
+      '.pg{width:210mm;height:297mm;padding:11mm 12mm 9mm;display:flex;flex-direction:column;overflow:hidden;position:relative}#fit{transform-origin:top right;overflow:visible}' +
       '.hd{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#F7F2EA,#EEF3F2);border-radius:14px;padding:10px 16px;border:1px solid #E8E0D3}' +
       '.hd .tt b{display:block;font-size:16pt;color:#324C4B;line-height:1.35}.hd .tt span{font-size:8.6pt;color:#B88D66;font-weight:600}.hd .tt em{display:block;font-style:normal;font-size:7.8pt;color:#6E7A79;margin-top:2px}.hd img{height:50px;display:block}' +
       '.top{display:grid;grid-template-columns:1.25fr 1fr;gap:9px;margin:9px 0}' +
@@ -187,7 +187,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       '<h2>تفاصيل الرعاة حسب الأشهر</h2><table><thead><tr><th>الشهر</th><th>الجهة الراعية</th><th>رسالة الشكر</th><th>المبلغ</th><th>تاريخ الحوالة</th><th>الحالة</th></tr></thead><tbody>' + body + '</tbody></table>' +
       (exList.length ? '<div class="nt">' + exList.map(function(t){ return '<b>معفاة — ' + esc(t.org) + ':</b> ' + esc(t.purpose || ""); }).join("<br>") + '</div>' : "") +
       '</div><div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية · gzara.org</span><span>تقرير رعاة التقويم ' + YEAR + ' · صفحة واحدة</span></div></div>' +
-      '<script>function fit(){var f=document.getElementById("fit"),pg=f.parentNode,ft=pg.querySelector(".ft");f.style.transform="";var avail=pg.clientHeight-parseFloat(getComputedStyle(pg).paddingTop)-parseFloat(getComputedStyle(pg).paddingBottom)-ft.offsetHeight-8,h=f.scrollHeight;if(h>avail){var k=avail/h;f.style.transform="scale("+k+")";f.style.width=(100/k)+"%";f.style.height=h*k+"px";}}' +
+      '<script>function fit(){var f=document.getElementById("fit"),pg=f.parentNode,ft=pg.querySelector(".ft"),cs=getComputedStyle(pg),avail=pg.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-ft.offsetHeight-10,k=1;' +
+      'for(var n=0;n<4;n++){f.style.transform="";f.style.width=(100/k)+"%";f.style.height="";var h=f.scrollHeight;k=Math.min(1.45,k*avail/(h*k));}f.style.transform="scale("+k+")";f.style.height=(f.scrollHeight*k)+"px";}' +
       'document.fonts.ready.then(function(){var i=document.images[0];(i.complete?Promise.resolve():new Promise(function(r){i.onload=i.onerror=r;})).then(function(){fit();setTimeout(function(){print();},300);});});<\/script></body></html>';
     var w = window.open("", "_blank"); if(!w) return alert("اسمح بالنوافذ المنبثقة لهذه الصفحة ثم أعد المحاولة");
     w.document.open(); w.document.write(html); w.document.close();
