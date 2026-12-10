@@ -29,7 +29,7 @@
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onload="window.__xlsxLoaded&&window.__xlsxLoaded()"></script>
 <script src="/assets/zsave.js?v=1"></script>
 <script src="/assets/photo-guide.js?v=3"></script>
-<script src="/assets/zara-assistant.js?v=17" defer></script>
+<script src="/assets/zara-assistant.js?v=18" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -22940,6 +22940,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var title = String((p && p.title) || "").trim().slice(0, 200);
       if(!title) return "رفض: عنوان المهمة ناقص";
       var who = null;
+      // الإسناد لغيرك فقط بأمر صريح (أسند/إسناد/كلّف/حوّلها لـ) — ذكر اسم الموظف داخل عنوان المهمة ما يعني إسنادها له
+      if(p.assignee && !/(اسند|اسناد|(^|[\s و])كلف|حول(ها|ه)? ل)/.test(norm(window.zaraLastAsk || "").replace(/[ًٌٍَُِّْ]/g, ""))) p.assignee = "";
       if(p.assignee){ who = findEmp(p.assignee); if(!who) return "رفض: ما لقيت موظف باسم «" + p.assignee + "»"; }
       if(p.board !== "legacy"){
         if(!ws.ready){ wsStart(); return "مساحة العمل ما زالت تتحمّل، أعد المحاولة بعد ثوانٍ"; }

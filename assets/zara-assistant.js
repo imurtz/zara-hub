@@ -196,6 +196,7 @@
   function send(text, viaVoice){
     text = String(text || "").trim(); if(!text || busy) return;
     if(!(A() && A().me())) return;
+    window.zaraLastAsk = text;
     line("me", text); busy = true; stx.textContent = "لحظة… أفكّر"; orb.classList.add("connecting");
     // تقفل الاقتراحات والخيارات السابقة لأن الطلب الجديد يحل محلها
     [].forEach.call(log.querySelectorAll(".za-ch:not(.used)"), function(d){ d.classList.add("used"); });
