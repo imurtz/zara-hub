@@ -188,7 +188,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       (exList.length ? '<div class="nt">' + exList.map(function(t){ return '<b>معفاة — ' + esc(t.org) + ':</b> ' + esc(t.purpose || ""); }).join("<br>") + '</div>' : "") +
       '</div><div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية · gzara.org</span><span>تقرير رعاة التقويم ' + YEAR + ' · صفحة واحدة</span></div></div>' +
       '<script>function fit(){var f=document.getElementById("fit"),pg=f.parentNode,ft=pg.querySelector(".ft"),cs=getComputedStyle(pg),avail=pg.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-ft.offsetHeight-12,h=f.scrollHeight;' +
-      'if(h<avail){var tds=f.querySelectorAll("tbody td"),rows=f.querySelectorAll("tbody tr").length||1,add=Math.min(16,(avail-h)/rows)/2;tds.forEach(function(td){var p=parseFloat(getComputedStyle(td).paddingTop);td.style.paddingTop=td.style.paddingBottom=(p+add)+"px";});}' +
+      'if(h<avail){var tds=f.querySelectorAll("tbody td"),rows=f.querySelectorAll("tbody tr").length||1,add=Math.min(34,(avail-h)/rows)/2;tds.forEach(function(td){var p=parseFloat(getComputedStyle(td).paddingTop);td.style.paddingTop=td.style.paddingBottom=(p+add)+"px";});}' +
       'else if(h>avail){var k=avail/h;f.style.width=(100/k)+"%";k=avail/f.scrollHeight;f.style.width=(100/k)+"%";f.style.transform="scale("+k+")";f.style.height=(f.scrollHeight*k)+"px";}}' +
       'document.fonts.ready.then(function(){var i=document.images[0];(i.complete?Promise.resolve():new Promise(function(r){i.onload=i.onerror=r;})).then(function(){fit();setTimeout(function(){print();},300);});});<\/script></body></html>';
     var w = window.open("", "_blank"); if(!w) return alert("اسمح بالنوافذ المنبثقة لهذه الصفحة ثم أعد المحاولة");
