@@ -103,7 +103,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   function payInfo(r){
     var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); })[0];
     if(t && t.exempt) return { ok: true, label: "معفاة من الرسوم", t: t };
-    if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true };
+    if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true, t: t || null };
     if(r.receiptUrl) return { ok: true, label: "وصل الإيصال", url: r.receiptUrl };
     if(t) return { ok: true, label: "وصل الإيصال" + (t.amount ? " — " + t.amount + " ريال" : ""), url: t.receiptUrl, t: t };
     return { ok: false };
