@@ -96,9 +96,10 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
       "*شكرًا لعطائكم.. وبكم يستمر الأثر.*";
   }
   function payInfo(r){
+    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); })[0];
+    if(t && t.exempt) return { ok: true, label: "معفاة من الرسوم" };
     if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true };
     if(r.receiptUrl) return { ok: true, label: "وصل الإيصال", url: r.receiptUrl };
-    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); })[0];
     if(t) return { ok: true, label: "وصل الإيصال" + (t.amount ? " — " + t.amount + " ريال" : ""), url: t.receiptUrl };
     return { ok: false };
   }
@@ -121,15 +122,25 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
       '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
       '<div class="list">' + (h || '<div class="gate">لا يوجد رعاة بعد.</div>') + '</div>' +
       '<h2 class="sub">التحويلات الواردة</h2><div class="list">' + (trs.length ? trs.map(function(t){
-        return '<div class="tr' + (t.confirmed ? " ok" : "") + '"><div><b>' + esc(t.org || "—") + '</b>' + (t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") +
+        return '<div class="tr' + (t.confirmed ? " ok" : "") + '"><div><b>' + esc(t.org || "—") + '</b>' + (t.exempt ? ' <span class="amt">معفاة · 0 ريال</span>' : t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") +
+          (t.orgOriginal && t.orgOriginal !== t.org ? '<small>كتبها المحوِّل: ' + esc(t.orgOriginal) + '</small>' : "") +
           '<small>' + esc(t.purpose || "") + ' · ' + fmt(t.at) + '</small></div>' +
           '<div class="tra">' + (t.receiptUrl ? '<a class="btn pd" href="' + esc(t.receiptUrl) + '" target="_blank" rel="noopener">الإيصال</a>' : "") +
+          (t.confirmed ? '<button class="btn pd" data-e="' + t.id + '">تعديل الاسم</button>' : "") +
           '<button class="btn pd' + (t.confirmed ? " on" : "") + '" data-t="' + t.id + '">' + (t.confirmed ? "✓ تم تأكيد الاستلام" : "تأكيد الاستلام") + '</button></div>' +
           (t.confirmed ? '<em>أكّده ' + esc(t.confirmedBy || "") + ' · ' + fmt(t.confirmedAt) + '</em>' : "") + '</div>';
       }).join("") : '<div class="gate">لا توجد تحويلات بعد.</div>') + '</div>' +
       '<details class="msg"><summary>نص الرسالة</summary><pre>' + esc(message({ org: "اسم الجهة", id: "…" })) + '</pre></details>';
   }
   app.addEventListener("click", function(e){
+    var eb = e.target.closest("[data-e]");
+    if(eb){ var te = trs.filter(function(x){ return x.id === eb.dataset.e; })[0]; if(!te) return;
+      // اقتراح الاسم المسجّل الأقرب في طلبات الرعاية
+      var tn = norm(te.org), best = "", bs = 0;
+      reqs.forEach(function(r){ var rn = norm(r.org), c = 0; if(!rn) return; rn.split(" ").forEach(function(w){ if(w.length > 1 && tn.indexOf(w) > -1) c += w.length; }); if(c > bs){ bs = c; best = r.org; } });
+      var v = prompt("اسم الجهة كما هو مسجّل في الرعاية" + (best && best !== te.org ? "\n(المسجّل الأقرب: " + best + ")" : ""), best || te.org); if(v == null) return;
+      v = v.trim().slice(0, 150); if(!v || v === te.org) return;
+      db.collection("payTransfers").doc(te.id).update({ org: v, orgOriginal: te.orgOriginal || te.org }).catch(function(err){ alert("تعذّر الحفظ: " + err.message); }); return; }
     var tb = e.target.closest("[data-t]");
     if(tb){ var t = trs.filter(function(x){ return x.id === tb.dataset.t; })[0]; if(!t) return; var on = !t.confirmed, u = firebase.auth().currentUser;
       db.collection("payTransfers").doc(t.id).update(on ? { confirmed: true, confirmedAt: Date.now(), confirmedBy: (u && (u.displayName || u.email)) || "" } : { confirmed: firebase.firestore.FieldValue.delete(), confirmedAt: firebase.firestore.FieldValue.delete(), confirmedBy: firebase.firestore.FieldValue.delete() })
