@@ -52,7 +52,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
 .sub{font-size:17px;color:var(--gd);margin:26px 0 0}
 .tr{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .tr.ok{border-color:#BFE2CC;background:#FBFEFC}
-.tr b{color:var(--gd)}.tr small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.tr b{color:var(--gd)}.tr small.tx{color:var(--gd);font-weight:700}.tr small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .tr .amt{font-size:12px;font-weight:700;color:var(--ok);background:var(--okb);border-radius:20px;padding:2px 8px}
 .tr .tra{display:flex;gap:6px}.tr .tra a{text-decoration:none}
 .tr em{flex-basis:100%;font-style:normal;font-size:12px;color:var(--ok)}
@@ -107,6 +107,39 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
     return { ok: false };
   }
   var fmt = function(ms){ var d = new Date(ms); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }); };
+  // ===== تاريخ ووقت الحوالة تلقائياً من الإيصال المرفق (PDF نصي عبر pdf.js، والصور عبر OCR) =====
+  var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js", txBusy = {};
+  function loadJs(u){ return new Promise(function(ok, no){ var x = document.createElement("script"); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); }
+  function receiptText(t){
+    var url = t.receiptUrl;
+    if(/pdf/i.test(t.receiptType || "") || /\.pdf(\?|$)/i.test(url))
+      return (window.pdfjsLib ? Promise.resolve() : loadJs(PDFJS + "pdf.min.js")).then(function(){ pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; return pdfjsLib.getDocument({ url: url }).promise; })
+        .then(function(d){ return d.getPage(1); }).then(function(pg){ return pg.getTextContent(); }).then(function(c){ return c.items.map(function(i){ return i.str; }).join(" "); });
+    return (window.Tesseract ? Promise.resolve() : loadJs(TESS)).then(function(){ return Tesseract.recognize(url, "eng"); }).then(function(r){ return r.data.text; });
+  }
+  function parseTx(txt){
+    var s = String(txt || "").replace(/[\u0660-\u0669]/g, function(c){ return c.charCodeAt(0) - 0x660; }).replace(/[\u06F0-\u06F9]/g, function(c){ return c.charCodeAt(0) - 0x6F0; });
+    var m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})/.exec(s), y, mo, d;
+    if(m){ d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else { m = /(20\d{2})[\/.-](\d{1,2})[\/.-](\d{1,2})/.exec(s); if(!m) return null; y = +m[1]; mo = +m[2]; d = +m[3]; }
+    if(mo > 12 && d <= 12){ var k = d; d = mo; mo = k; }
+    if(mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var re = /(^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*(AM|PM|ص|م)?/gi, tm, after = null, first = null;
+    while((tm = re.exec(s))){ if(!first) first = tm; if(!after && tm.index >= m.index) after = tm; }
+    tm = after || first; var h = 12, mi = 0, hasT = false;
+    if(tm){ h = +tm[2]; mi = +tm[3]; hasT = true; var ap = (tm[4] || "").toUpperCase(); if((ap === "PM" || ap === "م") && h < 12) h += 12; if((ap === "AM" || ap === "ص") && h === 12) h = 0; }
+    return { at: Date.UTC(y, mo - 1, d, h - 3, mi), time: hasT };
+  }
+  function autoTx(){
+    trs.forEach(function(t){
+      if(!t.receiptUrl || t.txAt != null || txBusy[t.id]) return; txBusy[t.id] = 1;
+      receiptText(t).then(parseTx).catch(function(){ return null; }).then(function(r){
+        return db.collection("payTransfers").doc(t.id).update(r ? { txAt: r.at, txTime: r.time } : { txAt: 0 });
+      }).catch(function(){});
+    });
+  }
+  var fmtTx = function(t){ var d = new Date(t.txAt), o = { timeZone: "Asia/Riyadh" };
+    return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", Object.assign({ day: "numeric", month: "long", year: "numeric" }, o)) + (t.txTime ? " · " + d.toLocaleTimeString("ar-SA-u-nu-latn", Object.assign({ hour: "numeric", minute: "2-digit" }, o)) : ""); };
   function render(){
     var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
     var paid = 0, sent = 0, FEE = 2500, due = 0, got = 0;
@@ -131,7 +164,8 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
       '<h2 class="sub">التحويلات الواردة</h2><div class="list">' + (trs.length ? trs.map(function(t){
         return '<div class="tr' + (t.confirmed ? " ok" : "") + '"><div><b>' + esc(t.org || "—") + '</b>' + (t.exempt ? ' <span class="amt">معفاة · 0 ريال</span>' : t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") +
           (t.orgOriginal && t.orgOriginal !== t.org ? '<small>كتبها المحوِّل: ' + esc(t.orgOriginal) + '</small>' : "") +
-          '<small>' + esc(t.purpose || "") + ' · ' + fmt(t.at) + '</small></div>' +
+          (t.txAt ? '<small class="tx">تاريخ الحوالة: ' + fmtTx(t) + '</small>' : t.txAt === 0 ? '<small>تعذّرت قراءة تاريخ الحوالة من الإيصال</small>' : t.receiptUrl ? '<small>يقرأ تاريخ الحوالة من الإيصال…</small>' : "") +
+          '<small>' + esc(t.purpose || "") + ' · رُفع ' + fmt(t.at) + '</small></div>' +
           '<div class="tra">' + (t.receiptUrl ? '<a class="btn pd" href="' + esc(t.receiptUrl) + '" target="_blank" rel="noopener">الإيصال</a>' : "") +
           (t.confirmed ? '<button class="btn pd" data-e="' + t.id + '">تعديل الاسم</button>' : "") +
           '<button class="btn pd' + (t.confirmed ? " on" : "") + '" data-t="' + t.id + '">' + (t.confirmed ? "✓ تم تأكيد الاستلام" : "تأكيد الاستلام") + '</button></div>' +
@@ -174,7 +208,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
   firebase.auth().onAuthStateChanged(function(u){
     if(!u) return denied();
     db.collection("calSponsorRequests").where("year", "==", YEAR).onSnapshot(function(s){ reqs = s.docs.map(function(d){ var x = d.data(); x.id = d.id; return x; }); render(); }, denied);
-    db.collection("payTransfers").orderBy("at", "desc").limit(300).onSnapshot(function(s){ trs = s.docs.map(function(d){ var x = d.data(); x.id = d.id; return x; }); render(); }, function(){});
+    db.collection("payTransfers").orderBy("at", "desc").limit(300).onSnapshot(function(s){ trs = s.docs.map(function(d){ var x = d.data(); x.id = d.id; return x; }); render(); autoTx(); }, function(){});
   });
 })();
 </script>

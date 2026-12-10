@@ -108,7 +108,7 @@ service cloud.firestore {
         && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 200
         && request.resource.data.receiptUrl is string && request.resource.data.receiptUrl.size() <= 500);
       allow read: if sec('sponsor') || sec('sponsorPay');
-      allow update: if sec('sponsor') || (sec('sponsorPay') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'confirmedAt', 'confirmedBy', 'org', 'orgOriginal']));
+      allow update: if sec('sponsor') || (sec('sponsorPay') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'confirmedAt', 'confirmedBy', 'org', 'orgOriginal', 'txAt', 'txTime']));
       allow delete: if sec('sponsor');
     }
     // الأشهر المحجوزة: الصفحة العامة تضيف حجز شهر فاضي فقط، ما تغيّر ولا تمسح حجز موجود
