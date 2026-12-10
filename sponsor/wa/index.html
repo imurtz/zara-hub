@@ -55,6 +55,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
 .tr b{color:var(--gd)}.tr small.tx{color:var(--gd);font-weight:700}.tr small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .tr .amt{font-size:12px;font-weight:700;color:var(--ok);background:var(--okb);border-radius:20px;padding:2px 8px}
 .tr .tra{display:flex;gap:6px}.tr .tra a{text-decoration:none}
+.tr.dup{opacity:.6;background:#F6F4F1;border-style:dashed}.tr.dup b{text-decoration:line-through}.tr .dch{font-size:12px;font-weight:700;color:#B4543C;background:#FBEDE4;border-radius:20px;padding:2px 8px}
 .tr em{flex-basis:100%;font-style:normal;font-size:12px;color:var(--ok)}
 .gate{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:26px;text-align:center;margin-top:30px;line-height:1.9}
 .gate a{color:var(--g);font-weight:700}
@@ -101,7 +102,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       "*شكرًا لعطائكم.. وبكم يستمر الأثر.*";
   }
   function payInfo(r){
-    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); })[0];
+    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return !x.dup && m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); }).sort(function(a, b){ return (b.confirmed ? 1 : 0) - (a.confirmed ? 1 : 0); })[0];
     if(t && t.exempt) return { ok: true, label: "معفاة من الرسوم", t: t };
     if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true, t: t || null };
     if(r.receiptUrl) return { ok: true, label: "وصل الإيصال", url: r.receiptUrl };
@@ -199,7 +200,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
     var paid = 0, sent = 0, FEE = 2500, due = 0, got = 0;
     rows.forEach(function(r){ if(!payInfo(r).ok || payInfo(r).label !== "معفاة من الرسوم") due += FEE; });
-    trs.forEach(function(t){ if(t.confirmed && !t.exempt) got += +String(t.amount || "").replace(/[^\d.]/g, "") || 0; });
+    trs.forEach(function(t){ if(t.confirmed && !t.exempt && !t.dup) got += +String(t.amount || "").replace(/[^\d.]/g, "") || 0; });
     var nf = function(x){ return x.toLocaleString("en-US"); };
     var h = rows.map(function(r){
       var p = payInfo(r), ph = phoneIntl(r.phone); if(p.ok) paid++; if(r.waSentAt) sent++;
@@ -218,11 +219,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
       '<div class="list">' + (h || '<div class="gate">لا يوجد رعاة بعد.</div>') + '</div>' +
       '<h2 class="sub">التحويلات الواردة</h2><div class="list">' + (trs.length ? trs.map(function(t){
-        return '<div class="tr' + (t.confirmed ? " ok" : "") + '"><div><b>' + esc(t.org || "—") + '</b>' + (t.exempt ? ' <span class="amt">معفاة · 0 ريال</span>' : t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") +
+        if(t.dup) return '<div class="tr dup"><div><b>' + esc(t.org || "—") + '</b>' + (t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") + ' <span class="dch">ملغاة — مكررة</span>' +
+          '<small>ألغاها ' + esc(t.dupBy || "") + ' · ' + fmt(t.dupAt) + ' · رُفع ' + fmt(t.at) + '</small></div><div class="tra">' + (t.receiptUrl ? '<a class="btn pd" href="' + esc(t.receiptUrl) + '" target="_blank" rel="noopener">الإيصال</a>' : "") +
+          '<button class="btn pd" data-d="' + t.id + '">استرجاع</button></div></div>';
+        var nt = norm(t.org), twin = nt && trs.some(function(x){ return x !== t && !x.dup && norm(x.org) === nt; });
+        return '<div class="tr' + (t.confirmed ? " ok" : "") + '"><div><b>' + esc(t.org || "—") + '</b>' + (twin ? ' <span class="dch">مكررة محتملة</span>' : "") + (t.exempt ? ' <span class="amt">معفاة · 0 ريال</span>' : t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") +
           (t.orgOriginal && t.orgOriginal !== t.org ? '<small>كتبها المحوِّل: ' + esc(t.orgOriginal) + '</small>' : "") +
           (t.txAt ? '<small class="tx">تاريخ الحوالة: ' + fmtTx(t) + '</small>' : t.txAt === 0 ? '<small>تعذّرت قراءة تاريخ الحوالة من الإيصال</small>' : t.receiptUrl ? '<small>يقرأ تاريخ الحوالة من الإيصال…</small>' : "") +
           '<small>' + esc(t.purpose || "") + ' · رُفع ' + fmt(t.at) + '</small></div>' +
           '<div class="tra">' + (t.receiptUrl ? '<a class="btn pd" href="' + esc(t.receiptUrl) + '" target="_blank" rel="noopener">الإيصال</a>' : "") +
+          '<button class="btn pd" data-d="' + t.id + '">إلغاء (مكررة)</button>' +
           (t.confirmed ? '<button class="btn pd" data-e="' + t.id + '">تعديل الاسم</button>' : "") +
           '<button class="btn pd' + (t.confirmed ? " on" : "") + '" data-t="' + t.id + '">' + (t.confirmed ? "✓ تم تأكيد الاستلام" : "تأكيد الاستلام") + '</button></div>' +
           (t.confirmed ? '<em>أكّده ' + esc(t.confirmedBy || "") + ' · ' + fmt(t.confirmedAt) + '</em>' : "") + '</div>';
@@ -238,6 +244,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       var v = prompt("اسم الجهة كما هو مسجّل في الرعاية" + (best && best !== te.org ? "\n(المسجّل الأقرب: " + best + ")" : ""), best || te.org); if(v == null) return;
       v = v.trim().slice(0, 150); if(!v || v === te.org) return;
       db.collection("payTransfers").doc(te.id).update({ org: v, orgOriginal: te.orgOriginal || te.org }).catch(function(err){ alert("تعذّر الحفظ: " + err.message); }); return; }
+    var db2 = e.target.closest("[data-d]");
+    if(db2){ var td = trs.filter(function(x){ return x.id === db2.dataset.d; })[0]; if(!td) return; var ud = firebase.auth().currentUser, del = firebase.firestore.FieldValue.delete();
+      if(!td.dup && !confirm("إلغاء هذه الحوالة لأنها مكررة؟\n" + (td.org || "") + (td.amount ? " — " + td.amount + " ريال" : "") + "\n\nلن تُحسب في المبالغ ولا في التقرير، ويمكن استرجاعها لاحقاً.")) return;
+      db.collection("payTransfers").doc(td.id).update(td.dup ? { dup: del, dupAt: del, dupBy: del } : { dup: true, dupAt: Date.now(), dupBy: (ud && (ud.displayName || ud.email)) || "", confirmed: del, confirmedAt: del, confirmedBy: del })
+        .catch(function(err){ alert("تعذّر الحفظ: " + err.message); }); return; }
     var tb = e.target.closest("[data-t]");
     if(tb){ var t = trs.filter(function(x){ return x.id === tb.dataset.t; })[0]; if(!t) return; var on = !t.confirmed, u = firebase.auth().currentUser;
       db.collection("payTransfers").doc(t.id).update(on ? { confirmed: true, confirmedAt: Date.now(), confirmedBy: (u && (u.displayName || u.email)) || "" } : { confirmed: firebase.firestore.FieldValue.delete(), confirmedAt: firebase.firestore.FieldValue.delete(), confirmedBy: firebase.firestore.FieldValue.delete() })
