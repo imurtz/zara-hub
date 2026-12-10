@@ -4478,7 +4478,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     window.open("https://api.whatsapp.com/send?phone=" + waPhone(emp.phone) + "&text=" + encodeURIComponent(msg), "_blank");
   }
   function empSendCreds(emp, pw){
-    empWa(emp, "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nكلمة المرور: " + pw);
+    empWa(emp, "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nالرقم السري: " + pw + "\n\nتقدر تغيّر الرقم السري متى ما تبي من زر «الرقم السري» أعلى البوابة بعد الدخول.");
   }
   function empResetPassword(id){
     employees = loadEmployees();
@@ -4495,11 +4495,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         empSendCreds(emp, pw);
         showToast("تفعّل الحساب ونُسخت الرسالة — أرسلها من نافذة الواتساب");
       } else if(r.code === "auth/email-already-in-use"){
-        // الحساب الآمن موجود: تغيير كلمة مروره يكون برابط على بريده
-        firebase.auth().sendPasswordResetEmail(String(emp.email).toLowerCase()).then(function(){
-          empWa(emp, "مرحباً " + emp.name + "،\nحسابك في بوابة زارة جاهز.\n\nأرسلنا لك الآن رابط تعيين كلمة المرور على بريدك:\n" + emp.email + "\n(إذا ما لقيته شيّك على البريد غير المرغوب)\n\nبعد ما تعيّن كلمة المرور ادخل من:\nhttps://gzara.org/Login/");
-          showToast("الحساب موجود مسبقاً — أُرسل رابط تعيين كلمة المرور لبريده، ورسالة الواتساب جاهزة");
-        }).catch(function(){ showToast("حساب " + emp.name + " مفعّل مسبقاً، وتعذّر إرسال رابط التعيين — تأكد من بريده"); });
+        // الحساب موجود: ما يمكن تعيين رقمه من المتصفح — يُحذف من Authentication ثم يُعاد التفعيل
+        showToast("حساب " + emp.name + " منشأ مسبقاً برقم سري غير معروف — احذف حسابه من Firebase ‹Authentication› ثم اضغط الزر مرة ثانية");
       } else showToast("تعذّر تفعيل الحساب (" + r.code + ")");
     });
   }
@@ -5795,7 +5792,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       newEmp.authMigrated = true; if(r.uid) newEmp.authUid = r.uid;
       employees = loadEmployees(); employees.push(newEmp);
       if(r.ok) empSendCreds(newEmp, password);
-      showToast(r.ok ? "تمت إضافة الموظف وتفعيل حسابه — رسالة بيانات الدخول جاهزة في الواتساب" : "تمت الإضافة — البريد له حساب دخول مسبقاً، استخدم زر الواتساب لإرسال رابط التعيين");
+      showToast(r.ok ? "تمت إضافة الموظف وتفعيل حسابه — رسالة بيانات الدخول جاهزة في الواتساب" : "تمت الإضافة — البريد له حساب دخول مسبقاً");
       finishSave();
     });
   });
