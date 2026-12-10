@@ -4473,6 +4473,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     else if(d.indexOf("5") === 0 && d.length === 9) d = "966" + d;
     return d;
   }
+  function empWa(emp, msg){
+    try{ copyToClipboard(msg); }catch(e){}
+    window.open("https://api.whatsapp.com/send?phone=" + waPhone(emp.phone) + "&text=" + encodeURIComponent(msg), "_blank");
+  }
+  function empSendCreds(emp, pw){
+    empWa(emp, "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nكلمة المرور: " + pw);
+  }
   function empResetPassword(id){
     employees = loadEmployees();
     var idx = employees.findIndex(function(x){ return x.id === id; });
@@ -4485,15 +4492,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         employees = loadEmployees();
         var i2 = employees.findIndex(function(x){ return x.id === id; });
         if(i2 > -1){ var up = Object.assign({}, employees[i2], { authMigrated: true, authUid: r.uid, passwordSetAt: Date.now() }); delete up.password; employees[i2] = up; saveEmployees(employees); renderEmployeeTable(); }
-        var msg = "مرحباً " + emp.name + "،\nبيانات دخولك إلى بوابة زارة:\n\nالرابط: https://gzara.org/Login/\nالبريد الإلكتروني: " + emp.email + "\nكلمة المرور: " + pw;
-        try{ copyToClipboard(msg); }catch(e){}
-        var phone = waPhone(emp.phone);
-        window.open("https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg), "_blank");
+        empSendCreds(emp, pw);
         showToast("تفعّل الحساب ونُسخت الرسالة — أرسلها من نافذة الواتساب");
       } else if(r.code === "auth/email-already-in-use"){
         // الحساب الآمن موجود: تغيير كلمة مروره يكون برابط على بريده
         firebase.auth().sendPasswordResetEmail(String(emp.email).toLowerCase()).then(function(){
-          showToast("حساب " + emp.name + " مفعّل مسبقاً — أُرسل له رابط تعيين كلمة مرور جديدة على بريده");
+          empWa(emp, "مرحباً " + emp.name + "،\nحسابك في بوابة زارة جاهز.\n\nأرسلنا لك الآن رابط تعيين كلمة المرور على بريدك:\n" + emp.email + "\n(إذا ما لقيته شيّك على البريد غير المرغوب)\n\nبعد ما تعيّن كلمة المرور ادخل من:\nhttps://gzara.org/Login/");
+          showToast("الحساب موجود مسبقاً — أُرسل رابط تعيين كلمة المرور لبريده، ورسالة الواتساب جاهزة");
         }).catch(function(){ showToast("حساب " + emp.name + " مفعّل مسبقاً، وتعذّر إرسال رابط التعيين — تأكد من بريده"); });
       } else showToast("تعذّر تفعيل الحساب (" + r.code + ")");
     });
@@ -5789,7 +5794,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!r.ok && r.code !== "auth/email-already-in-use"){ showToast("تعذّر إنشاء حساب الدخول (" + r.code + ")"); return; }
       newEmp.authMigrated = true; if(r.uid) newEmp.authUid = r.uid;
       employees = loadEmployees(); employees.push(newEmp);
-      showToast(r.ok ? "تمت إضافة الموظف — أرسل له كلمة المرور: " + password : "تمت الإضافة — البريد له حساب دخول مسبقاً");
+      if(r.ok) empSendCreds(newEmp, password);
+      showToast(r.ok ? "تمت إضافة الموظف وتفعيل حسابه — رسالة بيانات الدخول جاهزة في الواتساب" : "تمت الإضافة — البريد له حساب دخول مسبقاً، استخدم زر الواتساب لإرسال رابط التعيين");
       finishSave();
     });
   });
