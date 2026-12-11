@@ -3361,10 +3361,10 @@ function monthMeta(mo){const nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),a=hij
    مصدر 2027: التقويم الدراسي المعتمد من وزارة التعليم (أُعلن 5 أغسطس 2025) للعام 1448/1449هـ، وبداية عام 1449/1450هـ.
    إجازة الخريف في نوفمبر 2027 من مصدر غير رسمي واحد (تتبع عام 1449/1450هـ الذي لم تُنشر تفاصيل إجازاته رسمياً) — تُراجع. */
  const HJ=[[7,27,"المبعث النبوي","#8e4aa8"],[8,15,"ناصفة شهر شعبان","#4f9a8f"],[9,1,"شهر رمضان المبارك","#8e4aa8"],[9,15,"ناصفة شهر رمضان","#4f9a8f"],[9,23,"ليلة القدر","#8e4aa8"],[10,1,"عيد الفطر السعيد","#d9822b"],[12,9,"يوم عرفة","#2f9e5b"],[12,10,"عيد الأضحى","#d9822b"],[1,1,"العام الهجري الجديد","#4f9a8f"],[1,10,"يوم عاشوراء","#6b6b6b"],[3,17,"مولد النبي (ص)","#b8892b"]];
- const FIX=[[1,4,"اليوم العالمي للغة برايل","#2f9e5b"],[1,5,"تأسيس الجمعية","#b8892b"],[1,24,"اليوم الدولي للتعليم","#4f9a8f"],
+ const FIX=[[1,4,"اليوم العالمي للغة برايل","#2f9e5b"],[1,5,"تأسيس الجمعية","#b8892b"],[1,15,"يوم الطفل الخليجي","#3b6fb5"],[1,24,"اليوم الدولي للتعليم","#4f9a8f"],
   [2,4,"يوم السرطان العالمي","#b8892b"],[2,13,"يوم الإذاعة العالمي","#3b6fb5"],[2,21,"يوم الزواج الصحي","#2f9e5b"],[2,22,"يوم التأسيس","#6b4a3a"],
   [3,8,"اليوم الدولي للمرأة","#c0392b"],[3,11,"يوم العلم السعودي","#2f9e5b"],[3,20,"اليوم العالمي للقصة","#c0392b"],[3,21,"يوم الأم العالمي","#3b6fb5"],
-  [4,2,"اليوم العالمي للتوحد","#c0392b"],[4,7,"يوم الصحة العالمي","#2f9e5b"],[4,15,"اليوم العالمي للفن","#3b6fb5"],[4,23,"اليوم العالمي للكتاب","#4f9a8f"],[4,28,"يوم السلامة المهنية","#8e4aa8"],
+  [4,2,"اليوم العالمي للتوحد","#c0392b"],[4,7,"يوم الصحة العالمي","#2f9e5b"],[4,15,"اليوم العالمي للفن","#3b6fb5"],[4,18,"يوم التراث العالمي","#6b4a3a"],[4,23,"اليوم العالمي للكتاب","#4f9a8f"],[4,28,"يوم السلامة المهنية","#8e4aa8"],
   [5,4,"اليوم العالمي للمرور","#3b6fb5"],[5,8,"اليوم العالمي للهلال الأحمر","#c0392b"],[5,12,"اليوم العالمي للتمريض","#8e4aa8"],[5,15,"اليوم العالمي للأسرة","#4f9a8f"],[5,17,"اليوم العالمي لضغط الدم","#d9822b"],
   [6,14,"اليوم العالمي للتبرع بالدم","#c0392b"],[6,26,"اليوم العالمي لمكافحة المخدرات","#d9822b"],
   [7,28,"اليوم العالمي لالتهاب الكبد","#b8892b"],[7,30,"اليوم الدولي للصداقة","#4f9a8f"],
@@ -3646,7 +3646,7 @@ function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
  <h1><b class="mw">${MONTH_AR[mo-1]}</b><span class="en">${MONTH_EN[mo-1]}${LAY==="w"?" "+YEAR:""}</span></h1><div class="ghost">${pad(mo)}</div>${LAY==="w"?`<div class="meta"><b class="hm">${mt.label} <em>${hy(mt.year)} هـ</em></b><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`:`<div class="meta"><i>${mt.label}</i><span>${YEAR} م &nbsp;·&nbsp; ${hy(mt.year)} هـ</span><span class="en" dir="ltr">${mt.labelEn} ${mt.year.replace(" - ","–")} AH</span></div>`}
  <div class="slogan"><b>${esc(m.s1)}</b><span>${esc(m.s2)}</span></div>
  <table class="grid" style="--rh:${(42/g.rows).toFixed(2)}mm"><thead><tr>${head()}</tr></thead><tbody>${body}</tbody></table><div class="legend">${chips}</div>
- <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo],m):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div><div class="her" style="--hm:url(heritage/${pad(mo)}.png)"></div><div class="her-fade"></div></section>`}
+ <div class="dock">${SP_QR[mo]?spQ(SP_QR[mo],m):q(2).replace('class="q"','class="q hl"')}${q(1)}${q(3)}</div></section>`}
 function eGift(g){const mo=GIDX(g),mn=MONTH_AR[mo];return `<section class="page d-e gift">${pat("g")}${logo()}
  <div class="ssn"><div class="kick">من مواسم ${esc(mn)} <span class="en">· ${MONTH_EN[mo]}</span></div><h2>${esc(g.sTitle)}</h2>${g.sWhen?`<div class="when">${esc(g.sWhen)}</div>`:""}<p>${esc(String(g.sLine||"").replace(/[.。]+(?=\s*(\||$))/g,"").trim())}</p>${g.proverb?`<blockquote>«${esc(g.proverb)}»</blockquote>`:""}</div>
  <div class="vis"><p>${esc(g.vLine)}</p><div class="vq"><div class="qrbox">${qrEl(g.url,22.5,g.qrImg)}</div><div class="vt"><b>${esc(g.camp)}</b><span>${esc(g.go||(/فدي|كفار/.test(g.camp||"")?(/كفار/.test(g.camp)?"أدِّ كفارتك الآن":"أدِّ فديتك الآن"):S().lblGo))}</span></div></div></div>
