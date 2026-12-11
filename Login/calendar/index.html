@@ -540,6 +540,8 @@ body.embedded header.top{justify-content:flex-start}
 .d-e .grid td.fri,.d-e .grid th.fri{background:color-mix(in srgb,var(--cb) 13%,transparent)}
 .d-e .grid td i{display:block;font-style:normal;font-size:4.6mm;font-weight:700;line-height:5.1mm;margin:0 auto;width:5.1mm;height:5.1mm;border-radius:50%}
 .d-e .grid td i.ev{color:#fff;font-size:3.8mm;width:5.1mm;height:5.1mm;line-height:5.1mm}
+/* أيام الشهر السابق واللاحق باهتة (للعرض فقط) */
+.d-e .grid td.adj i{color:#c4c9ca;font-weight:500}
 .d-e .grid td s{display:block;text-decoration:none;font-size:2.1mm;color:var(--cb);font-weight:600;line-height:2.1mm}
 .d-e .legend{left:78mm;right:15mm;bottom:16mm;display:flex;flex-wrap:wrap;gap:.75mm 3.2mm;font-size:2.2mm;font-weight:500;line-height:2.5mm}
 .d-e .legend span{display:inline-flex;align-items:center;gap:1.1mm;white-space:nowrap}
@@ -3380,7 +3382,7 @@ function monthMeta(mo){const nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),a=hij
  for(let m=1;m<=12;m++){const nd=new Date(Date.UTC(YEAR,m,0)).getUTCDate();for(let d=1;d<=nd;d++){const h=hij(m,d);HJ.forEach(e=>{if(h.month===e[0]&&h.day===e[1])add(m,d,e[2],e[3])})}}
  FIX.forEach(e=>add(e[0],e[1],e[2],e[3]));MOV.forEach(e=>add(e[0],nth(e[0],e[1],e[2]),e[3],e[4]));(SCHOOL[YEAR]||[]).forEach(e=>add(e[0],e[1],e[2],"#d9822b"))})();
 function gridData(mo){const first=new Date(Date.UTC(YEAR,mo-1,1)).getUTCDay(),nd=new Date(Date.UTC(YEAR,mo,0)).getUTCDate(),rows=Math.ceil((first+nd)/7),cells=[],legend=[];
- for(let i=0;i<rows*7;i++){const d=i-first+1,fri=i%7===5;if(d<1||d>nd){cells.push({v:true,fri});continue}
+ for(let i=0;i<rows*7;i++){const d=i-first+1,fri=i%7===5;if(d<1||d>nd){cells.push({v:true,fri,ad:d<1?new Date(Date.UTC(YEAR,mo-1,0)).getUTCDate()+d:d-nd});continue}
   const ev=EVENTS[YEAR+"-"+pad(mo)+"-"+pad(d)];if(ev)legend.push({d,t:ev.map(x=>x[0]).join(" · "),c:ev[0][1]});{const h=hij(mo,d);cells.push({d,hj:h.day,fri,rm:h.month===9,ev:ev?ev[0]:null})}}
  // لكل مناسبة في الشهر لون مختلف عن غيرها: المكرر يأخذ أول لون غير مستخدم
  {const PAL=["#8e4aa8","#4f9a8f","#d9822b","#2f9e5b","#3b6fb5","#c0392b","#b8892b","#6b4a3a","#a0527a","#2c7a8c"],used=new Set();
@@ -3638,7 +3640,7 @@ function fitE2(root){fitE2.vfs=0;
 const SP_QR={1:["cal27-sp01","أسواق الأعراف"],2:["cal27-sp02","الطيب الطازج"],3:["cal27-sp03","الزاد الطازج"],4:["cal27-sp04","إن أوت فلافل"],5:["cal27-sp05","النمر للاستقدام"],6:["cal27-sp06","بيت جدتي"],7:["cal27-sp07","رويال ديزاين"],8:["cal27-sp08","الوكيل"],9:["cal27-sp09","دنيا الغذاء","موقعهم على الخريطة"],10:["cal27-sp10","ذي عرب أدفانس"],11:["cal27-sp11","دستنيشن 35"],12:["cal27-sp12","أصداف"]};
 const spQ=(x,m)=>`<div class="q sq"><div class="qrbox">${qrEl("https://awamiach.com/"+x[0],15)}</div><div class="qt"><small>صفحة الراعي</small><b>${esc(x[1])}</b><span>${esc(x[2]||"تابعهم على إنستغرام")}</span></div></div>`;
 function eMonth(mo,m){const g=gridData(mo),mt=monthMeta(mo);
- const body=trs(g,c=>c.v?`<td class="${c.fri?"fri":""}"></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
+ const body=trs(g,c=>c.v?`<td class="adj${c.fri?" fri":""}"><i>${c.ad}</i><s>&nbsp;</s></td>`:`<td class="${c.fri?"fri":""}${c.rm?" rm":""}">${c.ev?`<i class="ev" style="background:${c.ev[1]}">${c.d}</i>`:`<i>${c.d}</i>`}<s>${c.hj}</s></td>`);
  const chips=g.legend.map(l=>`<span><b style="background:${l.c}">${l.d}</b>${esc(l.t)}</span>`).join("");
  const q=k=>`<div class="q"><div class="qrbox">${qrEl(m["q"+k+"u"],15,m["q"+k+"img"])}</div><div class="qt">${k===1&&m.q1a?'<small>من أثرنا في 2026</small>':""}<b>${esc(m["q"+k+"a"])}</b><span>${esc(m["q"+k+"b"])}</span></div></div>`;
  return `<section class="page d-e month${LAY==="w"?" lay-w":""}">${pat("m")}<div class="photo">${photoEl(m,mo,"e")}</div>${m.place?`<div class="plc"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg><span>${esc(m.place)}</span></div>`:""}${m.artist?`<div class="credit">${esc(S().lblArtist)}: ${esc(m.artist)}</div>`:""}${logo()}
