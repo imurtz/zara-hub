@@ -9616,6 +9616,12 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(ch === "ل" && "اأإآ".indexOf(nextCh) > -1) return false;
     return true;
   }
+  // «الكشيدة فقط عند القيمة»: تقبل أكثر من قيمة مفصولة بفاصلة (مثل: الماجستير، الزمالة)
+  function tmplKashidaValueOk(f, record){
+    if(!f.kashidaValue) return true;
+    var v = String(record[f.key] || "").trim();
+    return String(f.kashidaValue).split(/[،,]/).some(function(x){ return x.trim() && x.trim() === v; });
+  }
   function kashidaJustifyText(ctx, text, targetWidth){
     if(!text) return text;
     var natural = ctx.measureText(text).width;
@@ -10031,7 +10037,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       else if(f.font) fam = f.font;
       if(f.multiline){
         ctx.fillStyle = f.color || "#000000";
-        var paraKashidaApplies = f.kashida && (!f.kashidaValue || String(record[f.key] || "").trim() === String(f.kashidaValue).trim());
+        var paraKashidaApplies = f.kashida && tmplKashidaValueOk(f, record);
         ctx.save();
         tmplTextFxBegin(ctx, f);
         drawParagraphField(ctx, f, text, fam, weight, paraKashidaApplies);
@@ -10047,7 +10053,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var ownNatural = naturalWidths[f.key] != null ? naturalWidths[f.key] : ctx.measureText(text).width;
         kashidaTarget = Math.max(ownNatural, naturalWidths[f.matchWidthKey]);
       }
-      var kashidaApplies = f.kashida && (!f.kashidaValue || String(record[f.key] || "").trim() === String(f.kashidaValue).trim());
+      var kashidaApplies = f.kashida && tmplKashidaValueOk(f, record);
       if(kashidaApplies && kashidaTarget) renderText = kashidaJustifyText(ctx, text, kashidaTarget);
       var w = ctx.measureText(renderText).width;
       var drawFs = f.fontSize;
@@ -13031,7 +13037,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           '<label class="tf-f"><span>الأرقام</span><select data-tmpl-prop="digits"><option value=""' + (!f.digits ? " selected" : "") + '>كما هي</option><option value="arabic"' + (f.digits === "arabic" ? " selected" : "") + '>عربية ٠١٢٣</option><option value="latin"' + (f.digits === "latin" ? " selected" : "") + '>إنجليزية 0123</option></select></label>' +
         '</div>' +
         '<label class="tf-f tf-f-wide"><span>إخفاء عند القيمة (افصل بفاصلة)</span><input type="text" data-tmpl-prop="hideValues" placeholder="مثال: بدون" value="' + escapeHTML((f.hideValues || []).join("، ")) + '"/></label>' +
-        '<label class="tf-f tf-f-wide"><span>الكشيدة فقط عند القيمة (فارغ = دائماً)</span><input type="text" data-tmpl-prop="kashidaValue" placeholder="مثال: الماجستير" value="' + escapeHTML(f.kashidaValue || "") + '"/></label>' +
+        '<label class="tf-f tf-f-wide"><span>الكشيدة فقط عند القيمة (فارغ = دائماً)</span><input type="text" data-tmpl-prop="kashidaValue" placeholder="مثال: الماجستير، الزمالة" value="' + escapeHTML(f.kashidaValue || "") + '"/></label>' +
         (otherText.length ?
           '<label class="tf-f tf-f-wide"><span>طابق عرض هذا السطر مع</span><select data-tmpl-prop="matchWidthKey"><option value="">بدون</option>' +
             otherText.map(function(of){ return '<option value="' + of.key + '"' + (f.matchWidthKey === of.key ? " selected" : "") + '>' + escapeHTML((tmplFieldMeta(tmpl.category, of.key) || {}).label || of.key) + '</option>'; }).join("") +
