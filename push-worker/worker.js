@@ -78,6 +78,12 @@ async function query(env, col, field, value) {
   const rows = await fs(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
   return (rows || []).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split("/").pop() }, obj(x.document.fields || {})));
 }
+// مستندات أُنشئت بعد لحظة معيّنة (حقل رقمي) — فلتر مدى واحد ما يحتاج فهرساً مركّباً
+async function queryAfter(env, col, field, ms) {
+  const body = { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: "GREATER_THAN", value: { integerValue: String(Math.floor(ms)) } } }, limit: 50 } };
+  const rows = await fs(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  return (rows || []).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split("/").pop() }, obj(x.document.fields || {})));
+}
 async function list(env, col) {
   let out = [], page = "";
   for (let i = 0; i < 10; i++) {
@@ -124,9 +130,9 @@ async function run(env, nowMs) {
   const state = await fs(env, "/pushState/cron");
   const last = state && state.fields && state.fields.last ? +state.fields.last.integerValue : nowMs - 60000;
   const from = Math.max(last, nowMs - 10 * 60000), to = nowMs;
-  const [tasks, events, metas, tokens, staffIdx, logDoc] = await Promise.all([
+  const [tasks, events, metas, tokens, staffIdx, logDoc, regs] = await Promise.all([
     query(env, "wsTasks", "dueDate", L.date), query(env, "wsEvents", "date", L.date), cached(env, "wsMeta"), cached(env, "pushTokens"), cached(env, "staffIndex"),
-    fs(env, "/pushLog/" + L.date)
+    fs(env, "/pushLog/" + L.date), queryAfter(env, "events", "createdAt", from).catch(() => [])
   ]);
   const sentLog = logDoc && logDoc.fields ? obj(logDoc.fields) : {};
   const prefs = {}; metas.filter(m => m._id.indexOf("alerts_") === 0).forEach(m => { prefs[m._id.slice(7)] = m; });
@@ -140,6 +146,19 @@ async function run(env, nowMs) {
     results.push([uid, key, await sendUser(env, tokens, uid, msg)]);
   };
   const inWin = (t) => t > from && t <= to;
+  // تسجيل جديد من الصفحة العامة للمناسبات الاجتماعية → إشعار فوري للأدمن (حتى في وقت الهدوء والجمعة)
+  const REG_CAT = { graduates: "الخريجون", births: "المواليد", marriages: "عقود القران", congrats: "تهنئات" };
+  const newRegs = regs.filter(r => r.source === "public" && r.createdAt > from && r.createdAt <= to);
+  for (const r of newRegs) {
+    const who = r.fullName || r.babyName || r.husbandName || r.senderName || "";
+    for (const uid of users) {
+      if (roles[uid] !== "admin") continue;
+      const p = Object.assign({}, DEF, prefs[uid] || {});
+      if (p.device === false) continue;
+      await fire(uid, "r_" + uid + "_" + r._id, { title: "📝 تسجيل جديد — " + (REG_CAT[r.category] || "المناسبات الاجتماعية"),
+        body: (who ? who + " · " : "") + "بانتظار المراجعة", url: "/Login/#/events/data-entry/" + encodeURIComponent(r.category || ""), tag: "reg-" + r._id, now: "1" });
+    }
+  }
   for (const uid of users) {
     const p = Object.assign({}, DEF, prefs[uid] || {});
     p.leads = Array.isArray(p.leads) ? p.leads : [15];
@@ -186,7 +205,7 @@ async function run(env, nowMs) {
     await fs(env, "/pushLog/" + L.date + "?" + keys.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&"), { method: "PATCH", body: JSON.stringify({ fields }) });
   }
   await fs(env, "/pushState/cron?updateMask.fieldPaths=last&updateMask.fieldPaths=at", { method: "PATCH", body: JSON.stringify({ fields: { last: { integerValue: String(to) }, at: { stringValue: L.date + " " + L.hm } } }) });
-  return { window: [new Date(from).toISOString(), new Date(to).toISOString()], users: users.length, tasks: tasks.length, events: events.length, sent: results };
+  return { window: [new Date(from).toISOString(), new Date(to).toISOString()], users: users.length, tasks: tasks.length, events: events.length, regs: newRegs.length, sent: results };
 }
 
 // ---------- التحقق من رمز دخول الموظف (للتجربة) ----------
@@ -380,7 +399,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-04-wa", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-11-reg", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
