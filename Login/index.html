@@ -9628,6 +9628,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(natural >= targetWidth) return text;
     var points = [];
     for(var i = 0; i < text.length - 1; i++){
+      // لا كشيدة بعد لام «ال» التعريف أول الكلمة (الـزمالة ✗ — الزمـالـة ✓)
+      if(text[i] === "ل" && i >= 1 && text[i - 1] === "ا" && (i === 1 || /\s/.test(text[i - 2]))) continue;
       if(canInsertKashidaAfter(text[i], text[i + 1])) points.push(i);
     }
     if(!points.length) return text;
@@ -10054,6 +10056,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         kashidaTarget = Math.max(ownNatural, naturalWidths[f.matchWidthKey]);
       }
       var kashidaApplies = f.kashida && tmplKashidaValueOk(f, record);
+      // عند تحديد قيم بعينها للكشيدة (مثل: الماجستير، الزمالة) تُمدَّد كلها لعرض أطولها بالخط نفسه — فتتطابق
+      // الكلمات بدل أن تتمدد القصيرة حتى «عرض الصندوق» فتصطدم بما حولها
+      if(kashidaApplies && f.kashidaValue && !f.matchWidthKey){
+        var kvW = 0;
+        String(f.kashidaValue).split(/[،,]/).forEach(function(x){ x = x.trim(); if(x) kvW = Math.max(kvW, ctx.measureText(x).width); });
+        if(kvW) kashidaTarget = f.maxWidth ? Math.min(f.maxWidth, kvW) : kvW;
+      }
       if(kashidaApplies && kashidaTarget) renderText = kashidaJustifyText(ctx, text, kashidaTarget);
       var w = ctx.measureText(renderText).width;
       var drawFs = f.fontSize;
