@@ -9788,8 +9788,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   // إذا فُعِّل "موضع مستقل لوضع الاحتواء الكامل"، تُقرأ/تُكتب إحداثيات الموضع والمقاس والتقريب من هذا الكائن المنفصل بدل الحقل الأساسي — يسمح بموضعين مختلفين لنفس الصورة حسب طريقة الملء (تغطية/احتواء)
   function tmplGeomTarget(f){
-    if(f.type === "image" && f.fit === "contain" && f.containOverride) return f.containOverride;
-    return f;
+    var g = (f.type === "image" && f.fit === "contain" && f.containOverride) ? f.containOverride : f;
+    // إطار مثبّت (f.frame) على المنطقة الرمادية بخلفية القالب: الموضع والمقاس والزوايا ثابتة دائماً —
+    // أي سحب/تحريك يحرّك الصورة داخل الإطار فقط (offset) ولا يغيّر حدوده
+    if(f.type === "image" && f.frame){ g.x = f.frame.x; g.y = f.frame.y; g.boxWidth = f.frame.w; g.boxHeight = f.frame.h; }
+    return g;
   }
   // تعديل موضع/تقريب اختياري خاص بسجل بعينه — يُضاف فوق إعداد الحقل الأساسي بالقالب (المشترك بين كل السجلات)
   // هذا يسمح لصاحب التسجيل بضبط موضع صورته بنفسه من صفحة التسجيل العامة دون التأثير على بقية السجلات التي تستخدم نفس القالب
@@ -9810,7 +9813,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function tmplResolveImageStyle(f, record){
     var fit = f.fit || (f.shape === "transparent" ? "contain" : "cover");
     var radius;
-    if(f.radiusTL != null || f.radiusTR != null || f.radiusBR != null || f.radiusBL != null){
+    if(f.frame){
+      radius = { tl: f.frame.tl || 0, tr: f.frame.tr || 0, br: f.frame.br || 0, bl: f.frame.bl || 0 };
+    } else if(f.radiusTL != null || f.radiusTR != null || f.radiusBR != null || f.radiusBL != null){
       radius = { tl: f.radiusTL || 0, tr: f.radiusTR || 0, br: f.radiusBR || 0, bl: f.radiusBL || 0 };
     } else if(typeof f.radius === "number"){
       radius = { tl: f.radius, tr: f.radius, br: f.radius, bl: f.radius };
@@ -12946,14 +12951,15 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
             '<div class="tf-row"><span class="tf-row-label">الملء</span>' + tmplSegHTML(f.key, "fit", imgStyle.fit, [["cover", "تغطية"], ["contain", "احتواء"]]) + '</div>' +
           '</div>' +
         '</div>' +
+        (f.frame ? '<p class="tf-label">الإطار مثبّت على المنطقة الرمادية — اسحب الصورة أو استخدم الأسهم لتحريكها داخله</p>' :
         '<p class="tf-label">الموضع والمقاس</p>' +
         '<div class="tf-grid tf-grid-4">' +
           tmplNumHTML("X", "x", tmplNum(g.x), 'step="1"') + tmplNumHTML("Y", "y", tmplNum(g.y), 'step="1"') +
           tmplNumHTML("العرض", "boxWidth", tmplNum(g.boxWidth), 'min="10" step="1"') + tmplNumHTML("الارتفاع", "boxHeight", tmplNum(g.boxHeight), 'min="10" step="1"') +
-        '</div>';
+        '</div>');
       var rAll = Math.max(imgStyle.radius.tl, imgStyle.radius.tr, imgStyle.radius.bl, imgStyle.radius.br);
       var rMax = Math.max(40, Math.round(Math.min(g.boxWidth || 0, g.boxHeight || 0) / 2));
-      html += tmplSliderHTML("الزوايا", "radiusAll", tmplNum(rAll), 0, rMax, 1);
+      if(!f.frame) html += tmplSliderHTML("الزوايا", "radiusAll", tmplNum(rAll), 0, rMax, 1);
       html += '<details class="tmpl-field-group"><summary>خيارات متقدمة</summary><div class="tf-adv">' +
         '<p class="tf-label">كل زاوية على حدة</p>' +
         '<div class="tf-grid tf-grid-4">' +
@@ -16438,6 +16444,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var rkey = handleEl.dataset.resizeKey;
       var rf = tmpl.fields.find(function(x){ return x.key === rkey; });
       if(!rf) return;
+      if(rf.frame){ e.preventDefault(); e.stopPropagation(); return; }
       var rg = tmplGeomTarget(rf);
       var rpt = tmplCanvasPointFromEvent(e, wrap, tmpl);
       tmplEditorState.resizingKey = rkey;
@@ -16453,6 +16460,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var mkey = markerEl.dataset.fieldKey;
       var mf = tmpl.fields.find(function(x){ return x.key === mkey; });
       if(!mf) return;
+      if(mf.type === "image" && mf.frame){ tmplActiveFieldKey = mkey; e.preventDefault(); return; }
       var mg = mf.type === "image" ? tmplGeomTarget(mf) : mf;
       var mpt = tmplCanvasPointFromEvent(e, wrap, tmpl);
       tmplEditorState.movingKey = mkey;
@@ -16834,6 +16842,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var rkey = handleEl.dataset.resizeKey;
       var rf = tmpl.fields.find(function(x){ return x.key === rkey; });
       if(!rf) return;
+      if(rf.frame){ e.preventDefault(); e.stopPropagation(); return; }
       var rg = tmplGeomTarget(rf);
       var rpt = tmplCanvasPointFromEvent(e, wrap, tmpl);
       tmplGenerateState.resizingKey = rkey;
@@ -16849,6 +16858,23 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var mkey = markerEl.dataset.fieldKey;
       var mf = tmpl.fields.find(function(x){ return x.key === mkey; });
       if(!mf) return;
+      if(mf.type === "image" && mf.frame){
+        // إطار مثبّت: السحب يحرّك الصورة داخل الإطار (الصورة تتبع الماوس) بدل تحريك الإطار نفسه
+        var pg = tmplGeomTarget(mf);
+        var pst = { key: mkey, start: tmplCanvasPointFromEvent(e, wrap, tmpl), ox: typeof pg.offsetX === "number" ? pg.offsetX : 0, oy: typeof pg.offsetY === "number" ? pg.offsetY : 0, ovX: 0, ovY: 0 };
+        tmplGenerateState.panning = pst;
+        tmplActiveFieldKey = mkey;
+        var prec = findEventRecord(tmplGenerateState.recordId);
+        loadImageAsync(prec && prec[mf.key]).then(function(img){
+          if(!img) return;
+          var st = tmplResolveImageStyle(mf, prec), w = mf.frame.w, h = mf.frame.h;
+          var base = st.fit === "contain" ? Math.min(w / img.width, h / img.height) : Math.max(w / img.width, h / img.height);
+          var dw = img.width * base * st.zoom, dh = img.height * base * st.zoom;
+          pst.ovX = Math.max(0, (dw - w) / 2); pst.ovY = Math.max(0, (dh - h) / 2); pst.fit = st.fit;
+        });
+        e.preventDefault();
+        return;
+      }
       var mg = mf.type === "image" ? tmplGeomTarget(mf) : mf;
       var mpt = tmplCanvasPointFromEvent(e, wrap, tmpl);
       tmplGenerateState.movingKey = mkey;
@@ -16891,6 +16917,19 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       tmplGenLive();
       return;
     }
+    if(tmplGenerateState.panning){
+      var pn = tmplGenerateState.panning;
+      var pf = tmpl.fields.find(function(x){ return x.key === pn.key; });
+      if(!pf || !(pn.ovX || pn.ovY)) return;
+      var ppt = tmplCanvasPointFromEvent(e, wrap, tmpl);
+      // تغطية: زيادة الإزاحة تحرّك الصورة عكس الاتجاه — احتواء: بنفس الاتجاه
+      var sgn = pn.fit === "contain" ? 1 : -1;
+      var pg2 = tmplGeomTarget(pf);
+      if(pn.ovX) pg2.offsetX = Math.max(-1, Math.min(1, pn.ox + sgn * (ppt.x - pn.start.x) / pn.ovX));
+      if(pn.ovY) pg2.offsetY = Math.max(-1, Math.min(1, pn.oy + sgn * (ppt.y - pn.start.y) / pn.ovY));
+      tmplGenLive();
+      return;
+    }
     if(!tmplGenerateState.movingKey) return;
     var f = tmpl.fields.find(function(x){ return x.key === tmplGenerateState.movingKey; });
     if(!f) return;
@@ -16913,6 +16952,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!tmplGenerateState) return;
     var tmpl = findDesignTemplate(tmplGenerateState.templateId);
     if(!tmpl) return;
+    if(tmplGenerateState.panning){
+      var pnKey = tmplGenerateState.panning.key;
+      tmplGenerateState.panning = null;
+      saveDesignTemplate(tmpl);
+      tmplSyncRowInputs(tmplGenerateOverlayEl, tmpl, pnKey);
+      runDesignGenerate();
+      return;
+    }
     if(tmplGenerateState.resizingKey || tmplGenerateState.movingKey){
       var gnKey = tmplGenerateState.resizingKey || tmplGenerateState.movingKey;
       saveDesignTemplate(tmpl);
@@ -16973,6 +17020,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var f = tmpl.fields.find(function(x){ return x.key === tmplActiveFieldKey; });
     if(!f) return;
     e.preventDefault();
+    if(f.type === "image" && f.frame){
+      if(editorOpen) return;
+      tmplNudgePan(f, e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
+      tmplSaveSoon(tmpl);
+      tmplSyncRowInputs(tmplGenerateOverlayEl, tmpl, f.key);
+      runDesignGenerate();
+      return;
+    }
     var g = f.type === "image" ? tmplGeomTarget(f) : f;
     var step = e.shiftKey ? 10 : 1;
     if(e.key === "ArrowUp") g.y = Math.max(0, g.y - step);

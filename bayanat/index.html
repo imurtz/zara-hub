@@ -1903,8 +1903,10 @@
     ctx.restore();
   }
   function tmplGeomTargetPublic(f){
-    if(f.type === "image" && f.fit === "contain" && f.containOverride) return f.containOverride;
-    return f;
+    var g = (f.type === "image" && f.fit === "contain" && f.containOverride) ? f.containOverride : f;
+    // إطار مثبّت على المنطقة الرمادية بخلفية القالب: الحدود ثابتة دائماً والصورة تتحرك داخلها فقط
+    if(f.type === "image" && f.frame){ g.x = f.frame.x; g.y = f.frame.y; g.boxWidth = f.frame.w; g.boxHeight = f.frame.h; }
+    return g;
   }
   // تعديل موضع/تقريب اختياري خاص بصاحب التسجيل — يضبطه بنفسه من معاينة التصميم، يُضاف فوق إعداد القالب الأساسي دون التأثير على سجلات غيره
   function tmplRecordPanAdjustPublic(f, record){
@@ -1924,7 +1926,9 @@
   function tmplResolveImageStylePublic(f, record){
     var fit = f.fit || (f.shape === "transparent" ? "contain" : "cover");
     var radius;
-    if(f.radiusTL != null || f.radiusTR != null || f.radiusBR != null || f.radiusBL != null){
+    if(f.frame){
+      radius = { tl: f.frame.tl || 0, tr: f.frame.tr || 0, br: f.frame.br || 0, bl: f.frame.bl || 0 };
+    } else if(f.radiusTL != null || f.radiusTR != null || f.radiusBR != null || f.radiusBL != null){
       radius = { tl: f.radiusTL || 0, tr: f.radiusTR || 0, br: f.radiusBR || 0, bl: f.radiusBL || 0 };
     } else if(typeof f.radius === "number"){
       radius = { tl: f.radius, tr: f.radius, br: f.radius, bl: f.radius };
