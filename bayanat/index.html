@@ -2225,6 +2225,11 @@
     ctx.fillText(str, x, y);
     return { left: left, right: left + w };
   }
+  function tmplKashidaValueOkPublic(f, record){
+    if(!f.kashidaValue) return true;
+    var v = String(record[f.key] || "").trim();
+    return String(f.kashidaValue).split(/[،,]/).some(function(x){ return x.trim() && x.trim() === v; });
+  }
   async function renderTemplateToCanvasPublic(canvas, template, record){
     // نجهّز كل الصور (الخلفية + كل حقول الصور) بالتوازي أولاً — نفس منطق النسخة الإدارية بالضبط،
     // انظر renderTemplateToCanvas في Login/index.html للشرح الكامل
@@ -2286,13 +2291,21 @@
       var text = markSafeTextPublic(f, rawText);
       var marksOverlay = !!text && text !== rawText && !f.multiline;
       if(!text) continue;
+      // صيغة بديلة للقيم الطويلة (مثل «البورد السعودي»): تُطمس كلمة ثابتة مرسومة في الخلفية (تُغطّى بلون الخلفية نفسه)
+      // ويُكتب النص معها كعبارة واحدة في منتصف السطر — تُطبَّق فقط على القيم غير المذكورة في قائمة الكشيدة
+      if(f.altLayout && f.kashidaValue && !tmplKashidaValueOkPublic(f, record)){
+        var altL = f.altLayout, altE = altL.erase;
+        if(altE){ ctx.save(); ctx.fillStyle = altL.eraseColor || "#f2f2f2"; ctx.fillRect(altE.x, altE.y, altE.w, altE.h); ctx.restore(); }
+        text = text + (altL.suffix || ""); rawText = rawText + (altL.suffix || "");
+        f = Object.assign({}, f, { x: altL.x, align: altL.align || "center", maxWidth: altL.maxWidth || f.maxWidth, kashida: false });
+      }
       var weight = tmplWeight(f);
       var fam = "Cairo";
       if(f.font && f.font.indexOf("custom:") === 0) fam = fontFamMap[f.font.slice(7)] || "Cairo";
       else if(f.font) fam = f.font;
       if(f.multiline){
         ctx.fillStyle = f.color || "#000000";
-        var paraKashidaApplies = f.kashida && (!f.kashidaValue || String(record[f.key] || "").trim() === String(f.kashidaValue).trim());
+        var paraKashidaApplies = f.kashida && tmplKashidaValueOkPublic(f, record);
         ctx.save();
         tmplTextFxBegin(ctx, f);
         drawParagraphFieldPublic(ctx, f, text, fam, weight, paraKashidaApplies);
@@ -2308,7 +2321,12 @@
         var ownNatural = naturalWidths[f.key] != null ? naturalWidths[f.key] : ctx.measureText(text).width;
         kashidaTarget = Math.max(ownNatural, naturalWidths[f.matchWidthKey]);
       }
-      var kashidaApplies = f.kashida && (!f.kashidaValue || String(record[f.key] || "").trim() === String(f.kashidaValue).trim());
+      var kashidaApplies = f.kashida && tmplKashidaValueOkPublic(f, record);
+      if(kashidaApplies && f.kashidaValue && !f.matchWidthKey){
+        var kvW = 0;
+        String(f.kashidaValue).split(/[،,]/).forEach(function(x){ x = x.trim(); if(x) kvW = Math.max(kvW, ctx.measureText(x).width); });
+        if(kvW) kashidaTarget = f.maxWidth ? Math.min(f.maxWidth, kvW) : kvW;
+      }
       if(kashidaApplies && kashidaTarget) renderText = kashidaJustifyText(ctx, text, kashidaTarget);
       var w = ctx.measureText(renderText).width;
       var drawFs = f.fontSize;

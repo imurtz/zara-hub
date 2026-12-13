@@ -10038,6 +10038,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         warnings.push('حقل "' + mkLabel + '" فقرة مكتوبة بحركات لكن خط القالب لا يدعم التشكيل — رُسمت بدون حركات حتى تبقى الحروف متصلة');
       }
       if(!text) continue;
+      // صيغة بديلة للقيم الطويلة (مثل «البورد السعودي»): تُطمس كلمة ثابتة مرسومة في الخلفية (تُغطّى بلون الخلفية نفسه)
+      // ويُكتب النص معها كعبارة واحدة في منتصف السطر — تُطبَّق فقط على القيم غير المذكورة في قائمة الكشيدة
+      if(f.altLayout && f.kashidaValue && !tmplKashidaValueOk(f, record)){
+        var altL = f.altLayout, altE = altL.erase;
+        if(altE){ ctx.save(); ctx.fillStyle = altL.eraseColor || "#f2f2f2"; ctx.fillRect(altE.x, altE.y, altE.w, altE.h); ctx.restore(); }
+        text = text + (altL.suffix || ""); rawText = rawText + (altL.suffix || "");
+        f = Object.assign({}, f, { x: altL.x, align: altL.align || "center", maxWidth: altL.maxWidth || f.maxWidth, kashida: false });
+      }
       var weight = tmplWeight(f);
       var fam = "Cairo";
       if(f.font && f.font.indexOf("custom:") === 0) fam = fontFamMap[f.font.slice(7)] || "Cairo";
