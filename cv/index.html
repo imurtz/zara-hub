@@ -109,6 +109,7 @@
   .vacs-h span{font-size:12.5px; color:var(--tan-dark); background:var(--tan-tint); border:1px solid #eedfd0; border-radius:30px; padding:3px 11px; font-weight:600;}
   .vac{background:#fff; border:1px solid var(--line); border-radius:18px; padding:15px 16px; margin-bottom:10px; box-shadow:0 6px 18px rgba(45,70,66,.06);}
   .vac .vt{font-size:16.5px; font-weight:700; color:var(--teal-dark); line-height:1.5;}
+  .vac .vnew{display:inline-block; margin-inline-start:8px; padding:1px 9px; border-radius:999px; background:#e4572e; color:#fff; font-size:11.5px; font-weight:700; line-height:1.7; vertical-align:middle;}
   .vac .ve{font-size:12.5px; color:var(--ink-soft); direction:ltr; text-align:right;}
   .vac .vc{font-size:13px; color:var(--ink-soft); margin-top:4px;}
   .vac .vg{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
@@ -352,7 +353,7 @@
       '<p class="sub" style="margin:-4px 0 12px">اختر الوظيفة واضغط «قدّم الآن» — يكفي رقم جوالك إذا كانت سيرتك على المنصة.</p>' +
       S.vacs.map(function(v){
         var done = S.applied.indexOf(v.id) > -1;
-        return '<div class="vac" id="vac-' + esc(v.id) + '"><div class="vt">' + esc(v.title) + '</div>' + (v.title_en ? '<div class="ve">' + esc(v.title_en) + '</div>' : '') +
+        return '<div class="vac" id="vac-' + esc(v.id) + '"><div class="vt">' + esc(v.title) + (v.created && Date.now() - v.created < 3 * 864e5 ? '<span class="vnew">جديد</span>' : '') + '</div>' + (v.title_en ? '<div class="ve">' + esc(v.title_en) + '</div>' : '') +
           '<div class="vc">' + esc([v.company, v.city].filter(Boolean).join(" · ")) + '</div>' +
           ((v.tags || []).length ? '<div class="vg">' + v.tags.map(function(t){ return '<i>' + esc(t) + '</i>'; }).join("") + '</div>' : '') +
           (v.intro ? '<div class="vi">' + esc(v.intro) + '</div>' : '') +
