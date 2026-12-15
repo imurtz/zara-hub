@@ -2054,6 +2054,20 @@
   .ws-x{width:26px; height:26px; flex:none; border:none; border-radius:50%; background:transparent; color:var(--ink-soft); display:flex; align-items:center; justify-content:center; cursor:pointer;}
   .ws-x svg{width:12px; height:12px;}
   .ws-x:hover{background:#FBEDEC; color:#A93226;}
+  .ws-chk-tg{display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); background:#fff; color:var(--ink-2); font:inherit; font-size:11.5px; font-weight:600; border-radius:999px; padding:1px 9px; cursor:pointer; white-space:nowrap; align-self:center;}
+  .ws-chk-tg i{font-style:normal; font-size:10px; transition:transform .2s ease;}
+  .ws-chk-tg.on{background:var(--field); color:var(--teal);}
+  .ws-chk-tg.on i{transform:rotate(180deg);}
+  .ws-chk-fold{display:flex; flex-direction:column; gap:3px;}
+  .ws-drow:has(.ws-chk-fold){flex-wrap:wrap;}
+  .ws-drow > .ws-chk-fold{flex-basis:100%; margin:4px 28px 2px 4px;}
+  .ws-card .ws-chk-fold{margin:8px 0 0;}
+  .ws-chk-it{display:flex; align-items:center; gap:8px; width:100%; text-align:start; border:none; background:var(--field); font:inherit; font-size:12.5px; color:var(--ink); border-radius:10px; padding:5px 9px; cursor:pointer;}
+  .ws-chk-it:disabled{cursor:default;}
+  .ws-chk-it.is-done{color:var(--ink-soft); text-decoration:line-through;}
+  .ws-chk-box{width:15px; height:15px; flex-shrink:0; border-radius:5px; border:1.5px solid var(--line); background:#fff; display:inline-flex; align-items:center; justify-content:center; color:#fff;}
+  .ws-chk-box svg{width:10px; height:10px;}
+  .ws-chk-it.is-done .ws-chk-box{background:var(--teal); border-color:var(--teal);}
   .ws-multiday{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); margin:2px 0 12px; cursor:pointer;}
   .ws-multiday input{width:16px; height:16px; accent-color:var(--teal);}
   .ws-chk .ws-sec-head i{font-style:normal; font-size:12px; color:var(--ink-2);}
@@ -18126,6 +18140,20 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!ds || ds < t.startDate || ds > t.dueDate) return n + " أيام";
     return "يوم " + (Math.round((day(ds) - day(t.startDate)) / 86400000) + 1) + " من " + n;
   }
+  // قائمة التحقق تُسدَل وتُطوى من بطاقة المهمة نفسها — حالة الطيّ محفوظة على هذا الجهاز
+  var wsChkOpen = {}; try{ wsChkOpen = JSON.parse(localStorage.getItem("zaraHub.wsChkOpen") || "{}") || {}; }catch(e){}
+  function wsChkToggleHTML(t){
+    var c = t.checklist || []; if(!c.length) return "";
+    var on = !!wsChkOpen[t.id];
+    return '<button type="button" class="ws-chk-tg' + (on ? " on" : "") + '" data-ws="chk-fold" data-id="' + t.id + '" aria-expanded="' + on + '" title="' + (on ? "طيّ القائمة" : "إظهار القائمة") + '">☑ ' + wsChkInfo(t) + '<i>▾</i></button>';
+  }
+  function wsChkFoldHTML(t){
+    var c = t.checklist || []; if(!c.length || !wsChkOpen[t.id]) return "";
+    var can = wsCanEditTask(t);
+    return '<div class="ws-chk-fold">' + c.map(function(x, i){
+      return '<button type="button" class="ws-chk-it' + (x.done ? " is-done" : "") + '"' + (can ? ' data-ws="chk-tick" data-id="' + t.id + '" data-i="' + i + '"' : ' disabled') + '><span class="ws-chk-box">' + (x.done ? TICON.check : "") + '</span>' + escapeHTML(x.text) + '</button>';
+    }).join("") + '</div>';
+  }
   function wsChkInfo(t){ var c = t.checklist || []; return c.length ? c.filter(function(x){ return x.done; }).length + "/" + c.length : ""; }
   function wsTaskCardHTML(t){
     var late = t.status !== "done" && t.dueDate && wsDaysTo(t.dueDate) < 0;
@@ -18143,14 +18171,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<div class="ws-card-foot">' +
         (name ? '<span class="ws-av" title="' + escapeHTML(name) + '">' + escapeHTML(initials(name)) + '</span>' : '<span class="ws-av ws-av--none">؟</span>') +
         (t.dueDate ? '<span class="ws-due">' + (wsIsSpan(t) ? wsFmtDate(t.startDate) + ' ← ' : '') + wsFmtDate(t.dueDate) + (wsIsTime(t.dueTime) ? ' · ' + wsFmtClock(t.dueTime) : '') + '</span>' : '') +
-        (wsChkInfo(t) ? '<span class="ws-mini">☑ ' + wsChkInfo(t) + '</span>' : '') +
+        wsChkToggleHTML(t) +
         ((t.comments || []).length ? '<span class="ws-mini">' + WSI.chat + t.comments.length + '</span>' : '') +
         ((t.attachments || []).length ? '<span class="ws-mini">' + WSI.clip + t.attachments.length + '</span>' : '') +
         (canEdit ? '<span class="ws-step">' +
           (idx > 0 ? '<button type="button" data-ws="step-task" data-id="' + t.id + '" data-dir="-1" title="إرجاع">' + WSI.chev + '</button>' : '') +
           (idx < WS_STATUS.length - 1 ? '<button type="button" class="fwd" data-ws="step-task" data-id="' + t.id + '" data-dir="1" title="تقديم">' + WSI.chev + '</button>' : '') +
         '</span>' : '') +
-      '</div></div>';
+      '</div>' + wsChkFoldHTML(t) + '</div>';
   }
   function wsKanbanHTML(tasks){
     var order = { urgent: 0, high: 1, medium: 2, low: 3 };
@@ -18287,12 +18315,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var late = !done && t.dueDate && wsDaysTo(t.dueDate) < 0;
     var proj = t.projectId ? ws.projects.find(function(p){ return p.id === t.projectId; }) : null;
     var nm = t.assigneeId && t.assigneeId !== currentUser.id ? wsEmpName(t.assigneeId) : "";
-    var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", wsSpanLabel(t, ds), wsChkInfo(t) ? "☑ " + wsChkInfo(t) : "", t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
+    var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", wsSpanLabel(t, ds), t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
     return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '" draggable="' + (canEdit ? "true" : "false") + '">' +
       (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
       '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + (WS_REPEAT[t.repeat] ? '<i class="ws-rep" title="تتكرر ' + WS_REPEAT[t.repeat] + '">↻</i> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
+      wsChkToggleHTML(t) +
       '<span class="ws-dot ws-dot--' + (t.priority || "medium") + '" title="' + ((WS_PRIORITY.find(function(p){ return p.k === t.priority; }) || {}).l || "") + '"></span>' +
-      (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + '</div>';
+      (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + wsChkFoldHTML(t) + '</div>';
   }
   function wsDaysHTML(tasks){
     var today = wsToday(), start = weekStartDate(wsUI.daysCursor || today), names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
@@ -19019,6 +19048,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var un = document.getElementById("wsAttName").value.trim(), uu = document.getElementById("wsAttUrl").value.trim();
         if(!/^https?:\/\//i.test(uu)){ showToast("اكتب رابطاً يبدأ بـ https://"); break; }
         wsPatchTask(t, { attachments: (t.attachments || []).concat([{ name: un || uu, url: uu }]) }, "أضاف مرفقاً"); wsRenderDrawer(true); break;
+      }
+      case "chk-fold": e.stopPropagation(); if(wsChkOpen[b.dataset.id]) delete wsChkOpen[b.dataset.id]; else wsChkOpen[b.dataset.id] = 1; try{ localStorage.setItem("zaraHub.wsChkOpen", JSON.stringify(wsChkOpen)); }catch(err){} wsRender(); break;
+      case "chk-tick": {
+        e.stopPropagation();
+        var tt = ws.tasks.find(function(x){ return x.id === b.dataset.id; }); if(!tt || !wsCanEditTask(tt)) break;
+        var cl3 = (tt.checklist || []).map(function(x){ return Object.assign({}, x); }), it = cl3[Number(b.dataset.i)]; if(!it) break;
+        it.done = !it.done; wsPatchTask(tt, { checklist: cl3 }, it.done ? "أنجز بند «" + it.text + "»" : ""); wsRender(); break;
       }
       case "chk-add": {
         if(!t) break;
