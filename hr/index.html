@@ -334,6 +334,12 @@
       return window.parent.firebase.auth().currentUser.getIdToken().then(function(tk){ return fetch(API + path + (path.indexOf("?") > -1 ? "&" : "?") + "pv=" + encodeURIComponent(PV), { headers: { Authorization: "Bearer " + tk } }); }).then(function(r){ return r.json(); });
     }
     return fetch(API + path + (path.indexOf("?") > -1 ? "&" : "?") + "t=" + encodeURIComponent(T), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}).then(function(r){ return r.json(); }); }
+  // في المعاينة: فتح ملف السيرة من مسار المؤسس (قراءة فقط) بدل «كشف السيرة» اللي يُسجَّل باسم المدرب
+  function pvFile(sid, w){
+    window.parent.firebase.auth().currentUser.getIdToken().then(function(tk){ return fetch(API + "/api/admin/file?id=" + encodeURIComponent(sid), { headers: { Authorization: "Bearer " + tk } }); })
+      .then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(bl){ var u = URL.createObjectURL(bl); if(w) w.location.href = u; else window.open(u, "_blank"); })
+      .catch(function(){ if(w) w.close(); alert("تعذّر فتح السيرة."); });
+  }
   function out(){ if(PV){ $("tiles").innerHTML = '<div class="empty">تعذّر فتح المعاينة — حدّث البوابة وحاول مرة ثانية.</div>'; return; } try{ localStorage.removeItem("zaraHrToken"); }catch(e){} T = ""; $("who").hidden = true; view("vLogin"); }
 
   // تعريف بالجوال مرة واحدة: يُطابَق تلقائياً مع خبراء الموارد البشرية في سجل الورشة
@@ -583,6 +589,7 @@
     if(sb){ var st = sb.getAttribute("data-st"); if(st === "hired" && !confirm("تأكيد توظيف " + a.name + " في «" + APPV.title + "»؟ 🎉")) return; a.status = st; paintApps(); api("/api/hr/apps", { id: a.id, status: st }).then(function(d){ if(!d || !d.ok) alert("تعذّر الحفظ"); }); window.zt && zt("حالة متقدم", STL[st]); return; }
     if(e.target.closest("[data-cv]")){
       var w = window.open("", "_blank");
+      if(PV) return pvFile(a.sid, w);
       api("/api/hr/open", { id: a.sid, job: APPV.title }).then(function(d){ if(d && d.ok && d.file){ if(w) w.location.href = d.file; else location.href = d.file; } else { if(w) w.close(); alert("تعذّر فتح السيرة — ربما سحبها صاحبها."); } }).catch(function(){ if(w) w.close(); });
     }
   };
@@ -591,7 +598,9 @@
     var ob = e.target.closest(".oc [data-out]");
     if(ob){ var box = ob.closest(".oc"); api("/api/hr/outcome", { rid: box.getAttribute("data-rid"), outcome: ob.getAttribute("data-out") }).then(function(){ box.innerHTML = ob.getAttribute("data-out") === "hired" ? "<b>مبروك! شكراً لتحديثك 🌟 — يختفي المرشح من القائمة.</b>" : "<b>شكراً، وصلنا رأيك ✓</b>"; }); return; }
     var b = e.target.closest(".go"); if(!b) return;
-    var card = b.closest(".cand"), rev = card.querySelector(".rev"); b.disabled = true; b.textContent = "لحظة…";
+    var card = b.closest(".cand"), rev = card.querySelector(".rev");
+    if(PV){ toast("معاينة: تنفتح السيرة بدون ما ينكشف الاسم أو ينسجّل طلب"); return pvFile(card.getAttribute("data-id"), window.open("", "_blank")); }
+    b.disabled = true; b.textContent = "لحظة…";
     window.zt && zt("طلب سيرة", CUR && (CUR.job || CUR.title || CUR.label) || "");
     api("/api/hr/open", { id: card.getAttribute("data-id"), job: CUR && (CUR.job || CUR.title || CUR.label) || "" }).then(function(d){
       b.disabled = false; b.className = "go seen"; b.textContent = "البيانات ظاهرة ↓";
