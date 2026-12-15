@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>الشهادات | بوابة زارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F6F5;--card:#fff;--ink:#1F2E2D;--mute:#6B7876;--line:#E4E9E8;--teal:#324C4B;--teal2:#4B7071;--soft:#EEF3F2;--err:#B3261E;--ok:#2E7D5B;--gold:#C9922E}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:18px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.head h1{margin:0;font-size:22px}
+.head p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.seg{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--mute);padding:8px 16px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--teal);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:960px){.grid{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+h2{margin:0 0 12px;font-size:17px}
+label.l{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
+.f{margin-bottom:14px}
+input[type=text],input[type=date],input[type=search]{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus{outline:none;border-color:var(--teal2)}
+.amt{display:flex;align-items:center;gap:8px}.amt input{direction:ltr;text-align:right}.amt span{font-weight:700;color:var(--teal2)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:4px}.hint.bad{color:var(--err);font-weight:600}
+.btn{font:inherit;font-weight:600;font-size:14px;border-radius:12px;padding:10px 14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--teal);min-height:42px}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.pri:hover{background:var(--teal2)}
+.btn.del{color:var(--err);border-color:#EBCFCB}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:grid;gap:8px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{min-height:20px;font-size:13.5px;margin-top:10px;color:var(--ok);font-weight:600}.msg.bad{color:var(--err)}
+.sheet{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 8px 26px rgba(31,46,45,.12);background:#fff}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:var(--soft);border-radius:12px;padding:8px 14px}.stat b{display:block;font-size:20px;line-height:1.2}.stat small{color:var(--mute);font-size:12.5px}
+.scroll{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:#FAFBFB;text-align:right;font-size:12.5px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.act{white-space:nowrap;text-align:left}td.act .btn{min-height:32px;padding:4px 10px;font-size:13px;margin-inline-start:4px}
+tr.bad td{background:#FDF3F2}tr.on td{background:#FFF8E8}
+.tag{font-size:12px;font-weight:600;border-radius:8px;padding:2px 8px;white-space:nowrap}.tag.ok{background:#E5F2EC;color:var(--ok)}.tag.bad{background:#FBE4E1;color:var(--err)}.tag.dup{background:#FFF1D6;color:#8A5A0B}
+.empty{color:var(--mute);text-align:center;padding:26px 10px}
+.drop{border:1.5px dashed #C9D3D1;border-radius:14px;padding:22px;text-align:center;color:var(--mute);cursor:pointer;background:#FAFBFB}
+.drop b{color:var(--teal)}
+.prog{height:8px;background:var(--soft);border-radius:8px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--teal2);transition:width .2s}
+.chk{width:16px;height:16px;accent-color:var(--teal)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div><h1>الشهادات</h1><p>شهادة شكر وعرفان — حملة ألف في ألف · اكتب البيانات أو ارفع ملف إكسل، ثم صدّر فردياً أو بالجملة</p></div>
+    <div class="seg" id="seg">
+      <button type="button" data-tab="one" class="on">شهادة فردية</button>
+      <button type="button" data-tab="bulk">بالجملة من إكسل</button>
+      <button type="button" data-tab="log">السجل</button>
+    </div>
+  </div>
+
+  <!-- شهادة فردية -->
+  <section id="tab-one" class="grid">
+    <form class="card" id="form" autocomplete="off">
+      <h2 id="formTitle">شهادة جديدة</h2>
+      <div class="f"><label class="l" for="name">اسم المتبرع</label><input type="text" id="name" maxlength="60" placeholder="مثال: محمد أحمد العوامي"></div>
+      <div class="f"><label class="l" for="amount">مبلغ المساهمة</label><div class="amt"><input type="text" id="amount" inputmode="numeric" placeholder="1,000"><span>ريال</span></div><div class="hint" id="amtHint">من 1 إلى 100,000 ريال</div></div>
+      <div class="f"><label class="l" for="date">التاريخ</label><input type="date" id="date"><div class="hint" id="dateHint"></div></div>
+      <div class="btns">
+        <button type="submit" class="btn pri" id="saveBtn">تسجيل في السجل</button>
+        <div class="row2"><button type="button" class="btn" id="pngBtn">تنزيل صورة</button><button type="button" class="btn" id="pdfBtn">تنزيل PDF</button></div>
+        <button type="button" class="btn" id="newBtn">شهادة جديدة</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+    <div><canvas class="sheet" id="sheet" width="3369" height="2382" aria-label="معاينة الشهادة"></canvas></div>
+  </section>
+
+  <!-- بالجملة من إكسل -->
+  <section id="tab-bulk" hidden>
+    <div class="card">
+      <h2>بالجملة من ملف إكسل</h2>
+      <p class="hint" style="margin:-6px 0 12px">الأعمدة: <b>الاسم</b>، <b>المبلغ</b>، و<b>التاريخ</b> (اختياري — إذا ما وُجد يُستخدم التاريخ الافتراضي تحت). الصف الأول عناوين الأعمدة.</p>
+      <label class="drop" id="drop"><input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden><b>اختر ملف إكسل</b> أو اسحبه هنا</label>
+      <div class="bar" style="margin-top:12px">
+        <label class="l" for="bDate" style="margin:0">التاريخ الافتراضي</label><input type="date" id="bDate" style="width:auto">
+        <label class="bar" style="gap:6px;font-size:14px"><input type="checkbox" class="chk" id="bSave" checked> سجّلها في السجل عند التصدير</label>
+      </div>
+      <div id="bWrap" hidden style="margin-top:14px">
+        <div class="stats" id="bStats"></div>
+        <div class="scroll"><table><thead><tr><th><input type="checkbox" class="chk" id="bAll" checked></th><th>#</th><th>الاسم</th><th>المبلغ</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody id="bRows"></tbody></table></div>
+        <div class="bar" style="margin-top:12px">
+          <button type="button" class="btn pri" data-bulk="pdf">تصدير ملف PDF واحد</button>
+          <button type="button" class="btn pri" data-bulk="zip">تصدير صور (ZIP)</button>
+          <span class="hint" id="bSel"></span>
+        </div>
+      </div>
+      <div class="prog" id="bProg" hidden><i></i></div>
+      <div class="msg" id="bMsg" role="status"></div>
+    </div>
+  </section>
+
+  <!-- السجل -->
+  <section id="tab-log" hidden>
+    <div class="card">
+      <div class="stats"><div class="stat"><b id="cnt">0</b><small>شهادة مسجلة</small></div><div class="stat"><b id="sum">0</b><small>ريال مجموع المساهمات</small></div></div>
+      <div class="bar" style="margin-bottom:10px">
+        <input type="search" id="q" placeholder="ابحث بالاسم" style="max-width:260px">
+        <button type="button" class="btn" data-log="pdf">تصدير المحدد PDF</button>
+        <button type="button" class="btn" data-log="zip">تصدير المحدد صور (ZIP)</button>
+        <span class="hint" id="lSel"></span>
+      </div>
+      <div class="scroll"><table><thead><tr><th><input type="checkbox" class="chk" id="lAll"></th><th>#</th><th>الاسم</th><th>المبلغ</th><th>التاريخ</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">جارٍ تحميل السجل…</td></tr></tbody></table></div>
+      <div class="prog" id="lProg" hidden><i></i></div>
+      <div class="msg" id="lMsg" role="status"></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+var K = 3, MAX = 100000, W = 3369, H = 2382;
+var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+var $ = function(id){ return document.getElementById(id); };
+var cv = $("sheet"), ctx = cv.getContext("2d");
+var bg = new Image(), bgReady = false;
+var db = null, who = "", docs = [], editingId = null, bulk = [], logSel = {};
+
+// السجل في Firestore عبر جلسة البوابة نفسها (الأداة تُفتح داخل تبويب «الشهادات»)
+try{ var P = window.parent; if(P && P !== window && P.firebase && P.firebase.auth().currentUser){ db = P.firebase.firestore(); who = P.firebase.auth().currentUser.email || ""; } }catch(e){}
+
+function pad(n){ return String(n).padStart(2, "0"); }
+function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function today(){ return iso(new Date()); }
+function fmtDate(s){ if(!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return ""; var p = s.split("-").map(Number); return p[2] + " " + MONTHS[p[1] - 1] + " " + p[0]; }
+function fmtNum(n){ return Number(n).toLocaleString("en-US"); }
+function digits(v){ return String(v == null ? "" : v).replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[۰-۹]/g, function(c){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(c); }); }
+function parseAmt(v){ if(typeof v === "number") return Math.round(v); var t = digits(v).replace(/[^\d.]/g, ""); return t ? Math.round(Number(t)) : NaN; }
+function cleanName(v){ return String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, 60); }
+function amtOk(n){ return Number.isInteger(n) && n >= 1 && n <= MAX; }
+function parseDate(v){
+  if(v == null || v === "") return "";
+  if(v instanceof Date && !isNaN(v)) return iso(v);
+  if(typeof v === "number" && v > 20000 && v < 80000){ var d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  var s = digits(v).trim(), m;
+  if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return m[1] + "-" + pad(m[2]) + "-" + pad(m[3]);
+  if((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return m[3] + "-" + pad(m[2]) + "-" + pad(m[1]);
+  return "BAD";
+}
+function fileBase(name){ return "شهادة - " + String(name).replace(/[\\/:*?"<>|]/g, "").slice(0, 50); }
+
+// ---------- رسم الشهادة (نفس مواضع النموذج المعتمد) ----------
+function fitText(c, text, font, maxPx, minPx, width){
+  var px = maxPx;
+  while(px > minPx){ c.font = font.replace("{px}", px * K); if(c.measureText(text).width <= width * K) break; px -= 0.5; }
+  c.font = font.replace("{px}", px * K);
+}
+function drawCert(c, r){
+  c.clearRect(0, 0, W, H);
+  c.drawImage(bg, 0, 0, W, H);
+  c.direction = "rtl"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+  if(r.name){ c.fillStyle = "#0B5D57"; fitText(c, r.name, '800 {px}px "Baloo Bhaijaan 2"', 44, 22, 560); c.fillText(r.name, 561.5 * K, 367 * K); }
+  if(amtOk(r.amount)){ var t = fmtNum(r.amount); c.direction = "ltr"; c.fillStyle = "#0B5D57"; fitText(c, t, '800 {px}px "Baloo Bhaijaan 2"', 28, 14, 88); c.fillText(t, 517.5 * K, 545 * K); c.direction = "rtl"; }
+  var d = fmtDate(r.date);
+  if(d){ c.fillStyle = "#16302D"; fitText(c, d, '600 {px}px "IBM Plex Sans Arabic"', 19, 12, 220); c.fillText(d, 264.5 * K, 592 * K); }
+}
+var fontsReady = Promise.all(['800 44px "Baloo Bhaijaan 2"', '600 19px "IBM Plex Sans Arabic"'].map(function(f){ return document.fonts.load(f, "شهادة 123"); })).catch(function(){});
+var bgLoaded = new Promise(function(res){ bg.onload = function(){ bgReady = true; res(); }; bg.onerror = function(){ res(); }; });
+bg.src = "alf-bg.jpg";
+function ready(){ return Promise.all([bgLoaded, fontsReady]); }
+
+// ---------- تنزيل ----------
+function saveBlob(blob, name){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+function toBlob(c, type, q){ return new Promise(function(r){ c.toBlob(r, type, q); }); }
+function newPdf(){ return new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true }); }
+
+// ---------- شهادة فردية ----------
+function state(){ return { name: cleanName($("name").value), amount: parseAmt($("amount").value), date: $("date").value }; }
+function validate(s){ var h = $("amtHint"); if($("amount").value && !amtOk(s.amount)){ h.textContent = "المبلغ يجب أن يكون بين 1 و 100,000 ريال"; h.className = "hint bad"; return false; } h.textContent = "من 1 إلى 100,000 ريال"; h.className = "hint"; return true; }
+function problem(s){ if(!s.name) return "اكتب اسم المتبرع"; if(!amtOk(s.amount)) return "اكتب مبلغاً صحيحاً من 1 إلى 100,000"; if(!s.date) return "اختر التاريخ"; return ""; }
+function draw(){ if(!bgReady) return; var s = state(); drawCert(ctx, s); $("dateHint").textContent = fmtDate(s.date) ? "سيظهر في الشهادة: " + fmtDate(s.date) : ""; }
+function say(id, t, bad){ var m = $(id); m.textContent = t; m.className = "msg" + (bad ? " bad" : ""); }
+function setTitle(){ $("formTitle").textContent = editingId ? "شهادة مسجلة (تعديل)" : "شهادة جديدة"; $("saveBtn").textContent = editingId ? "حفظ التعديل" : "تسجيل في السجل"; }
+
+$("form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var s = state(), p = problem(s); if(p) return say("msg", p, true);
+  if(!db) return say("msg", "السجل متاح فقط داخل بوابة زارة — يمكنك تنزيل الشهادة.", true);
+  $("saveBtn").disabled = true;
+  var col = db.collection("certificates"), job;
+  if(editingId) job = col.doc(editingId).update({ name: s.name, amount: s.amount, date: s.date, updatedAt: Date.now(), updatedBy: who });
+  else { var ref = col.doc(); job = ref.set({ name: s.name, amount: s.amount, date: s.date, campaign: "alf", source: "manual", createdAt: Date.now(), createdBy: who }).then(function(){ editingId = ref.id; }); }
+  job.then(function(){ setTitle(); say("msg", "تم الحفظ في السجل."); }).catch(function(){ say("msg", "تعذّر الحفظ — تأكد من الاتصال وصلاحيتك.", true); }).then(function(){ $("saveBtn").disabled = false; });
+});
+$("pngBtn").onclick = function(){ var s = state(), p = problem(s); if(p) return say("msg", p, true); draw(); toBlob(cv, "image/png").then(function(b){ saveBlob(b, fileBase(s.name) + ".png"); say("msg", "تم التنزيل."); }); };
+$("pdfBtn").onclick = function(){ var s = state(), p = problem(s); if(p) return say("msg", p, true); if(!window.jspdf) return say("msg", "مكتبة PDF لم تُحمَّل.", true); draw(); var pdf = newPdf(); pdf.addImage(cv.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, 297, 210); saveBlob(pdf.output("blob"), fileBase(s.name) + ".pdf"); say("msg", "تم التنزيل."); };
+function resetForm(){ editingId = null; $("form").reset(); $("date").value = today(); setTitle(); validate(state()); draw(); say("msg", ""); renderLog(); }
+$("newBtn").onclick = resetForm;
+["name", "amount", "date"].forEach(function(id){ $(id).addEventListener("input", function(){ validate(state()); draw(); }); });
+$("amount").addEventListener("blur", function(){ var n = parseAmt($("amount").value); if(Number.isInteger(n)) $("amount").value = fmtNum(n); });
+
+// ---------- تصدير مجموعة (PDF واحد أو ZIP صور) ----------
+var busy = false;
+function exportMany(list, kind, progId, msgId){
+  if(busy) return Promise.resolve();
+  if(!list.length){ say(msgId, "حدد شهادة واحدة على الأقل.", true); return Promise.resolve(); }
+  if(kind === "pdf" && !window.jspdf){ say(msgId, "مكتبة PDF لم تُحمَّل.", true); return Promise.resolve(); }
+  if(kind === "zip" && !window.JSZip){ say(msgId, "مكتبة الضغط لم تُحمَّل.", true); return Promise.resolve(); }
+  busy = true;
+  var c = document.createElement("canvas"); c.width = W; c.height = H; var cx = c.getContext("2d");
+  var pdf = kind === "pdf" ? newPdf() : null, zip = kind === "zip" ? new JSZip() : null, used = {};
+  var pg = $(progId), bar = pg.querySelector("i"); pg.hidden = false; bar.style.width = "0";
+  var i = 0;
+  return ready().then(function step(){
+    if(i >= list.length) return;
+    var r = list[i];
+    drawCert(cx, r);
+    var done;
+    if(pdf){ if(i) pdf.addPage("a4", "landscape"); pdf.addImage(c.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 297, 210); done = Promise.resolve(); }
+    else done = toBlob(c, "image/jpeg", 0.93).then(function(b){ var n = fileBase(r.name), k = n; for(var j = 2; used[k]; j++) k = n + " (" + j + ")"; used[k] = 1; zip.file(k + ".jpg", b); });
+    return done.then(function(){ i++; bar.style.width = Math.round(i * 100 / list.length) + "%"; say(msgId, "جارٍ التجهيز… " + i + " من " + list.length); return new Promise(function(res){ setTimeout(res, 0); }); }).then(step);
+  }).then(function(){
+    var stamp = today();
+    if(pdf){ saveBlob(pdf.output("blob"), "شهادات ألف في ألف - " + stamp + ".pdf"); return; }
+    return zip.generateAsync({ type: "blob" }).then(function(b){ saveBlob(b, "شهادات ألف في ألف - " + stamp + ".zip"); });
+  }).then(function(){ say(msgId, "تم تصدير " + list.length + " شهادة."); }).catch(function(){ say(msgId, "تعذّر التصدير — حاول مرة أخرى.", true); }).then(function(){ busy = false; setTimeout(function(){ pg.hidden = true; }, 800); });
+}
+
+// ---------- بالجملة من إكسل ----------
+function keyOf(r){ return cleanName(r.name) + "|" + r.amount + "|" + r.date; }
+function pickCol(head, re){ for(var i = 0; i < head.length; i++) if(re.test(String(head[i] || "").trim())) return i; return -1; }
+function readFile(file){
+  if(!file) return;
+  if(!window.XLSX) return say("bMsg", "مكتبة الإكسل لم تُحمَّل بعد — حاول بعد لحظات.", true);
+  var fr = new FileReader();
+  fr.onload = function(){
+    try{
+      var wb = XLSX.read(new Uint8Array(fr.result), { type: "array", cellDates: true });
+      var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+      var head = rows[0] || [];
+      var cN = pickCol(head, /اسم|name/i), cA = pickCol(head, /مبلغ|المساهم|قيمة|amount/i), cD = pickCol(head, /تاريخ|date/i);
+      if(cN < 0 || cA < 0) return say("bMsg", "ما لقيت عمود «الاسم» أو «المبلغ» في الصف الأول.", true);
+      bulk = rows.slice(1).filter(function(r){ return r.some(function(x){ return String(x).trim() !== ""; }); }).map(function(r, i){
+        return { i: i + 1, name: cleanName(r[cN]), amount: parseAmt(r[cA]), rawDate: cD > -1 ? parseDate(r[cD]) : "", on: true };
+      });
+      say("bMsg", "قرأت " + bulk.length + " صف من «" + file.name + "».");
+      renderBulk();
+    }catch(e){ say("bMsg", "تعذّرت قراءة الملف — تأكد إنه ملف إكسل صالح.", true); }
+  };
+  fr.readAsArrayBuffer(file);
+}
+function bulkResolve(){
+  var dflt = $("bDate").value, have = {};
+  docs.forEach(function(d){ have[keyOf(d)] = 1; });
+  bulk.forEach(function(r){
+    r.date = r.rawDate && r.rawDate !== "BAD" ? r.rawDate : dflt;
+    r.err = !r.name ? "بدون اسم" : !amtOk(r.amount) ? "مبلغ غير صحيح" : r.rawDate === "BAD" ? "تاريخ غير مفهوم" : !r.date ? "بدون تاريخ" : "";
+    r.dup = !r.err && !!have[keyOf(r)];
+  });
+}
+function renderBulk(){
+  bulkResolve();
+  $("bWrap").hidden = !bulk.length;
+  var okN = bulk.filter(function(r){ return !r.err; }).length, badN = bulk.length - okN, dupN = bulk.filter(function(r){ return r.dup; }).length;
+  $("bStats").innerHTML = '<div class="stat"><b>' + okN + '</b><small>جاهزة</small></div>' + (badN ? '<div class="stat"><b style="color:var(--err)">' + badN + '</b><small>فيها خطأ (لن تُصدَّر)</small></div>' : '') + (dupN ? '<div class="stat"><b>' + dupN + '</b><small>موجودة مسبقاً في السجل</small></div>' : '');
+  var tb = $("bRows"); tb.textContent = "";
+  bulk.forEach(function(r, idx){
+    var tr = tb.insertRow(); if(r.err) tr.className = "bad";
+    var c0 = tr.insertCell(), cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "chk"; cb.checked = r.on && !r.err; cb.disabled = !!r.err; cb.onchange = function(){ r.on = cb.checked; bulkSelInfo(); }; c0.appendChild(cb);
+    [[String(r.i), "n"], [r.name || "—", ""], [amtOk(r.amount) ? fmtNum(r.amount) + " ريال" : "—", "n"], [fmtDate(r.date) || "—", "n"]].forEach(function(x){ var td = tr.insertCell(); td.textContent = x[0]; if(x[1]) td.className = x[1]; });
+    var st = tr.insertCell(), tg = document.createElement("span"); tg.className = "tag " + (r.err ? "bad" : r.dup ? "dup" : "ok"); tg.textContent = r.err || (r.dup ? "في السجل" : "جاهزة"); st.appendChild(tg);
+    var ac = tr.insertCell(); ac.className = "act";
+    if(!r.err){ var ob = document.createElement("button"); ob.type = "button"; ob.className = "btn"; ob.textContent = "معاينة"; ob.onclick = function(){ openInForm(r); }; ac.appendChild(ob); }
+  });
+  $("bAll").checked = bulk.filter(function(r){ return !r.err; }).every(function(r){ return r.on; });
+  bulkSelInfo();
+}
+function bulkChosen(){ return bulk.filter(function(r){ return r.on && !r.err; }); }
+function bulkSelInfo(){ $("bSel").textContent = "المحدد: " + bulkChosen().length; }
+function openInForm(r){ editingId = r.id || null; $("name").value = r.name; $("amount").value = fmtNum(r.amount); $("date").value = r.date; setTitle(); validate(state()); draw(); showTab("one"); }
+$("bAll").onchange = function(){ var v = $("bAll").checked; bulk.forEach(function(r){ if(!r.err) r.on = v; }); renderBulk(); };
+$("bDate").addEventListener("input", renderBulk);
+$("xfile").addEventListener("change", function(){ readFile(this.files[0]); this.value = ""; });
+var drop = $("drop");
+drop.addEventListener("dragover", function(e){ e.preventDefault(); });
+drop.addEventListener("drop", function(e){ e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+document.querySelectorAll("[data-bulk]").forEach(function(b){
+  b.onclick = function(){
+    var list = bulkChosen(), kind = b.dataset.bulk;
+    var saveFirst = $("bSave").checked && db ? saveBulk(list.filter(function(r){ return !r.dup; })) : Promise.resolve(0);
+    saveFirst.then(function(n){ return exportMany(list, kind, "bProg", "bMsg").then(function(){ if(n) say("bMsg", "تم تصدير " + list.length + " شهادة، وتسجيل " + n + " جديدة في السجل."); }); })
+      .catch(function(){ say("bMsg", "تعذّر الحفظ في السجل — لم يتم التصدير.", true); });
+  };
+});
+function saveBulk(list){
+  if(!list.length) return Promise.resolve(0);
+  var col = db.collection("certificates"), now = Date.now(), chunks = [];
+  for(var i = 0; i < list.length; i += 400) chunks.push(list.slice(i, i + 400));
+  return chunks.reduce(function(p, ch){
+    return p.then(function(){ var b = db.batch(); ch.forEach(function(r, j){ b.set(col.doc(), { name: r.name, amount: r.amount, date: r.date, campaign: "alf", source: "excel", createdAt: now + j, createdBy: who }); }); return b.commit(); });
+  }, Promise.resolve()).then(function(){ list.forEach(function(r){ r.dup = true; }); return list.length; });
+}
+
+// ---------- السجل ----------
+function filtered(){ var q = cleanName($("q").value); return q ? docs.filter(function(d){ return (d.name || "").indexOf(q) > -1; }) : docs; }
+function renderLog(){
+  $("cnt").textContent = fmtNum(docs.length);
+  $("sum").textContent = fmtNum(docs.reduce(function(a, d){ return a + (Number(d.amount) || 0); }, 0));
+  var tb = $("rows"); tb.textContent = "";
+  var list = filtered();
+  if(!list.length){ var tr0 = tb.insertRow(), td0 = tr0.insertCell(); td0.colSpan = 6; td0.className = "empty"; td0.textContent = !db ? "السجل متاح فقط داخل بوابة زارة." : docs.length ? "لا نتائج للبحث." : "لا توجد شهادات مسجلة بعد."; logSelInfo(); return; }
+  list.forEach(function(d){
+    var tr = tb.insertRow(); if(d.id === editingId) tr.className = "on";
+    var c0 = tr.insertCell(), cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "chk"; cb.checked = !!logSel[d.id]; cb.onchange = function(){ if(cb.checked) logSel[d.id] = 1; else delete logSel[d.id]; logSelInfo(); }; c0.appendChild(cb);
+    [[String(docs.length - docs.indexOf(d)), "n"], [d.name || "", ""], [fmtNum(d.amount || 0) + " ريال", "n"], [fmtDate(d.date), "n"]].forEach(function(x){ var td = tr.insertCell(); td.textContent = x[0]; if(x[1]) td.className = x[1]; });
+    var act = tr.insertCell(); act.className = "act";
+    var ob = document.createElement("button"); ob.type = "button"; ob.className = "btn"; ob.textContent = "فتح"; ob.onclick = function(){ openInForm(d); };
+    var del = document.createElement("button"); del.type = "button"; del.className = "btn del"; del.textContent = "حذف";
+    del.onclick = function(){
+      if(del.dataset.sure !== "1"){ del.dataset.sure = "1"; del.textContent = "تأكيد الحذف"; setTimeout(function(){ if(del.isConnected){ del.dataset.sure = ""; del.textContent = "حذف"; } }, 4000); return; }
+      db.collection("certificates").doc(d.id).delete().then(function(){ delete logSel[d.id]; if(editingId === d.id) resetForm(); }).catch(function(){ say("lMsg", "تعذّر الحذف.", true); });
+    };
+    act.appendChild(ob); act.appendChild(del);
+  });
+  $("lAll").checked = list.length > 0 && list.every(function(d){ return logSel[d.id]; });
+  logSelInfo();
+}
+function logChosen(){ return docs.filter(function(d){ return logSel[d.id]; }); }
+function logSelInfo(){ var n = logChosen().length; $("lSel").textContent = n ? "المحدد: " + n : ""; }
+$("lAll").onchange = function(){ var v = $("lAll").checked; filtered().forEach(function(d){ if(v) logSel[d.id] = 1; else delete logSel[d.id]; }); renderLog(); };
+$("q").addEventListener("input", renderLog);
+document.querySelectorAll("[data-log]").forEach(function(b){ b.onclick = function(){ exportMany(logChosen(), b.dataset.log, "lProg", "lMsg"); }; });
+
+// ---------- التبويبات ----------
+function showTab(k){
+  ["one", "bulk", "log"].forEach(function(x){ $("tab-" + x).hidden = x !== k; });
+  document.querySelectorAll("#seg button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === k); });
+}
+document.querySelectorAll("#seg button").forEach(function(b){ b.onclick = function(){ showTab(b.dataset.tab); }; });
+
+$("date").value = today(); $("bDate").value = today();
+ready().then(draw);
+if(db){
+  db.collection("certificates").orderBy("createdAt", "desc").onSnapshot(function(snap){
+    docs = snap.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()); });
+    renderLog(); if(bulk.length) renderBulk();
+  }, function(){ say("lMsg", "تعذّر تحميل السجل — أعد تحميل الصفحة.", true); });
+} else renderLog();
+})();
+</script>
+</body>
+</html>
