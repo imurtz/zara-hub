@@ -5143,6 +5143,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         var n = d.requests.filter(function(r){ return r.expert_id === x.id; }).length, c = cvUI.codes[x.id];
         var sub = [x.pin_at ? 'وُلّد رمز ' + cvDate(x.pin_at) : 'لم يُولّد رمز', x.last_seen ? 'آخر زيارة ' + cvDate(x.last_seen) : '', n ? n + ' سيرة مطلوبة' : ''].filter(Boolean).join(' · ');
         var act = x.gone ? '<span class="cv-pend">لم يعد في السجل</span>' : c ? (sentM[x.id] ? '<span class="cv-sent">✓ أُرسلت</span>' : '') + '<b class="cv-code" dir="ltr">' + e(c.code) + '</b><button type="button" class="cv-btn ghost" data-cv="codecp" data-v="' + e(x.id) + '">نسخ</button><button type="button" class="cv-btn cv-wa" data-cv="codewa" data-v="' + e(x.id) + '">' + waIc + 'واتساب</button><button type="button" class="cv-btn ghost" data-cv="codemsg" data-v="' + e(x.id) + '">نسخ الرسالة</button>' : '<button type="button" class="cv-btn" data-cv="code" data-v="' + e(x.id) + '" data-n="' + e(x.name) + '" data-old="' + (x.pin_at ? 1 : 0) + '">' + (x.pin_at ? 'رمز جديد' : 'توليد رمز') + '</button>' + (x.created ? '<button type="button" class="cv-btn ghost" data-cv="xp" data-v="' + e(x.id) + '" data-a="' + (x.active ? 0 : 1) + '">' + (x.active ? "إيقاف" : "تفعيل") + '</button>' : '');
+        if(x.created && !x.gone) act = '<button type="button" class="cv-btn ghost" data-cv="pv" data-v="' + e(x.id) + '" data-n="' + e(x.name) + '">👁 معاينة</button>' + act;
         return '<div class="cv-x"' + (x.active || !x.created ? '' : ' style="opacity:.5"') + ' data-s="' + e((x.name || "") + " " + (x.phone || "")) + '"><div class="cv-x-m"><b>' + e(x.name) + '</b><div class="cv-x-s"><span dir="ltr">' + e(x.phone || "") + '</span> · ' + sub + '</div></div><div class="cv-x-a">' + act + '</div></div>';
       }).join("") + '</div>' : '<div class="cv-card cv-muted">لا يوجد خبراء بصفة «موارد بشرية» في «مطابقة البيانات».</div>';
       root.innerHTML = h; return;
@@ -5232,6 +5233,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       }).catch(function(){ showToast("تعذّر الاتصال بالخدمة"); cvRender(); });
     }
     else if(a === "vf"){ cvUI.vf = v; cvRender(); }
+    else if(a === "pv"){ // معاينة صفحة المدرب كما تظهر عنده — قراءة فقط
+      var old = document.getElementById("cvPv"); if(old) old.remove();
+      var w = document.createElement("div"); w.id = "cvPv"; w.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(30,32,60,.55);display:flex;align-items:center;justify-content:center;padding:18px";
+      w.innerHTML = '<div style="background:#fff;border-radius:16px;width:min(460px,100%);height:min(860px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eee;font-weight:700;font-size:14px"><span>معاينة: ' + escapeHTML(b.getAttribute("data-n") || "") + '</span><button type="button" id="cvPvX" class="cv-btn ghost" style="padding:4px 12px">إغلاق ✕</button></div><iframe src="/hr/?pv=' + encodeURIComponent(v) + '" style="flex:1;border:0;width:100%"></iframe></div>';
+      document.body.appendChild(w);
+      var cl = function(){ w.remove(); document.removeEventListener("keydown", esc1); }, esc1 = function(ev){ if(ev.key === "Escape") cl(); };
+      w.addEventListener("click", function(ev){ if(ev.target === w) cl(); }); document.getElementById("cvPvX").onclick = cl; document.addEventListener("keydown", esc1);
+    }
     else if(a === "notifyx"){ // رسالة واتساب جاهزة للمدرب بالطلبات اللي ما اطّلع عليها
       var dd = cvUI.data || {}, xx = (dd.experts || []).find(function(z){ return z.id === v; }) || {}, myV = (dd.vacs || []).filter(function(z){ return z.expert_id === v; });
       var lines = myV.map(function(z){ var all = (dd.apps || []).filter(function(q){ return q.vacancy_id === z.id; }), nn = all.filter(function(q){ return !q.seen; }).length; return all.length ? "▫️ " + z.title + (z.city ? " (" + z.city + ")" : "") + ": " + all.length + " متقدم" + (nn ? " — " + nn + " جديد" : "") : ""; }).filter(Boolean);

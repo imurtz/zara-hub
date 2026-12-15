@@ -1010,9 +1010,17 @@ export default {
         return json({ ok: true, token, name: e.name }, 200, H);
       }
       if (p.startsWith("/api/hr/")) {
-        const t = url.searchParams.get("t") || ""; const ex = t && await env.DB.prepare("SELECT * FROM experts WHERE token = ? AND active = 1").bind(t).first();
+        // معاينة المؤسس لصفحة مدرب (pv=رقم المدرب + رمز البوابة): قراءة فقط — لا آخر زيارة ولا «اطّلع» ولا أي حفظ
+        const pvId = url.searchParams.get("pv") || ""; let ex = null, PV = false;
+        if (pvId) {
+          if (!await staffOk((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""))) return json({ ok: false, err: "token" }, 401, H);
+          ex = await env.DB.prepare("SELECT * FROM experts WHERE id = ?").bind(pvId).first(); PV = true;
+          if (ex && req.method !== "GET") return json({ ok: false, err: "preview" }, 200, H);
+        } else {
+          const t = url.searchParams.get("t") || ""; ex = t && await env.DB.prepare("SELECT * FROM experts WHERE token = ? AND active = 1").bind(t).first();
+        }
         if (!ex) return json({ ok: false, err: "token" }, 401, H);
-        await env.DB.prepare("UPDATE experts SET last_seen=? WHERE id=?").bind(now(), ex.id).run();
+        if (!PV) await env.DB.prepare("UPDATE experts SET last_seen=? WHERE id=?").bind(now(), ex.id).run();
         const ATTX = await attendees();
         const pool = ((await env.DB.prepare("SELECT id, roster_id, reg_no, field, titles, years, degree, skills, city, gender, updated, created, tasks, summary, COALESCE(slot, 1) AS slot FROM seekers WHERE status='active' AND consent=1 AND phone NOT IN (SELECT phone FROM hires) AND id NOT IN (SELECT seeker_id FROM requests WHERE outcome='hired') AND (roster_id NOT LIKE 'zz-%' OR ? = 1)").bind(ex.id.startsWith("zz-") ? 1 : 0).all()).results || []).filter(s => attendedOk(ATTX, s.roster_id)).map(s => Object.assign(s, { titles: [...new Set(JSON.parse(s.titles || "[]").map(fixT))], skills: JSON.parse(s.skills || "[]"), code: ((String(s.reg_no || "").match(/(\d+)$/) || [])[1] || s.id.slice(-4).toUpperCase()) + (s.slot === 2 ? "-2" : "") }));
         if (p === "/api/hr/vacs") { // لوحة المدرب: وظائفه المعلنة وعدد المتقدمين
@@ -1043,7 +1051,7 @@ export default {
           const v = await env.DB.prepare("SELECT * FROM vacancies WHERE id = ? AND expert_id = ?").bind(url.searchParams.get("id") || "", ex.id).first();
           if (!v) return json({ ok: false, err: "notfound" }, 404, H);
           const rows = (await env.DB.prepare("SELECT a.id, a.created, a.status, a.note, a.seen, s.id AS sid, s.name, s.phone, s.gender, s.field, s.titles, s.years, s.degree, s.city, s.summary, s.status AS sst FROM applications a JOIN seekers s ON s.id = a.seeker_id WHERE a.vacancy_id = ? ORDER BY a.created DESC").bind(v.id).all()).results || [];
-          await env.DB.prepare("UPDATE applications SET seen = 1 WHERE vacancy_id = ? AND seen = 0").bind(v.id).run();
+          if (!PV) await env.DB.prepare("UPDATE applications SET seen = 1 WHERE vacancy_id = ? AND seen = 0").bind(v.id).run();
           return json({ ok: true, vacancy: vacPub(v), apps: rows.map(r => ({ id: r.id, created: r.created, status: r.status, note: r.note || "", isNew: !r.seen, sid: r.sid, name: r.name, phone: r.phone, gender: r.gender, fieldName: FIELD_NAME[r.field] || "", titles: JSON.parse(r.titles || "[]"), years: r.years, degree: r.degree, city: r.city, summary: r.summary ? JSON.parse(r.summary) : [], active: r.sst === "active" })) }, 200, H);
         }
         if (p === "/api/hr/home") { // مربعات المسميات + أسئلة المتابعة المستحقة
@@ -1053,7 +1061,7 @@ export default {
           const jobs = ((await env.DB.prepare("SELECT id, expert_id, title, note, created FROM jobs WHERE status = 'open' ORDER BY created DESC LIMIT 300").all()).results || []);
           const mine = jobs.filter(j => j.expert_id === ex.id).map(j => ({ id: j.id, title: j.title, note: j.note, created: j.created, n: pool.filter(s => s.titles.some(x => tMatch(x, j.title))).length }));
           const others = [...new Set(jobs.filter(j => j.expert_id !== ex.id).map(j => j.title))].slice(0, 150);
-          if (!ex.gender && ex.phone) { const rp = await expertByPhone(ex.phone).catch(() => null); if (rp && rp.gender) { ex.gender = rp.gender; await env.DB.prepare("UPDATE experts SET gender=? WHERE id=?").bind(rp.gender, ex.id).run(); } }
+          if (!PV && !ex.gender && ex.phone) { const rp = await expertByPhone(ex.phone).catch(() => null); if (rp && rp.gender) { ex.gender = rp.gender; await env.DB.prepare("UPDATE experts SET gender=? WHERE id=?").bind(rp.gender, ex.id).run(); } }
           const st = await env.DB.prepare("SELECT COUNT(*) AS o, SUM(CASE WHEN outcome='hired' THEN 1 ELSE 0 END) AS h FROM requests WHERE expert_id = ?").bind(ex.id).first();
           return json({ ok: true, name: ex.name, gender: ex.gender || "", stats: { opened: (st && st.o) || 0, hired: (st && st.h) || 0 }, total: pool.length, jobs: mine, others, tiles: Object.values(tiles).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, "ar")), fields: FIELDS.map(f => ({ k: f[0], l: f[1], n: pool.filter(s => s.field === f[0]).length })).filter(f => f.n), due, ages: pool.map(s => [s.code, s.field, s.created || s.updated || 0]) }, 200, H);
         }
@@ -1063,7 +1071,7 @@ export default {
           const rows = pool.filter(s => job ? s.titles.some(x => tMatch(x, job)) : title ? s.titles.some(x => normT(x) === k) : field ? s.field === field : true)
             .sort((a, b) => (b.years || 0) - (a.years || 0) || b.updated - a.updated)
             .map(s => ({ id: s.id, code: s.code, fieldName: FIELD_NAME[s.field] || "", titles: s.titles, alsoIn: title ? s.titles.filter(x => normT(x) !== k) : [], years: s.years, degree: s.degree, city: s.city, skills: s.skills.slice(0, 5), gender: s.gender, taken: !!mine[s.id], created: s.created || s.updated || 0, summary: s.summary ? JSON.parse(s.summary) : sumFallback(s), sumAi: !!s.summary }));
-          const miss = rows.filter(r => !r.sumAi).map(r => r.id); if (miss.length) ctx.waitUntil(fillSummaries(env, miss).catch(() => {}));
+          const miss = rows.filter(r => !r.sumAi).map(r => r.id); if (miss.length && !PV) ctx.waitUntil(fillSummaries(env, miss).catch(() => {}));
           return json({ ok: true, rows }, 200, H);
         }
         if (p === "/api/hr/open" && req.method === "POST") { // كشف السيرة: يُسجَّل باسم الخبير فوراً
