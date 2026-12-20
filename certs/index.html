@@ -142,7 +142,9 @@ var bg = new Image(), bgReady = false;
 var db = null, who = "", docs = [], editingId = null, bulk = [], logSel = {};
 
 // السجل في Firestore عبر جلسة البوابة نفسها (الأداة تُفتح داخل تبويب «الشهادات»)
-try{ var P = window.parent; if(P && P !== window && P.firebase && P.firebase.auth().currentUser){ db = P.firebase.firestore(); who = P.firebase.auth().currentUser.email || ""; } }catch(e){}
+var P = null; try{ if(window.parent !== window && window.parent.firebase) P = window.parent; }catch(e){}
+// Firestore مكتبة الصفحة الأم: ترفض كائنات الإطار («custom Object»)، فنعيد بناء البيانات بكائنات الصفحة الأم قبل الحفظ
+function toP(o){ return P.JSON.parse(JSON.stringify(o)); }
 
 function pad(n){ return String(n).padStart(2, "0"); }
 function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -213,8 +215,8 @@ $("form").addEventListener("submit", function(e){
   if(!db) return say("msg", "السجل متاح فقط داخل بوابة زارة — يمكنك تنزيل الشهادة.", true);
   $("saveBtn").disabled = true;
   var col = db.collection("certificates"), job;
-  if(editingId) job = col.doc(editingId).update({ honor: s.honor, name: s.name, amount: s.amount, date: s.date, updatedAt: Date.now(), updatedBy: who });
-  else { var ref = col.doc(); job = ref.set({ honor: s.honor, name: s.name, amount: s.amount, date: s.date, campaign: "alf", source: "manual", createdAt: Date.now(), createdBy: who }).then(function(){ editingId = ref.id; }); }
+  if(editingId) job = col.doc(editingId).update(toP({ honor: s.honor, name: s.name, amount: s.amount, date: s.date, updatedAt: Date.now(), updatedBy: who }));
+  else { var ref = col.doc(); job = ref.set(toP({ honor: s.honor, name: s.name, amount: s.amount, date: s.date, campaign: "alf", source: "manual", createdAt: Date.now(), createdBy: who })).then(function(){ editingId = ref.id; }); }
   job.then(function(){ setTitle(); say("msg", "تم الحفظ في السجل."); }).catch(function(){ say("msg", "تعذّر الحفظ — تأكد من الاتصال وصلاحيتك.", true); }).then(function(){ $("saveBtn").disabled = false; });
 });
 $("pngBtn").onclick = function(){ var s = state(), p = problem(s); if(p) return say("msg", p, true); draw(); toBlob(cv, "image/png").then(function(b){ saveBlob(b, fileBase(s.name) + ".png"); say("msg", "تم التنزيل."); }); };
@@ -323,7 +325,7 @@ function saveBulk(list){
   var col = db.collection("certificates"), now = Date.now(), chunks = [];
   for(var i = 0; i < list.length; i += 400) chunks.push(list.slice(i, i + 400));
   return chunks.reduce(function(p, ch){
-    return p.then(function(){ var b = db.batch(); ch.forEach(function(r, j){ b.set(col.doc(), { honor: r.honor || "", name: r.name, amount: r.amount, date: r.date, campaign: "alf", source: "excel", createdAt: now + j, createdBy: who }); }); return b.commit(); });
+    return p.then(function(){ var b = db.batch(); ch.forEach(function(r, j){ b.set(col.doc(), toP({ honor: r.honor || "", name: r.name, amount: r.amount, date: r.date, campaign: "alf", source: "excel", createdAt: now + j, createdBy: who })); }); return b.commit(); });
   }, Promise.resolve()).then(function(){ list.forEach(function(r){ r.dup = true; }); return list.length; });
 }
 
@@ -366,12 +368,15 @@ document.querySelectorAll("#seg button").forEach(function(b){ b.onclick = functi
 
 $("date").value = today(); $("bDate").value = today();
 ready().then(draw);
-if(db){
+function openLog(){
   db.collection("certificates").orderBy("createdAt", "desc").onSnapshot(function(snap){
     docs = snap.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()); });
     renderLog(); if(bulk.length) renderBulk();
   }, function(){ say("lMsg", "تعذّر تحميل السجل — أعد تحميل الصفحة.", true); });
-} else renderLog();
+}
+// ننتظر رجوع جلسة الدخول بدل فحصها مرة واحدة لحظة الفتح
+if(P) P.firebase.auth().onAuthStateChanged(function(u){ if(u && !db){ who = u.email || ""; db = P.firebase.firestore(); openLog(); } });
+else renderLog();
 })();
 </script>
 </body>
