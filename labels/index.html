@@ -80,6 +80,19 @@
   .z-who .role{font-size:10.5pt;font-weight:700;color:var(--accent)}
   .z-who .name{font-size:16pt;font-weight:900;line-height:1.2}
 
+  /* ---------- الملصق 3.5 × 20 سم: نفس التصميم بعرض أضيق ---------- */
+  .s35 .label{width:3.5cm}
+  .s35 .z-logo{padding:.2cm}
+  .s35 .z-title{background:linear-gradient(to left,var(--soft) 0 .65cm,#fff .65cm)}
+  .s35 .z-title .cap{right:.13cm;font-size:9pt}
+  .s35 .z-title .rot{width:9cm;height:2.5cm;left:calc(50% - .325cm);padding:0 .2cm}
+  .s35 .z-title .t{font-size:22pt;line-height:1.2}
+  .s35 .z-date .m{font-size:18pt}
+  .s35 .z-num .n{font-size:46pt;transform:translateY(.1cm)}
+  .s35 .z-who{padding:0 .1cm}
+  .s35 .z-who .role{font-size:9.5pt}
+  .s35 .z-who .name{font-size:13pt}
+
   @media screen and (max-width:820px){
     body{flex-direction:column;align-items:center;padding:12px}
     .form{width:100%;max-width:420px;position:static}
@@ -98,13 +111,15 @@
 
 <div class="form">
   <h3>ملصقات ظهر الملفات</h3>
+  <label>مقاس الملصق</label>
+  <div class="seg"><button id="s60" class="on">6 × 20 سم</button><button id="s35">3.5 × 20 سم</button></div>
   <label>العنوان <input id="title" value="قيود المصروفات"></label>
   <div class="row">
     <label>من شهر <select id="month"></select></label>
     <label>السنة <input id="year" type="number" value="2026"></label>
   </div>
   <div class="row">
-    <label>عدد الملفات <input id="count" type="number" min="1" max="12" value="3"></label>
+    <label>عدد الملفات <input id="count" type="number" min="1" max="20" value="3"></label>
     <label>أول رقم ملف <input id="start" type="number" min="1" value="7"></label>
   </div>
   <div class="row">
@@ -127,12 +142,29 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 MONTHS.forEach((m,i)=>$("month").add(new Option(m,i)));
 $("month").value=6;
 
+let narrow=false;
+// في المقاس الضيق: يصغّر النص الطويل لين يدخل في مكانه
+function fit(el,w,h){
+  let z=parseFloat(getComputedStyle(el).fontSize);
+  while(z>9&&(el.scrollWidth>w()+1||el.offsetHeight>h())){z-=.5;el.style.fontSize=z+"px"}
+}
+function fitAll(){
+  if(!narrow) return;
+  document.querySelectorAll(".label").forEach(l=>{
+    const r=l.querySelector(".rot"),t=l.querySelector(".t"),nm=l.querySelector(".name"),who=l.querySelector(".z-who"),num=l.querySelector(".n");
+    fit(t,()=>t.clientWidth,()=>r.clientHeight);
+    fit(nm,()=>who.clientWidth-8,()=>who.clientHeight*.62);
+    fit(num,()=>l.clientWidth-8,()=>1e4);
+  });
+}
+
 function render(){
-  const n=Math.max(1,Math.min(12,+$("count").value||1));
+  const per=narrow?5:3;   // عدد الملصقات في صفحة A4
+  const n=Math.max(1,Math.min(20,+$("count").value||1));
   const m0=+$("month").value, y0=+$("year").value, s=+$("start").value||1;
   let html="";
   for(let i=0;i<n;i++){
-    if(i%3===0) html+=(i?'</div>':'')+'<div class="sheet">';
+    if(i%per===0) html+=(i?'</div>':'')+'<div class="sheet">';
     const mi=(m0+i)%12, y=y0+Math.floor((m0+i)/12);
     html+=`<div class="label">
       <div class="z-logo"><img src="${document.body.classList.contains("bw")?"logo-bw.png":LOGO}"></div>
@@ -142,13 +174,19 @@ function render(){
       <div class="z-who"><span class="role">${esc($("role").value)}</span><span class="name">${esc($("name").value)}</span></div>
     </div>`;
   }
+  $("pages").classList.toggle("s35",narrow);
   $("pages").innerHTML=html+'</div>';
+  fitAll();
 }
 $("month").onchange=()=>{$("start").value=+$("month").value+1;render()};
 document.querySelectorAll(".form input").forEach(el=>el.oninput=render);
+function setSize(v){narrow=v;$("s35").classList.toggle("on",v);$("s60").classList.toggle("on",!v);render()}
+$("s35").onclick=()=>setSize(true);
+$("s60").onclick=()=>setSize(false);
 $("bw").onclick=()=>{document.body.classList.add("bw");$("bw").classList.add("on");$("clr").classList.remove("on");render()};
 $("clr").onclick=()=>{document.body.classList.remove("bw");$("clr").classList.add("on");$("bw").classList.remove("on");render()};
 render();
+document.fonts&&document.fonts.ready.then(render);
 </script>
 </body>
 </html>
