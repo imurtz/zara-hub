@@ -39,6 +39,14 @@
   .seg button{flex:1;font:inherit;padding:7px;border:0;background:#fff;cursor:pointer}
   .seg button.on{background:#222;color:#fff}
   .print{font:inherit;font-weight:700;padding:11px;border:0;border-radius:8px;background:#4f716b;color:#fff;cursor:pointer;margin-top:6px}
+  .save{font:inherit;font-weight:700;padding:10px;border:1.5px solid #4f716b;border-radius:8px;background:#fff;color:#4f716b;cursor:pointer;margin-top:6px}
+  .save+.print{margin-top:0}
+  .titles{display:flex;flex-wrap:wrap;gap:6px}
+  .titles:empty{display:none}
+  .titles span{display:inline-flex;max-width:100%;background:#eef3f1;border-radius:20px;overflow:hidden}
+  .titles button{font:inherit;font-size:13px;border:0;background:none;color:#324c4b;cursor:pointer;padding:5px 10px}
+  .titles .pick{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:2px}
+  .titles .del{color:#8a9a96}
   .hint{font-size:12px;color:#777;line-height:1.6}
 
   /* ---------- المعاينة: صفحة A4 بالمقاس الحقيقي ---------- */
@@ -114,6 +122,7 @@
   <label>مقاس الملصق</label>
   <div class="seg"><button id="s60" class="on">6 × 20 سم</button><button id="s35">3.5 × 20 سم</button></div>
   <label>العنوان <input id="title" value="قيود المصروفات"></label>
+  <div class="titles" id="titles" aria-label="العناوين المحفوظة"></div>
   <div class="row">
     <label>من شهر <select id="month"></select></label>
     <label>السنة <input id="year" type="number" value="2026"></label>
@@ -128,6 +137,7 @@
   </div>
   <label>الألوان</label>
   <div class="seg"><button id="clr" class="on">ملوّن</button><button id="bw">أبيض وأسود</button></div>
+  <button class="save" id="save">حفظ البيانات</button>
   <button class="print" onclick="print()">طباعة</button>
   <p class="hint">عند الطباعة اختر الحجم 100% (الحجم الفعلي) وفعّل «رسومات الخلفية».</p>
 </div>
@@ -187,6 +197,39 @@ $("bw").onclick=()=>{document.body.classList.add("bw");$("bw").classList.add("on
 $("clr").onclick=()=>{document.body.classList.remove("bw");$("clr").classList.add("on");$("bw").classList.remove("on");render()};
 render();
 document.fonts&&document.fonts.ready.then(render);
+
+// ---------- حفظ بيانات الموظف: على جهازه، ولكل موظف بياناته ----------
+const FIELDS=["title","month","year","count","start","role","name"];
+let KEY="zaraLabels.";
+try{KEY+=(JSON.parse(sessionStorage.getItem("zaraHub.session"))||{}).id||""}catch(e){}
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let titles=Array.isArray(saved.titles)?saved.titles:[];
+function store(){try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},saved,{titles})));return true}catch(e){return false}}
+function showTitles(){
+  $("titles").innerHTML=titles.map((t,i)=>`<span><button class="pick" data-i="${i}" title="${esc(t)}">${esc(t)}</button><button class="del" data-d="${i}" aria-label="حذف العنوان ${esc(t)}">×</button></span>`).join("");
+}
+$("titles").onclick=e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.d!==undefined){titles.splice(+b.dataset.d,1);store();showTitles();return}
+  $("title").value=titles[+b.dataset.i];render();
+};
+let saveT;
+$("save").onclick=()=>{
+  saved={v:{},narrow,bw:document.body.classList.contains("bw")};
+  FIELDS.forEach(f=>saved.v[f]=$(f).value);
+  const t=$("title").value.trim();
+  if(t) titles=[t,...titles.filter(x=>x!==t)].slice(0,10);
+  const ok=store();showTitles();
+  $("save").textContent=ok?"✓ انحفظت بياناتك":"تعذّر الحفظ على هذا الجهاز";
+  clearTimeout(saveT);saveT=setTimeout(()=>$("save").textContent="حفظ البيانات",2000);
+};
+if(saved.v){
+  FIELDS.forEach(f=>{if(saved.v[f]!=null)$(f).value=saved.v[f]});
+  if(saved.bw)$("bw").click();
+  setSize(!!saved.narrow);
+}
+showTitles();
 </script>
 </body>
 </html>
