@@ -5025,7 +5025,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function ctRender(){
     var root = document.getElementById("certsRoot");
     if(!root || root.firstChild) return;
-    root.innerHTML = '<iframe title="الشهادات" src="/certs/" style="width:100%;height:calc(100vh - 140px);min-height:600px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
+    root.innerHTML = '<iframe title="الشهادات" src="/certs/?_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:600px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
   }
   // ===== ملصقات الملفات: تُحمَّل الأداة مرة واحدة عند أول فتح =====
   function lbRender(){
