@@ -5031,7 +5031,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function lbRender(){
     var root = document.getElementById("labelsRoot");
     if(!root || root.firstChild) return;
-    root.innerHTML = '<iframe title="ملصقات الملفات" src="/labels/" style="width:100%;height:calc(100vh - 140px);min-height:560px;border:0;border-radius:18px;background:#ECECEC"></iframe>';
+    root.innerHTML = '<iframe title="ملصقات الملفات" src="/labels/?_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:560px;border:0;border-radius:18px;background:#ECECEC"></iframe>';
   }
 
   // ===== السير الذاتية (مفاتيح الفرص): لوحة المؤسس — البيانات في خدمة zara-cv الخاصة لا في Firestore =====
