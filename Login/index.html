@@ -18486,7 +18486,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       '<select id="wsFProject" class="ws-sel"><option value="">كل المشاريع</option>' + ws.projects.map(function(p){ return '<option value="' + p.id + '"' + (wsUI.fProject === p.id ? " selected" : "") + '>' + escapeHTML(p.name) + '</option>'; }).join("") + '</select>' +
 
       '<span class="ws-count">' + tasks.length + ' مهمة · أُنجز ' + doneN + '</span>' +
-      '<span class="ws-grow"></span>' + wsBellHTML() +
+      '<span class="ws-grow"></span>' + '<button type="button" class="ws-pill" data-ws="muse" title="ربط مساعدك الشخصي Muse بمهامك">🤖 ربط Muse</button>' + wsBellHTML() +
       (wsCanCreate() ? '<button type="button" class="btn-primary ws-new" data-ws="new-task">' + WSI.plus + ' مهمة</button>' : '') +
     '</div>';
     var qAll = ws.tasks, qCount = function(fn){ return qAll.filter(fn).length; };
