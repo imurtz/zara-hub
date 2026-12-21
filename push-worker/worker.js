@@ -653,7 +653,28 @@ async function museReminders(req, env, url, p, me, body) {
     await muAudit(env, me, ch.cancelled ? "reminders.cancel" : "reminders.complete", { reminder: mr[1] });
     return muOk(muRem(Object.assign({}, ev, ch)));
   }
-  if (p === "/reminders" || mr) return muErr(405, "method_not_allowed", "العملية غير مدعومة على هذا المسار");
+  const me2 = p.match(/^\/reminders\/([A-Za-z0-9_-]{1,80})$/);
+  if (me2 && req.method === "PATCH") { // تعديل التذكير: العنوان/الوصف/الموعد/طوال اليوم/الحالة
+    const d = await fs(env, "/wsEvents/" + me2[1]), ev = d && d.fields ? obj(d.fields) : null;
+    if (!muEvMine(ev, me)) return muErr(404, "not_found", "التذكير غير موجود");
+    if (ev.createdBy !== me.id) return muErr(403, "forbidden", "هذا التذكير من موظف ثاني — ما يعدّله إلا صاحبه");
+    const ch = {};
+    if ("title" in body) { const v = String(body.title || "").trim(); if (!v || v.length > 120) return muErr(422, "invalid_title", "العنوان ما يكون فاضي ولا أطول من 120 حرف"); ch.title = v; }
+    if ("description" in body) ch.details = String(body.description || "").slice(0, 1000);
+    if ("due_at" in body) { const due = muParse(body.due_at); if (!due) return muErr(422, "invalid_date", "due_at لازم يكون ISO 8601 بمنطقة زمنية"); ch.date = due.date; ch.time = body.all_day === true ? "" : due.time; }
+    else if (body.all_day === true) ch.time = "";
+    if ("status" in body) {
+      if (!["pending", "completed", "cancelled"].includes(body.status)) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو completed أو cancelled");
+      ch.done = body.status !== "pending"; ch.cancelled = body.status === "cancelled"; ch.doneAt = ch.done ? Date.now() : null;
+    }
+    if (!Object.keys(ch).length) return muErr(422, "nothing_to_update", "ما فيه حقل للتحديث (title, description, due_at, all_day, status)");
+    ch.updatedAt = Date.now();
+    const mask = Object.keys(ch).map(k => "updateMask.fieldPaths=" + k).join("&");
+    await fs(env, "/wsEvents/" + me2[1] + "?" + mask + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(ch) }) });
+    await muAudit(env, me, "reminders.update", { reminder: me2[1], fields: Object.keys(ch).filter(k => k !== "updatedAt") });
+    return muOk(muRem(Object.assign({}, ev, ch)));
+  }
+  if (p === "/reminders" || mr || me2) return muErr(405, "method_not_allowed", "العملية غير مدعومة على هذا المسار");
   return muErr(404, "not_found", "المسار غير موجود");
 }
 function muNext(ds, rep, today) {
