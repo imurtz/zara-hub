@@ -393,7 +393,7 @@ async function staffFromReq(env, req) {
 // إدارة التوكن من البوابة (برمز دخول الموظف): GET/POST/DELETE /api/muse/token
 const MU = "/pushState/muse";
 const MU_ST_OUT = { todo: "pending", doing: "in_progress", review: "in_progress", done: "completed" };
-const MU_ST_IN = { pending: "todo", in_progress: "doing", completed: "done" };
+const MU_ST_IN = { pending: "todo", in_progress: "doing", completed: "done", cancelled: "done" }; // «ملغاة» = منجزة + cancelled:true مثل البوابة
 const MU_PR_OUT = { low: "low", medium: "normal", high: "high", urgent: "high" };
 const MU_PR_IN = { low: "low", normal: "medium", high: "high" };
 const MU_RATE = new Map();
@@ -545,14 +545,14 @@ async function museApi(req, env, url) {
     if (!muMine(t, me)) return muErr(404, "not_found", "المهمة غير موجودة");
     const at = Date.now(), ch = {};
     let note = "";
-    if (mt[2]) { ch.status = "done"; note = "أنجز المهمة من Muse"; }
+    if (mt[2]) { ch.status = "done"; if (t.cancelled) ch.cancelled = false; note = "أنجز المهمة من Muse"; }
     else {
       if ("title" in body) { const v = String(body.title || "").trim(); if (!v || v.length > 300) return muErr(422, "invalid_title", "العنوان ما يكون فاضي ولا أطول من 300 حرف"); ch.title = v; }
       if ("description" in body) ch.desc = String(body.description || "").slice(0, 5000);
       if ("status" in body) {
-        if (body.status === "cancelled") return muErr(422, "unsupported_status", "البوابة ما فيها حالة «ملغاة» — احذف المهمة من البوابة أو خلّها منجزة");
-        if (!MU_ST_IN[body.status]) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو in_progress أو completed");
+        if (!MU_ST_IN[body.status]) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو in_progress أو completed أو cancelled");
         ch.status = MU_ST_IN[body.status];
+        if (body.status === "cancelled") ch.cancelled = true; else if (t.cancelled) ch.cancelled = false;
       }
       if ("priority" in body) { if (!MU_PR_IN[body.priority]) return muErr(422, "invalid_priority", "الأولوية لازم تكون low أو normal أو high"); ch.priority = MU_PR_IN[body.priority]; }
       if ("due_at" in body) {
@@ -564,13 +564,13 @@ async function museApi(req, env, url) {
         else { const rem = muParse(body.reminder_at); if (!(rem && rem.ms)) return muErr(422, "invalid_date", "reminder_at لازم يكون ISO 8601 بمنطقة زمنية"); ch.reminderAt = muIso(rem.ms); }
       }
       if (!Object.keys(ch).length) return muErr(422, "nothing_to_update", "ما فيه حقل للتحديث (title, description, status, priority, due_at, reminder_at)");
-      note = ch.status === "done" ? "أنجز المهمة من Muse" : "حدّث المهمة من Muse";
+      note = ch.cancelled ? "ألغى المهمة من Muse" : ch.status === "done" ? "أنجز المهمة من Muse" : "حدّث المهمة من Muse";
     }
     ch.log = (t.log || []).concat([{ by: me.name || "", text: note, at }]);
     ch.updatedAt = at;
     // مهمة متكررة: لما تنعلّم منجزة تنولد الجاية مثل ما تسوي البوابة
     let next = null;
-    if (ch.status === "done" && t.status !== "done" && t.repeat && !t.repeatSpawned && ["daily", "weekdays", "weekly", "monthly"].includes(t.repeat)) {
+    if (ch.status === "done" && !ch.cancelled && t.status !== "done" && t.repeat && !t.repeatSpawned && ["daily", "weekdays", "weekly", "monthly"].includes(t.repeat)) {
       next = { id: "tsk-" + at.toString(36) + Math.random().toString(36).slice(2, 7), title: t.title, desc: t.desc || "", assigneeId: t.assigneeId || null, projectId: t.projectId || null, status: "todo", priority: t.priority || "medium",
         startDate: local(at).date, dueDate: muNext(t.dueDate, t.repeat, local(at).date), dueTime: t.dueTime || "", repeat: t.repeat, attachments: [], comments: [],
         log: [{ by: me.name || "", text: "تكرار تلقائي", at }], eventIds: [], createdAt: at, createdBy: t.createdBy || me.id, updatedAt: at };
@@ -580,7 +580,7 @@ async function museApi(req, env, url) {
     await fs(env, "/wsTasks/" + mt[1] + "?" + mask + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(Object.assign({}, ch, { reminderAt: ch.reminderAt === undefined ? undefined : ch.reminderAt })) }) });
     if (next) await fs(env, "/wsTasks/" + next.id, { method: "PATCH", body: JSON.stringify({ fields: muFields(next) }) });
     await muAudit(env, me, mt[2] ? "tasks.complete" : "tasks.update", { task: mt[1], fields: Object.keys(ch).filter(k => k !== "log" && k !== "updatedAt") });
-    if (ch.status === "done" && t.status !== "done") await muFeed(env, me, "أنجز مهمة: " + (ch.title || t.title || ""));
+    if (ch.status === "done" && (t.status !== "done" || ch.cancelled)) await muFeed(env, me, (ch.cancelled ? "ألغى مهمة: " : "أنجز مهمة: ") + (ch.title || t.title || ""));
     const res = muTask(Object.assign({}, t, ch));
     if (next) res.next_task = muTask(next);
     return muOk(res);

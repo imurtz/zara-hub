@@ -1926,6 +1926,9 @@
   .ws-card:hover{transform:translateY(-2px); box-shadow:var(--shadow);}
   .ws-card.is-dragging{opacity:.4;}
   .ws-card.is-late{box-shadow:0 0 0 1.500px #E0A39C inset, var(--shadow-sm);}
+  .ws-card.is-cancelled{opacity:.6;}
+  .ws-card.is-cancelled .ws-card-title{text-decoration:line-through;}
+  .ws-cxl{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#ECE7E1;color:#7A6F66;text-decoration:none;vertical-align:middle;}
   .ws-col--done .ws-card{opacity:.72;}
   .ws-col--done .ws-card-title{text-decoration:line-through; text-decoration-color:rgba(20,28,27,.3);}
   .ws-card-top{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
@@ -18215,10 +18218,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var name = t.assigneeId ? wsEmpName(t.assigneeId) : "";
     var idx = WS_STATUS.findIndex(function(s){ return s.k === t.status; });
     var canEdit = wsCanEditTask(t);
-    return '<div class="ws-card' + (late ? " is-late" : "") + '" draggable="' + (canEdit ? "true" : "false") + '" data-ws="open-task" data-id="' + t.id + '">' +
+    return '<div class="ws-card' + (late ? " is-late" : "") + (t.cancelled ? " is-cancelled" : "") + '" draggable="' + (canEdit ? "true" : "false") + '" data-ws="open-task" data-id="' + t.id + '">' +
       '<div class="ws-card-top"><span class="ws-pr ws-pr--' + pr.k + '">' + pr.l + '</span>' + (proj ? '<span class="ws-proj">' + escapeHTML(proj.name) + '</span>' : '') + (wsCanDeleteTask(t) ? '<button type="button" class="ws-dx" data-ws="del-row" data-id="' + t.id + '" title="حذف المهمة" aria-label="حذف المهمة">×</button>' : '') + '</div>' +
       '<div class="ws-card-main">' + (canEdit ? '<button type="button" class="ws-check' + (t.status === "done" ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (t.status === "done" ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + (t.status === "done") + '">' + TICON.check + '</button>' : '') +
-      '<p class="ws-card-title">' + escapeHTML(t.title) + '</p></div>' +
+      '<p class="ws-card-title">' + escapeHTML(t.title) + (t.cancelled ? ' <span class="ws-cxl">ملغاة</span>' : '') + '</p></div>' +
       (cs ? '<div class="ws-card-camp' + (cs.due.length ? " is-due" : "") + '">' + WSI.coin + (cs.due.length ? 'حان رصد النتائج' : (cs.latest != null ? wsMoney(cs.latest) + (cs.growth != null ? ' <b>' + (cs.growth >= 0 ? "+" : "") + cs.growth + '%</b>' : '') : 'حملة — بانتظار الرصد')) + '</div>' : '') +
       '<div class="ws-card-foot">' +
         (name ? '<span class="ws-av" title="' + escapeHTML(name) + '">' + escapeHTML(initials(name)) + '</span>' : '<span class="ws-av ws-av--none">؟</span>') +
@@ -18367,7 +18370,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var late = !done && t.dueDate && wsDaysTo(t.dueDate) < 0;
     var proj = t.projectId ? ws.projects.find(function(p){ return p.id === t.projectId; }) : null;
     var nm = t.assigneeId && t.assigneeId !== currentUser.id ? wsEmpName(t.assigneeId) : "";
-    var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", wsSpanLabel(t, ds), t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
+    var meta = [proj ? proj.name : "", nm, showDate && t.dueDate ? wsFmtDate(t.dueDate) : "", wsSpanLabel(t, ds), t.cancelled ? "ملغاة" : t.status === "doing" ? "قيد التنفيذ" : t.status === "review" ? "في المراجعة" : ""].filter(Boolean).join(" · ");
     return '<div class="ws-drow' + (done ? " is-done" : "") + (late ? " is-late" : "") + '" data-ws="open-task" data-id="' + t.id + '" draggable="' + (canEdit ? "true" : "false") + '">' +
       (canEdit ? '<button type="button" class="ws-check' + (done ? " on" : "") + '" data-ws="check-task" data-id="' + t.id + '" title="' + (done ? "إلغاء الإنجاز" : "تمّت المهمة") + '" aria-pressed="' + done + '">' + TICON.check + '</button>' : '<span class="ws-check" style="visibility:hidden"></span>') +
       '<span class="ws-drow-t">' + (wsIsTime(t.dueTime) ? '<b class="ws-time">' + wsFmtClock(t.dueTime) + '</b> ' : '') + (WS_REPEAT[t.repeat] ? '<i class="ws-rep" title="تتكرر ' + WS_REPEAT[t.repeat] + '">↻</i> ' : '') + escapeHTML(t.title) + (meta ? '<small>' + escapeHTML(meta) + '</small>' : '') + '</span>' +
@@ -18530,8 +18533,9 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   function wsMoveTask(id, status){
     var t = ws.tasks.find(function(x){ return x.id === id; });
-    if(!t || t.status === status) return;
+    if(!t || (t.status === status && !t.cancelled)) return;
     if(!wsCanEditTask(t)){ showToast("لا تملك صلاحية تحديث هذه المهمة"); return; }
+    if(t.cancelled){ wsPatchTask(t, { status: status, cancelled: false }, "رجّع المهمة الملغاة إلى «" + ((WS_STATUS.find(function(s){ return s.k === status; }) || {}).l || "") + "»"); return; }
     if(status === "doing" && t.assigneeId){
       var n = ws.tasks.filter(function(x){ return x.id !== id && x.assigneeId === t.assigneeId && x.status === "doing"; }).length;
       if(n >= WS_WIP_LIMIT){ showToast("لدى " + wsEmpName(t.assigneeId) + " " + WS_WIP_LIMIT + " مهام قيد التنفيذ — تُنهى واحدة أولاً"); return; }
@@ -18543,6 +18547,14 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(status === "done"){ try{ playDoneChime(); }catch(e){} var nx = wsSpawnRepeat(t); if(nx) showToast("↻ انضافت الجاية: " + wsFmtDate(nx.dueDate)); }
     if(status === "review" && t.createdBy) wsNotify(t.createdBy, "review", "«" + t.title + "» بانتظار المراجعة", { task: t.id });
   }
+  // «ملغاة»: تنحفظ كمنجزة + علامة cancelled — فما تحسب متأخرة ولا مفتوحة، وتنعرض «ملغاة»
+  function wsCancelTask(t){
+    if(!t || t.cancelled) return;
+    if(!wsCanEditTask(t)){ showToast("لا تملك صلاحية تحديث هذه المهمة"); return; }
+    wsPatchTask(t, { status: "done", cancelled: true }, "ألغى المهمة");
+    showToast("انلغت: " + t.title);
+  }
+  function wsStLabel(t){ return t.cancelled ? "ملغاة" : (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l; }
   function wsPatchTask(t, patch, logText){
     var doc = Object.assign({}, t, patch);
     if(logText){
@@ -18692,7 +18704,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var html = wsHead("تفاصيل المهمة", t.createdAt ? "أُنشئت " + wsFmtTime(t.createdAt) : "");
     html += '<input type="text" class="ws-title-inp" data-wsf="title" value="' + escapeHTML(t.title) + '" placeholder="اسم المهمة"' + dis + '/>';
     html += '<div class="ws-grid2">' +
-      wsField("الحالة", wsSel("status", t.status, WS_STATUS.map(function(s){ return [s.k, s.l]; }), dis)) +
+      wsField("الحالة", wsSel("status", t.cancelled ? "cancelled" : t.status, WS_STATUS.map(function(s){ return [s.k, s.l]; }).concat([["cancelled", "ملغاة"]]), dis)) +
       wsField("الأولوية", wsSel("priority", t.priority, WS_PRIORITY.map(function(s){ return [s.k, s.l]; }), dis)) +
       wsField(tteam.length ? "المسند إليه (من فريق المشروع)" : "المسند إليه", wsSel("assigneeId", t.assigneeId, [["", "بدون إسناد"]].concat(assignable.map(function(e){ return [e.id, e.name]; })), wsCanAssign(t) ? "" : " disabled")) +
       wsField("المشروع", wsSel("projectId", t.projectId, [["", "بدون مشروع"]].concat(ws.projects.map(function(p){ return [p.id, p.name]; })), dis)) +
@@ -18742,7 +18754,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     html += '<div class="ws-sec"><div class="ws-sec-head"><b>جاهزية التحضير</b>' + (manage ? '<button type="button" class="ws-pill" data-ws="new-task" data-event="' + ev.id + '">' + WSI.plus + ' مهمة تحضيرية</button>' : '') + '</div>';
     if(rd){
       html += '<div class="ws-prog ws-prog--lg"><span><i style="width:' + rd.pct + '%"></i></span>جاهزية الفعالية: ' + rd.pct + '%</div>' +
-        rd.tasks.map(function(t){ return '<button type="button" class="ws-line' + (t.status === "done" ? " is-done" : "") + '" data-ws="open-task" data-id="' + t.id + '"><i' + (wsCanEditTask(t) ? ' data-ws="check-task" data-id="' + t.id + '" title="شطب المهمة"' : '') + '></i>' + escapeHTML(t.title) + '<small>' + (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l + '</small></button>'; }).join("");
+        rd.tasks.map(function(t){ return '<button type="button" class="ws-line' + (t.status === "done" ? " is-done" : "") + '" data-ws="open-task" data-id="' + t.id + '"><i' + (wsCanEditTask(t) ? ' data-ws="check-task" data-id="' + t.id + '" title="شطب المهمة"' : '') + '></i>' + escapeHTML(t.title) + '<small>' + wsStLabel(t) + '</small></button>'; }).join("");
     } else html += '<p class="ws-hint">اربط مهاماً تحضيرية بالفعالية لتظهر نسبة الجاهزية.</p>';
     html += '</div><div class="ws-sec"><div class="ws-sec-head"><b>الميزانية والموردون</b></div>' + wsField("ميزانية الفعالية", '<input type="number" inputmode="decimal" data-wse="budget" value="' + (ev.budget != null ? ev.budget : "") + '"' + dis + '/>');
     var total = 0;
@@ -18776,7 +18788,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(st.raised != null) html += '<p class="ws-hint">المحصّل المعروض مجموع آخر رصد في حملات مهام المشروع.</p>';
     html += wsField("الوصف", '<textarea rows="3" data-wsp="desc"' + dis + '>' + escapeHTML(p.desc || "") + '</textarea>');
     html += '<div class="ws-sec"><div class="ws-sec-head"><b>مهام المشروع</b>' + ((wsCanManage() || wsInTeam(p)) ? '<button type="button" class="ws-pill" data-ws="new-task" data-project="' + p.id + '">' + WSI.plus + ' مهمة</button>' : '') + '</div>' +
-      (ws.tasks.filter(function(t){ return t.projectId === p.id; }).map(function(t){ return '<button type="button" class="ws-line' + (t.status === "done" ? " is-done" : "") + '" data-ws="open-task" data-id="' + t.id + '"><i' + (wsCanEditTask(t) ? ' data-ws="check-task" data-id="' + t.id + '" title="شطب المهمة"' : '') + '></i>' + escapeHTML(t.title) + '<small>' + (WS_STATUS.find(function(s){ return s.k === t.status; }) || {}).l + '</small></button>'; }).join("") || '<p class="ws-hint">لا مهام بعد.</p>') + '</div>';
+      (ws.tasks.filter(function(t){ return t.projectId === p.id; }).map(function(t){ return '<button type="button" class="ws-line' + (t.status === "done" ? " is-done" : "") + '" data-ws="open-task" data-id="' + t.id + '"><i' + (wsCanEditTask(t) ? ' data-ws="check-task" data-id="' + t.id + '" title="شطب المهمة"' : '') + '></i>' + escapeHTML(t.title) + '<small>' + wsStLabel(t) + '</small></button>'; }).join("") || '<p class="ws-hint">لا مهام بعد.</p>') + '</div>';
     if(manage) html += '<button type="button" class="ws-danger" data-ws="del-project">حذف المشروع</button>';
     else if(!wsInTeam(p)) html += '<p class="ws-hint" style="margin-top:12px;">لست ضمن فريق هذا المشروع — تستطيع المتابعة دون التعديل.</p>';
     return html;
@@ -19188,7 +19200,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var f1 = el.dataset.wsf, v = el.value, patch = {}, logText = "";
       if(f1 === "startDate" && t.multiDay && v && t.dueDate && v > t.dueDate){ showToast("تاريخ «من» لازم يكون قبل «إلى»"); wsRenderDrawer(true); return; }
       if(f1 === "dueDate" && t.multiDay && v && t.startDate && v < t.startDate){ showToast("تاريخ «إلى» لازم يكون بعد «من»"); wsRenderDrawer(true); return; }
-      if(f1 === "status"){ el.blur(); wsMoveTask(t.id, v); wsRenderDrawer(true); return; }
+      if(f1 === "status"){ el.blur(); if(v === "cancelled") wsCancelTask(t); else wsMoveTask(t.id, v); wsRenderDrawer(true); return; }
       if(f1 === "title"){ v = v.trim() || t.title; logText = "عدّل العنوان"; }
       if(f1 === "assigneeId"){
         if(!wsCanAssign(t)){ wsRenderDrawer(true); return; }
