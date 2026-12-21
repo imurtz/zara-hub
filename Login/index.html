@@ -17972,6 +17972,49 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       .then(function(r){ return r.json(); }).then(function(d){ showToast(d.ok ? "انرسلت التجربة لـ" + d.devices + (d.devices === 1 ? " جهاز" : " أجهزة") + " — شيّك جوالك" : (d.error || "تعذّر الإرسال")); })
       .catch(function(){ showToast("تعذّر الاتصال بخدمة التنبيهات"); });
   }
+  // ===== ربط Muse: توكن شخصي يولّده الموظف لنفسه (يُعرض مرة وحدة، والخادم يحفظ بصمته فقط) =====
+  var Z_MUSE_API = Z_PUSH_URL + "/api/v1";
+  function zMuseCall(method){
+    var u = firebase.auth().currentUser; if(!u) return Promise.reject(new Error("سجّل دخولك أولاً"));
+    return u.getIdToken().then(function(t){ return fetch(Z_PUSH_URL + "/api/muse/token", { method: method, headers: { Authorization: "Bearer " + t } }); })
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error || "تعذّر"); return d; }); });
+  }
+  function zMuseOpen(){
+    var ov = document.createElement("div"); ov.className = "pwc-ov";
+    var when = function(ms){ return ms ? new Date(ms).toLocaleString("ar-SA-u-nu-latn-ca-gregory", { dateStyle: "medium", timeStyle: "short" }) : "ما استُخدم بعد"; };
+    var paint = function(st, tok){
+      var body = '<h3>🤖 ربط Muse</h3><p class="pwc-sub">Muse يقرأ مهامك ويضيف مهام جديدة ويعلّمها منجزة — مهامك أنت بس (اللي سوّيتها أو المسندة لك)، وما يشوف شي من مهام غيرك.</p>';
+      if(tok){
+        body += '<div class="zs-sec"><b>التوكن — انسخه الحين</b><small class="zs-hint">يطلع هالمرة بس. الصقه في بطاقة الإدخال الآمنة عند Muse، ولا ترسله في محادثة ولا لأحد.</small>' +
+          '<div class="zs-inline"><input type="text" readonly id="zMuseTok" value="' + escapeHTML(tok) + '" style="flex:1;direction:ltr;font-family:monospace;font-size:12px"/><button type="button" class="ws-pill on" data-zm="copy">نسخ</button></div>' +
+          '<small class="zs-hint">رابط القاعدة (base URL):</small><div class="zs-inline"><input type="text" readonly value="' + Z_MUSE_API + '" style="flex:1;direction:ltr;font-family:monospace;font-size:12px"/><button type="button" class="ws-pill" data-zm="copy-url">نسخ</button></div></div>';
+      } else if(st && st.active){
+        body += '<div class="zs-sec"><b>الربط مفعّل ✓</b><small class="zs-hint">أُنشئ: ' + escapeHTML(when(st.createdAt)) + ' · آخر استخدام: ' + escapeHTML(when(st.lastUsedAt)) + '</small>' +
+          '<div class="zs-inline"><button type="button" class="ws-pill" data-zm="new">توكن جديد (يوقف القديم)</button><button type="button" class="ws-pill" data-zm="revoke">إلغاء الربط</button></div></div>';
+      } else if(st){
+        body += '<div class="zs-sec"><b>ما فيه ربط لحسابك</b><small class="zs-hint">اضغط «إنشاء توكن ربط»، وانسخه لـ Muse. تقدر تلغيه من هنا بأي وقت ويوقف على طول.</small>' +
+          '<div class="zs-inline"><button type="button" class="ws-pill on" data-zm="new">إنشاء توكن ربط</button></div></div>';
+      } else body += '<div class="zs-sec"><small class="zs-hint">جارٍ التحميل…</small></div>';
+      ov.innerHTML = '<div class="pwc-box zs-box">' + body + '<div class="pwc-act"><button type="button" class="btn-secondary" data-zm="close">' + (tok ? "نسخته، سكّر" : "إغلاق") + '</button></div></div>';
+    };
+    var load = function(){ paint(null); zMuseCall("GET").then(function(d){ paint(d); }).catch(function(e){ paint({ active: false }); showToast(e.message || "تعذّر الاتصال"); }); };
+    document.body.appendChild(ov); load();
+    ov.addEventListener("click", function(e){
+      if(e.target === ov && !document.getElementById("zMuseTok")) return ov.remove();
+      var b = e.target.closest("[data-zm]"); if(!b) return;
+      var k = b.dataset.zm;
+      if(k === "close") ov.remove();
+      if(k === "copy" || k === "copy-url"){ var v = k === "copy" ? document.getElementById("zMuseTok").value : Z_MUSE_API; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ showToast("انسخ ✓"); }).catch(function(){ showToast("حدّده وانسخه يدوياً"); }); }
+      if(k === "new"){
+        if(b.textContent.indexOf("يوقف") > -1 && !confirm("التوكن القديم بيوقف على طول، ولازم تلصق الجديد في Muse. تكمل؟")) return;
+        b.disabled = true; zMuseCall("POST").then(function(d){ paint(null, d.token); }).catch(function(e){ b.disabled = false; showToast(e.message || "تعذّر الإنشاء"); });
+      }
+      if(k === "revoke"){
+        if(!confirm("Muse بيوقف يوصل لمهامك على طول. تكمل؟")) return;
+        b.disabled = true; zMuseCall("DELETE").then(function(){ showToast("انلغى الربط"); load(); }).catch(function(e){ b.disabled = false; showToast(e.message || "تعذّر الإلغاء"); });
+      }
+    });
+  }
   function zPushSectionHTML(){
     var on = zPushOn() && typeof Notification !== "undefined" && Notification.permission === "granted";
     var hint = !zPushSupported() ? (zIsIOS() && !zStandalone() ? "على الآيفون: افتح البوابة في سفاري ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وافتحها من الأيقونة ثم فعّل من هنا." : "هذا المتصفح ما يدعم التنبيهات والبوابة مسكّرة — جرّب كروم أو سفاري.")
@@ -18400,7 +18443,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(!computed.length && !stored.length) html += '<p class="ws-empty">لا إشعارات</p>';
       computed.forEach(function(n){ html += '<button type="button" class="ws-ntf ws-ntf--' + n.type + ' unread" data-ws="open-ntf" data-key="' + n.key + '" data-ref=\'' + escapeHTML(JSON.stringify(n.ref)) + '\'>' + escapeHTML(n.text) + '<small>تذكير</small></button>'; });
       stored.slice(0, 25).forEach(function(n){ html += '<button type="button" class="ws-ntf' + (n.read ? "" : " unread") + '" data-ws="open-ntf" data-id="' + n.id + '" data-ref=\'' + escapeHTML(JSON.stringify(n.ref || {})) + '\'>' + escapeHTML(n.text) + '<small>' + escapeHTML(n.from || "") + ' · ' + wsFmtTime(n.at) + '</small></button>'; });
-      html += zAlertSettingsHTML() + '</div>';
+      html += zAlertSettingsHTML() + '<div class="za-set"><b>🤖 ربط Muse</b><small>مساعدك الشخصي يقرأ مهامك ويضيف ويُنجز — لحسابك أنت بس</small><div class="za-row" style="margin-top:6px"><button type="button" class="ws-pill" data-ws="muse">إعداد الربط</button></div></div></div>';
     }
     return html + '</div>';
   }
@@ -18963,6 +19006,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       case "cal-day": wsUI.calMode = "week"; wsUI.calCursor = b.dataset.date; wsRender(); break;
       case "toggle-bell": wsUI.bell = !wsUI.bell; wsRender(); break;
       case "alert-settings": wsUI.bell = false; wsRender(); zAlertSettingsOpen(); break;
+      case "muse": wsUI.bell = false; wsRender(); zMuseOpen(); break;
       case "alert-test": zAlertShow({ key: "test-" + Date.now(), kind: "task", title: "تجربة تنبيه", when: "هذا شكل التنبيه لما يقرب وقت مهمة", ref: null, snoozeKey: "snz-test" }); break;
       case "read-all": {
         ws.notifs.filter(function(n){ return !n.read; }).forEach(function(n){ wsSet("wsNotifs", Object.assign({}, n, { read: true })); });

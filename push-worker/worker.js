@@ -19,7 +19,7 @@ function b64u(x) { x = x.replace(/-/g, "+").replace(/_/g, "/"); while (x.length 
 const json = (o, s, h) => new Response(JSON.stringify(o), { status: s || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, h || {}) });
 function cors(origin) {
   const o = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Vary": "Origin" };
+  return { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "POST, GET, PATCH, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Vary": "Origin" };
 }
 const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ""));
 function fmtClock(v) { if (!isTime(v)) return ""; const h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " ص" : " م"); }
@@ -388,6 +388,218 @@ async function staffFromReq(env, req) {
   return s && s.active === true ? s : null;
 }
 
+// ===== ربط Muse: واجهة /api/v1 بتوكن شخصي لكل موظف — مهامه هو فقط (اللي سوّاها أو المسندة له) =====
+// التوكنات محفوظة بصمتها فقط (SHA-256) في pushState/muse/tokens — مجموعة مقفولة على المتصفح، والخدمة وحدها تقرأها.
+// إدارة التوكن من البوابة (برمز دخول الموظف): GET/POST/DELETE /api/muse/token
+const MU = "/pushState/muse";
+const MU_ST_OUT = { todo: "pending", doing: "in_progress", review: "in_progress", done: "completed" };
+const MU_ST_IN = { pending: "todo", in_progress: "doing", completed: "done" };
+const MU_PR_OUT = { low: "low", medium: "normal", high: "high", urgent: "high" };
+const MU_PR_IN = { low: "low", normal: "medium", high: "high" };
+const MU_RATE = new Map();
+const muHex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const muH = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+const muOk = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: muH });
+const muErr = (s, code, message) => new Response(JSON.stringify({ error: { code, message } }), { status: s, headers: muH });
+const muFields = (o) => { const f = {}; for (const k in o) if (o[k] !== undefined) f[k] = fva(o[k]); return f; };
+function muIso(ms) { if (!ms) return null; return new Date(+ms + TZ_MIN * 60000).toISOString().slice(0, 19) + "+03:00"; }
+// تاريخ بمنطقة زمنية ← تاريخ ووقت الرياض. يقبل أيضاً تاريخاً فقط (YYYY-MM-DD) كمهمة بلا وقت
+function muParse(v) {
+  v = String(v || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return { date: v, time: "" };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v)) return null;
+  const ms = Date.parse(v); if (isNaN(ms)) return null;
+  const L = local(ms); return { date: L.date, time: L.hm, ms };
+}
+function muTask(t) {
+  return {
+    id: t.id || t._id, title: t.title || "", description: t.desc || "",
+    status: t.cancelled ? "cancelled" : (MU_ST_OUT[t.status] || "pending"),
+    priority: MU_PR_OUT[t.priority] || "normal",
+    due_at: t.dueDate ? t.dueDate + "T" + (isTime(t.dueTime) ? t.dueTime : "00:00") + ":00+03:00" : null,
+    all_day: !!t.dueDate && !isTime(t.dueTime),
+    reminder_at: t.reminderAt || null,
+    created_at: muIso(t.createdAt), updated_at: muIso(t.updatedAt || t.createdAt),
+    source: t.source || "portal"
+  };
+}
+const muMine = (t, me) => t && (t.createdBy === me.id || t.assigneeId === me.id);
+async function muStaff(env, email) {
+  const st = await fs(env, "/staffIndex/" + encodeURIComponent(email));
+  const s = st && st.fields ? obj(st.fields) : null;
+  return s && s.active === true ? s : null;
+}
+const muCanTasks = (s) => s && (s.role === "admin" || (s.secs || []).includes("tasks"));
+async function muAudit(env, me, op, extra) {
+  try { await fs(env, MU + "/audit", { method: "POST", body: JSON.stringify({ fields: muFields(Object.assign({ at: Date.now(), emp: me.id, email: me.email || "", op }, extra || {})) }) }); } catch (e) {}
+}
+async function muFeed(env, me, text) { // سطر في جرس «ما صار اليوم» (للأدمن، مثل باقي المهام)
+  try {
+    const at = Date.now(), id = "muse-" + at.toString(36) + Math.random().toString(36).slice(2, 6);
+    await fs(env, "/hubFeed/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields({ id, at, day: local(at).date, perm: "admin", sec: "tasks", ic: "📌", text, by: (me.name || "") + " عبر Muse", byId: me.id }) }) });
+  } catch (e) {}
+}
+
+// إدارة التوكن من البوابة
+async function museToken(req, env, h) {
+  const email = await verifyId((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+  if (!email) return json({ error: "لازم تكون موظفاً مسجّل دخول" }, 401, h);
+  const s = await muStaff(env, email);
+  if (!s) return json({ error: "حسابك غير مفعّل في البوابة" }, 403, h);
+  if (!muCanTasks(s)) return json({ error: "قسم المهام غير مفتوح لحسابك" }, 403, h);
+  const bp = MU + "/byEmp/" + encodeURIComponent(s.id);
+  const cur = await fs(env, bp), c = cur && cur.fields ? obj(cur.fields) : null;
+  const tokDoc = c && c.hash ? await fs(env, MU + "/tokens/" + c.hash) : null, tk = tokDoc && tokDoc.fields ? obj(tokDoc.fields) : null;
+  if (req.method === "GET") return json({ active: !!tk, createdAt: tk ? tk.createdAt : null, lastUsedAt: tk ? tk.lastUsedAt || null : null }, 200, h);
+  if (c && c.hash) await fs(env, MU + "/tokens/" + c.hash, { method: "DELETE" }); // توكن واحد فعّال لكل موظف: الجديد يلغي القديم
+  if (req.method === "DELETE") {
+    await fs(env, bp, { method: "DELETE" });
+    await muAudit(env, s, "token.revoke");
+    return json({ ok: true, active: false }, 200, h);
+  }
+  const raw = new Uint8Array(32); crypto.getRandomValues(raw);
+  const token = "zm_" + b64url(raw), hash = await muHex(token), at = Date.now();
+  await fs(env, MU + "/tokens/" + hash, { method: "PATCH", body: JSON.stringify({ fields: muFields({ emp: s.id, email, name: s.name || "", scopes: ["tasks:read", "tasks:write"], createdAt: at, lastUsedAt: 0 }) }) });
+  await fs(env, bp, { method: "PATCH", body: JSON.stringify({ fields: muFields({ hash, createdAt: at }) }) });
+  await muAudit(env, s, "token.create");
+  return json({ ok: true, token, createdAt: at }, 200, h);
+}
+
+// الواجهة نفسها /api/v1/*
+async function museApi(req, env, url) {
+  const auth = req.headers.get("Authorization") || "";
+  if (url.searchParams.has("token") || url.searchParams.has("access_token")) return muErr(400, "token_in_url", "التوكن يُرسل في الترويسة Authorization فقط، مو في الرابط");
+  const m = auth.match(/^Bearer\s+(zm_[A-Za-z0-9_-]{40,})$/);
+  if (!m) return muErr(401, "unauthorized", "توكن غير صالح أو مفقود");
+  const hash = await muHex(m[1]);
+  // حد المعدل: 60 طلب بالدقيقة لكل توكن
+  const now = Date.now(), r = MU_RATE.get(hash) || { t: now, n: 0 };
+  if (now - r.t > 60000) { r.t = now; r.n = 0; }
+  r.n++; MU_RATE.set(hash, r);
+  if (r.n > 60) return muErr(429, "rate_limited", "تجاوزت 60 طلب بالدقيقة، جرّب بعد شوي");
+  const td = await fs(env, MU + "/tokens/" + hash), tk = td && td.fields ? obj(td.fields) : null;
+  if (!tk) return muErr(401, "unauthorized", "توكن غير صالح أو ملغي");
+  const me = await muStaff(env, tk.email);
+  if (!me || me.id !== tk.emp) return muErr(401, "unauthorized", "الحساب غير مفعّل في البوابة");
+  if (!muCanTasks(me)) return muErr(403, "forbidden", "قسم المهام غير مفتوح لهذا الحساب");
+  const scopes = tk.scopes || [], write = req.method !== "GET";
+  if (!scopes.includes(write ? "tasks:write" : "tasks:read")) return muErr(403, "forbidden", "صلاحية ناقصة: " + (write ? "tasks:write" : "tasks:read"));
+  if (now - (tk.lastUsedAt || 0) > 60000) fs(env, MU + "/tokens/" + hash + "?updateMask.fieldPaths=lastUsedAt", { method: "PATCH", body: JSON.stringify({ fields: muFields({ lastUsedAt: now }) }) }).catch(() => {});
+  const p = url.pathname.replace(/^\/api\/v1/, "").replace(/\/+$/, "") || "/";
+  let body = {};
+  if (write) { try { body = (await req.json()) || {}; } catch (e) { body = {}; } if (typeof body !== "object" || Array.isArray(body)) body = {}; }
+
+  if (p === "/me" && req.method === "GET") {
+    await muAudit(env, me, "me");
+    return muOk({ id: me.id, name: me.name || "", role: me.role || "employee", scopes, timezone: "Asia/Riyadh" });
+  }
+
+  if (p === "/tasks" && req.method === "GET") {
+    const [a, b] = await Promise.all([query(env, "wsTasks", "createdBy", me.id), query(env, "wsTasks", "assigneeId", me.id)]);
+    const seen = {}; let tasks = a.concat(b).filter(t => { const k = t.id || t._id; if (seen[k]) return false; seen[k] = 1; return true; });
+    const q = url.searchParams, st = q.get("status"), df = q.get("due_from"), dt = q.get("due_to"), us = q.get("updated_since");
+    if (st && !["pending", "in_progress", "completed", "cancelled"].includes(st)) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو in_progress أو completed أو cancelled");
+    let usMs = null; if (us) { usMs = Date.parse(us); if (isNaN(usMs) || !/(Z|[+-]\d{2}:\d{2})$/.test(us)) return muErr(422, "invalid_date", "updated_since لازم يكون ISO 8601 بمنطقة زمنية"); }
+    const dfD = df ? (muParse(df) || {}).date : null, dtD = dt ? (muParse(dt) || {}).date : null;
+    if ((df && !dfD) || (dt && !dtD)) return muErr(422, "invalid_date", "due_from و due_to بصيغة YYYY-MM-DD أو ISO 8601 بمنطقة زمنية");
+    let out = tasks.map(muTask);
+    if (st) out = out.filter(t => t.status === st);
+    if (dfD) out = out.filter(t => t.due_at && t.due_at.slice(0, 10) >= dfD);
+    if (dtD) out = out.filter(t => t.due_at && t.due_at.slice(0, 10) <= dtD);
+    if (usMs !== null) out = out.filter(t => Date.parse(t.updated_at) > usMs);
+    out.sort((x, y) => (x.due_at || "9999") < (y.due_at || "9999") ? -1 : (x.due_at || "9999") > (y.due_at || "9999") ? 1 : 0);
+    await muAudit(env, me, "tasks.list", { n: out.length });
+    return muOk({ tasks: out, count: out.length });
+  }
+
+  if (p === "/tasks" && req.method === "POST") {
+    const title = String(body.title || "").trim();
+    if (!title) return muErr(422, "missing_title", "العنوان (title) إلزامي");
+    if (title.length > 300) return muErr(422, "invalid_title", "العنوان طويل (الحد 300 حرف)");
+    if (body.status && body.status !== "pending") return muErr(422, "invalid_status", "المهمة الجديدة تبدأ pending");
+    if (body.priority && !MU_PR_IN[body.priority]) return muErr(422, "invalid_priority", "الأولوية لازم تكون low أو normal أو high");
+    const due = body.due_at ? muParse(body.due_at) : null;
+    if (body.due_at && !due) return muErr(422, "invalid_date", "due_at لازم يكون ISO 8601 بمنطقة زمنية (مثل 2026-12-22T10:00:00+03:00)");
+    const rem = body.reminder_at ? muParse(body.reminder_at) : null;
+    if (body.reminder_at && !(rem && rem.ms)) return muErr(422, "invalid_date", "reminder_at لازم يكون ISO 8601 بمنطقة زمنية");
+    const idem = String(req.headers.get("Idempotency-Key") || "").slice(0, 200);
+    const ik = idem ? me.id + ":" + idem : "";
+    if (ik) {
+      const ex = (await query(env, "wsTasks", "museIdem", ik))[0];
+      if (ex) return muOk(muTask(ex), 200);
+    }
+    const at = Date.now(), id = "tsk-" + at.toString(36) + Math.random().toString(36).slice(2, 7);
+    const t = { id, title, desc: String(body.description || "").slice(0, 5000), assigneeId: me.id, projectId: null, status: "todo", priority: MU_PR_IN[body.priority] || "medium",
+      startDate: local(at).date, dueDate: due ? due.date : "", dueTime: due ? due.time : "", attachments: [], comments: [],
+      log: [{ by: me.name || "", text: "أنشأ المهمة من Muse", at }], eventIds: [], createdAt: at, createdBy: me.id, updatedAt: at, source: "muse",
+      reminderAt: rem ? muIso(rem.ms) : undefined, museIdem: ik || undefined };
+    await fs(env, "/wsTasks/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields(t) }) });
+    await muAudit(env, me, "tasks.create", { task: id });
+    await muFeed(env, me, "أضاف مهمة: " + title);
+    return muOk(muTask(t), 201);
+  }
+
+  const mt = p.match(/^\/tasks\/([A-Za-z0-9_-]{1,80})(\/complete)?$/);
+  if (mt && ((req.method === "PATCH" && !mt[2]) || (req.method === "POST" && mt[2]))) {
+    const d = await fs(env, "/wsTasks/" + mt[1]), t = d && d.fields ? obj(d.fields) : null;
+    if (!muMine(t, me)) return muErr(404, "not_found", "المهمة غير موجودة");
+    const at = Date.now(), ch = {};
+    let note = "";
+    if (mt[2]) { ch.status = "done"; note = "أنجز المهمة من Muse"; }
+    else {
+      if ("title" in body) { const v = String(body.title || "").trim(); if (!v || v.length > 300) return muErr(422, "invalid_title", "العنوان ما يكون فاضي ولا أطول من 300 حرف"); ch.title = v; }
+      if ("description" in body) ch.desc = String(body.description || "").slice(0, 5000);
+      if ("status" in body) {
+        if (body.status === "cancelled") return muErr(422, "unsupported_status", "البوابة ما فيها حالة «ملغاة» — احذف المهمة من البوابة أو خلّها منجزة");
+        if (!MU_ST_IN[body.status]) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو in_progress أو completed");
+        ch.status = MU_ST_IN[body.status];
+      }
+      if ("priority" in body) { if (!MU_PR_IN[body.priority]) return muErr(422, "invalid_priority", "الأولوية لازم تكون low أو normal أو high"); ch.priority = MU_PR_IN[body.priority]; }
+      if ("due_at" in body) {
+        if (body.due_at === null || body.due_at === "") { ch.dueDate = ""; ch.dueTime = ""; }
+        else { const due = muParse(body.due_at); if (!due) return muErr(422, "invalid_date", "due_at لازم يكون ISO 8601 بمنطقة زمنية"); ch.dueDate = due.date; ch.dueTime = due.time; }
+      }
+      if ("reminder_at" in body) {
+        if (body.reminder_at === null || body.reminder_at === "") ch.reminderAt = null;
+        else { const rem = muParse(body.reminder_at); if (!(rem && rem.ms)) return muErr(422, "invalid_date", "reminder_at لازم يكون ISO 8601 بمنطقة زمنية"); ch.reminderAt = muIso(rem.ms); }
+      }
+      if (!Object.keys(ch).length) return muErr(422, "nothing_to_update", "ما فيه حقل للتحديث (title, description, status, priority, due_at, reminder_at)");
+      note = ch.status === "done" ? "أنجز المهمة من Muse" : "حدّث المهمة من Muse";
+    }
+    ch.log = (t.log || []).concat([{ by: me.name || "", text: note, at }]);
+    ch.updatedAt = at;
+    // مهمة متكررة: لما تنعلّم منجزة تنولد الجاية مثل ما تسوي البوابة
+    let next = null;
+    if (ch.status === "done" && t.status !== "done" && t.repeat && !t.repeatSpawned && ["daily", "weekdays", "weekly", "monthly"].includes(t.repeat)) {
+      next = { id: "tsk-" + at.toString(36) + Math.random().toString(36).slice(2, 7), title: t.title, desc: t.desc || "", assigneeId: t.assigneeId || null, projectId: t.projectId || null, status: "todo", priority: t.priority || "medium",
+        startDate: local(at).date, dueDate: muNext(t.dueDate, t.repeat, local(at).date), dueTime: t.dueTime || "", repeat: t.repeat, attachments: [], comments: [],
+        log: [{ by: me.name || "", text: "تكرار تلقائي", at }], eventIds: [], createdAt: at, createdBy: t.createdBy || me.id, updatedAt: at };
+      ch.repeatSpawned = true;
+    }
+    const mask = Object.keys(ch).map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+    await fs(env, "/wsTasks/" + mt[1] + "?" + mask + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(Object.assign({}, ch, { reminderAt: ch.reminderAt === undefined ? undefined : ch.reminderAt })) }) });
+    if (next) await fs(env, "/wsTasks/" + next.id, { method: "PATCH", body: JSON.stringify({ fields: muFields(next) }) });
+    await muAudit(env, me, mt[2] ? "tasks.complete" : "tasks.update", { task: mt[1], fields: Object.keys(ch).filter(k => k !== "log" && k !== "updatedAt") });
+    if (ch.status === "done" && t.status !== "done") await muFeed(env, me, "أنجز مهمة: " + (ch.title || t.title || ""));
+    const res = muTask(Object.assign({}, t, ch));
+    if (next) res.next_task = muTask(next);
+    return muOk(res);
+  }
+  if (["/me", "/tasks"].includes(p) || mt) return muErr(405, "method_not_allowed", "العملية غير مدعومة على هذا المسار");
+  return muErr(404, "not_found", "المسار غير موجود");
+}
+function muNext(ds, rep, today) {
+  const d = new Date((ds || today) + "T00:00:00Z"), iso = () => d.toISOString().slice(0, 10);
+  const step = () => {
+    if (rep === "daily") d.setUTCDate(d.getUTCDate() + 1);
+    else if (rep === "weekdays") { do { d.setUTCDate(d.getUTCDate() + 1); } while (d.getUTCDay() === 5 || d.getUTCDay() === 6); }
+    else if (rep === "weekly") d.setUTCDate(d.getUTCDate() + 7);
+    else d.setUTCMonth(d.getUTCMonth() + 1);
+  };
+  let g = 0; step(); while (iso() < today && g++ < 400) step();
+  return iso();
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (+local(Date.now()).hm.slice(3) % 5 === 0) ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
@@ -398,8 +610,15 @@ export default {
     const origin = req.headers.get("Origin") || "", h = cors(origin), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
+    if (url.pathname.startsWith("/api/v1/") || url.pathname === "/api/v1") {
+      try { return await museApi(req, env, url); } catch (e) { console.error("muse", e && e.message); return muErr(500, "server_error", "خطأ في الخادم، جرّب بعد شوي"); }
+    }
+    if (url.pathname === "/api/muse/token" && ["GET", "POST", "DELETE"].includes(req.method)) {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "مصدر غير مسموح" }, 403, h);
+      try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
+    }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-11-reg", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-21-muse", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
