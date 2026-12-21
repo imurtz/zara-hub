@@ -183,7 +183,7 @@ async function run(env, nowMs) {
       items.push({ id: "t_" + t.id, title: byMe ? t.title + " — " + (names[t.assigneeId] || "") : t.title, at: atMs(L.date, t.dueTime), clock: t.dueTime, url: "/Login/?task=" + encodeURIComponent(t.id), kind: byMe ? "مهمة أسندتها" : "مهمة" });
     }
     if (p.events) for (const ev of events) {
-      if (!isTime(ev.time)) continue;
+      if (!isTime(ev.time) || ev.done) continue;
       // جمهور التذكير: «الكل» أو موظفين محددين أو صاحبه — تذكيرات الموظفين الخاصة ما توصل لغيرهم
       const aud = Array.isArray(ev.aud) ? ev.aud : [];
       if (ev.createdBy ? (ev.createdBy !== uid && aud.indexOf(uid) < 0 && !(ev.shared === true && aud.indexOf("all") > -1)) : roles[uid] !== "admin") continue;
@@ -585,7 +585,75 @@ async function museApi(req, env, url) {
     if (next) res.next_task = muTask(next);
     return muOk(res);
   }
+  if (p === "/reminders" || p.startsWith("/reminders/")) return museReminders(req, env, url, p, me, body);
   if (["/me", "/tasks"].includes(p) || mt) return muErr(405, "method_not_allowed", "العملية غير مدعومة على هذا المسار");
+  return muErr(404, "not_found", "المسار غير موجود");
+}
+// ===== التذكيرات: تنحفظ في wsEvents فتطلع في «الفعاليات والتذكيرات» بالبوابة (مو في المهام) =====
+// تخصّ الموظف: اللي سوّاها، أو اللي هو من جمهورها (aud). الإتمام/الإلغاء لصاحبها فقط، ويحطّ done:true فتنتقل للأرشيف.
+async function muQueryArr(env, col, field, value) {
+  const body = { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: "ARRAY_CONTAINS", value: { stringValue: value } } }, limit: 500 } };
+  const rows = await fs(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  return (rows || []).filter(x => x.document).map(x => Object.assign({ _id: x.document.name.split("/").pop() }, obj(x.document.fields || {})));
+}
+const muEvMine = (ev, me) => ev && (ev.createdBy === me.id || (Array.isArray(ev.aud) && (ev.aud.includes(me.id) || (ev.shared === true && ev.aud.includes("all")))));
+function muRem(ev) {
+  return {
+    id: ev.id || ev._id, title: ev.title || "", description: ev.details || "",
+    status: ev.cancelled ? "cancelled" : ev.done ? "completed" : "pending",
+    due_at: ev.date ? ev.date + "T" + (isTime(ev.time) ? ev.time : "00:00") + ":00+03:00" : null,
+    all_day: !!ev.date && !isTime(ev.time),
+    created_at: muIso(ev.createdAt), updated_at: muIso(ev.updatedAt || ev.createdAt),
+    source: ev.source || "portal"
+  };
+}
+async function museReminders(req, env, url, p, me, body) {
+  if (p === "/reminders" && req.method === "GET") {
+    const [a, b, c] = await Promise.all([query(env, "wsEvents", "createdBy", me.id), muQueryArr(env, "wsEvents", "aud", me.id), muQueryArr(env, "wsEvents", "aud", "all")]);
+    const seen = {};
+    let list = a.concat(b, c).filter(ev => { const k = ev.id || ev._id; if (seen[k] || !muEvMine(ev, me)) return false; seen[k] = 1; return true; }).map(muRem);
+    const q = url.searchParams, st = q.get("status"), df = q.get("due_from"), dt = q.get("due_to"), us = q.get("updated_since");
+    if (st && !["pending", "completed", "cancelled"].includes(st)) return muErr(422, "invalid_status", "الحالة لازم تكون pending أو completed أو cancelled");
+    let usMs = null; if (us) { usMs = Date.parse(us); if (isNaN(usMs) || !/(Z|[+-]\d{2}:\d{2})$/.test(us)) return muErr(422, "invalid_date", "updated_since لازم يكون ISO 8601 بمنطقة زمنية"); }
+    const dfD = df ? (muParse(df) || {}).date : null, dtD = dt ? (muParse(dt) || {}).date : null;
+    if ((df && !dfD) || (dt && !dtD)) return muErr(422, "invalid_date", "due_from و due_to بصيغة YYYY-MM-DD أو ISO 8601 بمنطقة زمنية");
+    if (st) list = list.filter(r => r.status === st);
+    if (dfD) list = list.filter(r => r.due_at && r.due_at.slice(0, 10) >= dfD);
+    if (dtD) list = list.filter(r => r.due_at && r.due_at.slice(0, 10) <= dtD);
+    if (usMs !== null) list = list.filter(r => Date.parse(r.updated_at) > usMs);
+    list.sort((x, y) => (x.due_at || "9999") < (y.due_at || "9999") ? -1 : (x.due_at || "9999") > (y.due_at || "9999") ? 1 : 0);
+    await muAudit(env, me, "reminders.list", { n: list.length });
+    return muOk({ reminders: list, count: list.length });
+  }
+  if (p === "/reminders" && req.method === "POST") {
+    const title = String(body.title || "").trim();
+    if (!title) return muErr(422, "missing_title", "العنوان (title) إلزامي");
+    if (title.length > 120) return muErr(422, "invalid_title", "العنوان طويل (الحد 120 حرف)");
+    if (!body.due_at) return muErr(422, "missing_due_at", "موعد التذكير (due_at) إلزامي");
+    const due = muParse(body.due_at);
+    if (!due) return muErr(422, "invalid_date", "due_at لازم يكون ISO 8601 بمنطقة زمنية (مثل 2026-12-22T09:00:00+03:00)");
+    const idem = String(req.headers.get("Idempotency-Key") || "").slice(0, 200), ik = idem ? me.id + ":" + idem : "";
+    if (ik) { const ex = (await query(env, "wsEvents", "museIdem", ik))[0]; if (ex) return muOk(muRem(ex), 200); }
+    const at = Date.now(), id = "evt-" + at.toString(36) + Math.random().toString(36).slice(2, 7);
+    const ev = { id, title, details: String(body.description || "").slice(0, 1000), date: due.date, time: body.all_day === true ? "" : due.time, category: "تذكير", banner: "",
+      notifyDays: [1, 0], budget: null, vendors: [], createdAt: at, updatedAt: at, createdBy: me.id, aud: [me.id], source: "muse", museIdem: ik || undefined };
+    await fs(env, "/wsEvents/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields(ev) }) });
+    await muAudit(env, me, "reminders.create", { reminder: id });
+    return muOk(muRem(ev), 201);
+  }
+  const mr = p.match(/^\/reminders\/([A-Za-z0-9_-]{1,80})\/complete$/);
+  if (mr && req.method === "POST") {
+    const d = await fs(env, "/wsEvents/" + mr[1]), ev = d && d.fields ? obj(d.fields) : null;
+    if (!muEvMine(ev, me)) return muErr(404, "not_found", "التذكير غير موجود");
+    if (ev.createdBy !== me.id) return muErr(403, "forbidden", "هذا التذكير من موظف ثاني — ما يقفله إلا صاحبه");
+    if (body.status && !["completed", "cancelled"].includes(body.status)) return muErr(422, "invalid_status", "الحالة لازم تكون completed أو cancelled");
+    const at = Date.now(), ch = { done: true, doneAt: at, cancelled: body.status === "cancelled", updatedAt: at };
+    const mask = Object.keys(ch).map(k => "updateMask.fieldPaths=" + k).join("&");
+    await fs(env, "/wsEvents/" + mr[1] + "?" + mask + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(ch) }) });
+    await muAudit(env, me, ch.cancelled ? "reminders.cancel" : "reminders.complete", { reminder: mr[1] });
+    return muOk(muRem(Object.assign({}, ev, ch)));
+  }
+  if (p === "/reminders" || mr) return muErr(405, "method_not_allowed", "العملية غير مدعومة على هذا المسار");
   return muErr(404, "not_found", "المسار غير موجود");
 }
 function muNext(ds, rep, today) {
@@ -618,7 +686,7 @@ export default {
       try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
     }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-21-muse", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-21-muse2", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {

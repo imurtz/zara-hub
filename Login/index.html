@@ -17701,7 +17701,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     });
     ws.events.forEach(function(ev){
       var d = wsDaysTo(ev.date);
-      if(d == null || d < 0) return;
+      if(d == null || d < 0 || ev.done) return;
       var days = ev.notifyDays && ev.notifyDays.length ? ev.notifyDays : [14, 7, 3, 1, 0];
       if(d < 7 || days.indexOf(d) > -1) out.push({ key: "ev-" + ev.id + "-" + d, type: "event", text: d === 0 ? "اليوم: «" + ev.title + "»" : "باقي " + dayWordAr(d) + " على «" + ev.title + "»", ref: { event: ev.id } });
     });
@@ -17907,7 +17907,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       items.push({ id: "t-" + t.id, kind: byMe ? "byme" : "task", title: byMe ? t.title + " — " + wsEmpName(t.assigneeId) : t.title, at: new Date(t.dueDate + "T" + t.dueTime + ":00").getTime(), clock: t.dueTime, ref: { task: t.id } });
     });
     if(cfg.events) ws.events.forEach(function(ev){
-      if(ev.date !== today || !wsIsTime(ev.time) || !wsEventForMe(ev)) return;
+      if(ev.date !== today || !wsIsTime(ev.time) || ev.done || !wsEventForMe(ev)) return;
       items.push({ id: "e-" + ev.id + "-" + ev.time, kind: "event", title: ev.title, at: new Date(ev.date + "T" + ev.time + ":00").getTime(), clock: ev.time, ref: { event: ev.id } });
     });
     items.forEach(function(it){
@@ -18085,6 +18085,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   // المناسبة «انتهت» إذا فات يومها، أو كانت اليوم ولها وقت ومرّ عليه 3 ساعات → تختفي من المربعات وتنتقل للأرشيف
   function wsEvEnded(ev){
+    if(ev.done) return true; // تذكير انقفل (تم/أُلغي، مثلاً من Muse) — ينتقل للأرشيف
     var d = wsDaysTo(ev.date); if(d == null) return false;
     if(d < 0) return true;
     if(d === 0 && wsIsTime(ev.time)) return Date.now() - new Date(ev.date + "T" + ev.time + ":00").getTime() > 3 * 3600e3;
@@ -23179,7 +23180,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           });
           out.donation_projects = Object.keys((adUI.meta && adUI.meta.projects) || {}).map(function(id){ return adUI.meta.projects[id].t; });
           out.ws_projects = ws.projects.filter(function(p){ return p.status !== "archived"; }).map(function(p){ return p.name || p.title; });
-          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { id: e.id, title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "", details: String(e.details || "").slice(0, 300), notify_days: (e.notifyDays || []).join(",") }; });
+          out.reminders = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0 && !e.done; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; }).slice(0, 15).map(function(e){ return { id: e.id, title: e.title, date: e.date, time: e.time || "", left: wsEventLeft(e).txt, category: e.category || "", details: String(e.details || "").slice(0, 300), notify_days: (e.notifyDays || []).join(",") }; });
           out.can_add_reminders = wsCanManage();
         }
       }
@@ -23339,7 +23340,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       summary: function(){
         if(!currentUser || !ws.ready) return null;
         var td = wsToday(), mine = ws.tasks.filter(function(t){ return t.assigneeId === currentUser.id && t.status !== "done"; });
-        var nextEv = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; })[0];
+        var nextEv = ws.events.filter(function(e){ var dd = wsDaysTo(e.date); return dd != null && dd >= 0 && !e.done; }).sort(function(a, b){ return a.date > b.date ? 1 : -1; })[0];
         return { today: mine.filter(function(t){ return t.dueDate === td; }).length, late: mine.filter(function(t){ return t.dueDate && t.dueDate < td; }).length,
           next: nextEv ? { title: nextEv.title, left: wsEventLeft(nextEv).txt } : null };
       },
