@@ -397,6 +397,42 @@ const MU_ST_IN = { pending: "todo", in_progress: "doing", completed: "done", can
 const MU_PR_OUT = { low: "low", medium: "normal", high: "high", urgent: "high" };
 const MU_PR_IN = { low: "low", normal: "medium", high: "high" };
 const MU_RATE = new Map();
+// رسالة الربط: المصدر الوحيد لها — تنسخها البوابة للموظف، ويقدر Muse يقرأها من GET /api/v1/instructions
+const MU_GUIDE = `اربطني بحسابي في بوابة زارة. الربط يشمل: إدارة مهامي وتذكيراتي، والإسناد لزملائي، واستقبال أي مهمة أو تذكير يُسند لي وإبلاغي به هنا تلقائياً.
+
+القاعدة: https://zara-push.murtada-ud.workers.dev/api/v1
+المصادقة: Authorization: Bearer <TOKEN> — توكني الشخصي. إذا ما هو محفوظ عندك اطلبه ببطاقة إدخال آمنة، ولا تطلبه في المحادثة أبداً.
+التواريخ ISO 8601 بمنطقة +03:00. أرسل Idempotency-Key مع كل إضافة.
+
+مهامي:
+- عرض: GET /tasks?status=&due_from=&due_to=
+- إضافة: POST /tasks — title إلزامي، description، due_at، reminder_at، priority (low/normal/high)
+- تعديل أو إلغاء أو إرجاع: PATCH /tasks/{id} (status: pending / in_progress / cancelled)
+- إنجاز: POST /tasks/{id}/complete
+
+تذكيراتي (إذا قلت «تذكير» أو «ذكّرني» فهي هنا مو في المهام):
+- عرض: GET /reminders — إضافة: POST /reminders (title و due_at إلزاميان، description، all_day)
+- تعديل أو إلغاء: PATCH /reminders/{id} — إتمام: POST /reminders/{id}/complete
+
+الإسناد لزميل:
+- خذ المعرّف من GET /users دائماً ولا تخمّنه، وإذا تشابه اسمان اسألني.
+- أضف assignee_id في POST /tasks أو POST /reminders. اكتب المطلوب في description لأنه يوصله في الإشعار.
+- قبل ما تسند اعرض علي: الاسم، العنوان، المطلوب، الموعد — وانتظر موافقتي.
+- متابعة اللي أسندته: GET /tasks?assigned_by=me و GET /reminders?assigned_by=me (acceptance: pending ينتظر قبوله، accepted قبل، declined اعتذر، null ما يحتاج قبول).
+
+اللي يُسند لي:
+- إذا needs_response = true اسألني أقبل أو أعتذر، ثم POST /tasks/{id}/accept أو /decline مع {"reason":"..."} (وللتذكير /reminders/{id}/accept أو /decline).
+- أقدر أبدأ المهمة أو أنجزها فقط، والتعديل والإلغاء للي أسندها.
+
+استقبال الإسنادات (جزء أساسي من الربط، فعّله الحين بدون ما أطلبه مرة ثانية) — أنشئ مهمة مجدولة كل 10 دقائق:
+1. GET /notifications
+2. إذا count = 0 لا ترسل لي أي شي.
+3. لكل إشعار أرسل لي نص message كما هو: فيه اسم اللي أسند، والعنوان، والمطلوب، والموعد.
+4. إذا needs_response = true اسألني أقبل أو أعتذر ونفّذ ردّي.
+5. بعدها POST /notifications/ack بـ {"ids":["..."]} للي أرسلته عشان ما يتكرر.
+إذا ما تقدر تشغّل مهمة مجدولة قل لي بصراحة.
+
+ابدأ الحين بالترتيب: اطلب التوكن ببطاقة آمنة، تحقق من هويتي بـ GET /me، شغّل GET /notifications مرة الحين، أنشئ مهمة الفحص المجدولة، وبعدها اعرض لي مهامي المعلّقة وأكّد لي إن استقبال الإسنادات صار مفعّل.`;
 const muHex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const muH = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const muOk = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: muH });
@@ -557,7 +593,7 @@ async function museToken(req, env, h) {
   const bp = MU + "/byEmp/" + encodeURIComponent(s.id);
   const cur = await fs(env, bp), c = cur && cur.fields ? obj(cur.fields) : null;
   const tokDoc = c && c.hash ? await fs(env, MU + "/tokens/" + c.hash) : null, tk = tokDoc && tokDoc.fields ? obj(tokDoc.fields) : null;
-  if (req.method === "GET") return json({ active: !!tk, createdAt: tk ? tk.createdAt : null, lastUsedAt: tk ? tk.lastUsedAt || null : null }, 200, h);
+  if (req.method === "GET") return json({ active: !!tk, createdAt: tk ? tk.createdAt : null, lastUsedAt: tk ? tk.lastUsedAt || null : null, notifAt: tk ? tk.notifAt || null : null }, 200, h);
   if (c && c.hash) await fs(env, MU + "/tokens/" + c.hash, { method: "DELETE" }); // توكن واحد فعّال لكل موظف: الجديد يلغي القديم
   if (req.method === "DELETE") {
     await fs(env, bp, { method: "DELETE" });
@@ -591,14 +627,18 @@ async function museApi(req, env, url) {
   if (!muCanTasks(me)) return muErr(403, "forbidden", "قسم المهام غير مفتوح لهذا الحساب");
   const scopes = tk.scopes || [], write = req.method !== "GET";
   if (!scopes.includes(write ? "tasks:write" : "tasks:read")) return muErr(403, "forbidden", "صلاحية ناقصة: " + (write ? "tasks:write" : "tasks:read"));
-  if (now - (tk.lastUsedAt || 0) > 60000) fs(env, MU + "/tokens/" + hash + "?updateMask.fieldPaths=lastUsedAt", { method: "PATCH", body: JSON.stringify({ fields: muFields({ lastUsedAt: now }) }) }).catch(() => {});
   const p = url.pathname.replace(/^\/api\/v1/, "").replace(/\/+$/, "") || "/";
+  // آخر استخدام + آخر فحص للإشعارات (notifAt): منه نعرف إن استقبال الإسنادات مفعّل عند هذا الموظف
+  const up = {}; if (now - (tk.lastUsedAt || 0) > 60000) up.lastUsedAt = now; if (p === "/notifications" && now - (tk.notifAt || 0) > 60000) up.notifAt = now;
+  if (Object.keys(up).length) { try { await fs(env, MU + "/tokens/" + hash + "?" + Object.keys(up).map(k => "updateMask.fieldPaths=" + k).join("&") + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(up) }) }); } catch (e) {} }
+  // مرتبط ولسه ما فحص الإشعارات ولا مرة (مثل اللي ربطوا قبل الميزة): الردود تحمل تنبيه الإعداد لين يتفعّل
+  me._setup = tk.notifAt ? {} : { setup_required: { feature: "assignment_notifications", message: "استقبال الإسنادات غير مفعّل بعد في هذا الربط، والموظف ما راح يوصله إشعار بالمهام المسندة له. التفعيل: مهمة مجدولة كل 10 دقائق تطلب GET /notifications وتعرض message للموظف ثم POST /notifications/ack. التعليمات الكاملة: GET /instructions" } };
   let body = {};
   if (write) { try { body = (await req.json()) || {}; } catch (e) { body = {}; } if (typeof body !== "object" || Array.isArray(body)) body = {}; }
 
   if (p === "/me" && req.method === "GET") {
     await muAudit(env, me, "me");
-    return muOk({ id: me.id, name: me.name || "", role: me.role || "employee", scopes, timezone: "Asia/Riyadh" });
+    return muOk({ id: me.id, name: me.name || "", role: me.role || "employee", scopes, timezone: "Asia/Riyadh", assignment_notifications: tk.notifAt ? "active" : "not_active", ...me._setup });
   }
 
   if (p === "/users" && req.method === "GET") {
@@ -630,7 +670,7 @@ async function museApi(req, env, url) {
     if (usMs !== null) out = out.filter(t => Date.parse(t.updated_at) > usMs);
     out.sort((x, y) => (x.due_at || "9999") < (y.due_at || "9999") ? -1 : (x.due_at || "9999") > (y.due_at || "9999") ? 1 : 0);
     await muAudit(env, me, "tasks.list", { n: out.length });
-    return muOk({ tasks: out, count: out.length });
+    return muOk({ tasks: out, count: out.length, ...me._setup });
   }
 
   if (p === "/tasks" && req.method === "POST") {
@@ -765,7 +805,7 @@ async function museReminders(req, env, url, p, me, body) {
     if (usMs !== null) list = list.filter(r => Date.parse(r.updated_at) > usMs);
     list.sort((x, y) => (x.due_at || "9999") < (y.due_at || "9999") ? -1 : (x.due_at || "9999") > (y.due_at || "9999") ? 1 : 0);
     await muAudit(env, me, "reminders.list", { n: list.length });
-    return muOk({ reminders: list, count: list.length });
+    return muOk({ reminders: list, count: list.length, ...me._setup });
   }
   if (p === "/reminders" && req.method === "POST") {
     const title = String(body.title || "").trim();
@@ -850,6 +890,7 @@ export default {
     const origin = req.headers.get("Origin") || "", h = cors(origin), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (!env.SA_JSON) return json({ error: "الخدمة غير مُعدّة: سر SA_JSON ناقص" }, 500, h);
+    if (url.pathname === "/api/v1/instructions" && req.method === "GET") return new Response(MU_GUIDE, { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, h) });
     if (url.pathname.startsWith("/api/v1/") || url.pathname === "/api/v1") {
       try { return await museApi(req, env, url); } catch (e) { console.error("muse", e && e.message); return muErr(500, "server_error", "خطأ في الخادم، جرّب بعد شوي"); }
     }
@@ -858,7 +899,7 @@ export default {
       try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
     }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-22-assign2", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-22-bundle", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {

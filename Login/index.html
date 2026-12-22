@@ -17985,20 +17985,26 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function zMuseOpen(){
     var ov = document.createElement("div"); ov.className = "pwc-ov";
     var when = function(ms){ return ms ? new Date(ms).toLocaleString("ar-SA-u-nu-latn-ca-gregory", { dateStyle: "medium", timeStyle: "short" }) : "ما استُخدم بعد"; };
+    var guide = "";
+    fetch(Z_MUSE_API + "/instructions").then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){ guide = t; }).catch(function(){});
     var paint = function(st, tok){
-      var body = '<h3>🤖 ربط Muse</h3><p class="pwc-sub">Muse يقرأ مهامك ويضيف مهام جديدة ويعلّمها منجزة — مهامك أنت بس (اللي سوّيتها أو المسندة لك)، وما يشوف شي من مهام غيرك.</p>';
+      var body = '<h3>🤖 ربط Muse</h3><p class="pwc-sub">Muse يدير مهامك وتذكيراتك، ويسند لزملائك، ويبلّغك في الواتساب بأي مهمة تُسند لك.</p>';
       if(tok){
-        body += '<div class="zs-sec"><b>التوكن — انسخه الحين</b><small class="zs-hint">يطلع هالمرة بس. الصقه في بطاقة الإدخال الآمنة عند Muse، ولا ترسله في محادثة ولا لأحد.</small>' +
-          '<div class="zs-inline"><input type="text" readonly id="zMuseTok" value="' + escapeHTML(tok) + '" style="flex:1;direction:ltr;font-family:monospace;font-size:12px"/><button type="button" class="ws-pill on" data-zm="copy">نسخ</button></div>' +
-          '<small class="zs-hint">رابط القاعدة (base URL):</small><div class="zs-inline"><input type="text" readonly value="' + Z_MUSE_API + '" style="flex:1;direction:ltr;font-family:monospace;font-size:12px"/><button type="button" class="ws-pill" data-zm="copy-url">نسخ</button></div></div>';
+        body += '<div class="zs-sec"><b>1. انسخ رسالة الربط والصقها لـ Muse</b><small class="zs-hint">فيها كل شي: المهام والتذكيرات والإسناد واستقبال الإشعارات.</small>' +
+          '<div class="zs-inline"><button type="button" class="ws-pill on" data-zm="guide">نسخ رسالة الربط</button></div></div>' +
+          '<div class="zs-sec"><b>2. الصق التوكن في البطاقة الآمنة</b><small class="zs-hint">Muse بيطلبه منك ببطاقة آمنة. يطلع هالمرة بس، ولا ترسله في محادثة ولا لأحد.</small>' +
+          '<div class="zs-inline"><input type="text" readonly id="zMuseTok" value="' + escapeHTML(tok) + '" style="flex:1;min-width:0;direction:ltr;font-family:monospace;font-size:12px"/><button type="button" class="ws-pill" data-zm="copy">نسخ التوكن</button></div></div>';
       } else if(st && st.active){
-        body += '<div class="zs-sec"><b>الربط مفعّل ✓</b><small class="zs-hint">أُنشئ: ' + escapeHTML(when(st.createdAt)) + ' · آخر استخدام: ' + escapeHTML(when(st.lastUsedAt)) + '</small>' +
-          '<div class="zs-inline"><button type="button" class="ws-pill" data-zm="new">توكن جديد (يوقف القديم)</button><button type="button" class="ws-pill" data-zm="revoke">إلغاء الربط</button></div></div>';
+        body += '<div class="zs-sec"><b>الربط مفعّل ✓</b><small class="zs-hint">أُنشئ: ' + escapeHTML(when(st.createdAt)) + ' · آخر استخدام: ' + escapeHTML(when(st.lastUsedAt)) + '</small></div>' +
+          '<div class="zs-sec"><b>' + (st.notifAt ? (Date.now() - st.notifAt < 3600e3 ? 'إشعارات الإسناد شغالة ✓' : 'إشعارات الإسناد متوقفة') : 'إشعارات الإسناد ما تفعّلت بعد') + '</b><small class="zs-hint">' +
+          (st.notifAt ? 'آخر فحص من Muse: ' + escapeHTML(when(st.notifAt)) : 'Muse ما فحص إشعاراتك للحين.') + (st.notifAt && Date.now() - st.notifAt < 3600e3 ? '' : ' انسخ رسالة الربط والصقها لـ Muse مرة وحدة عشان توصلك المهام المسندة لك — بدون توكن جديد.') + '</small>' +
+          '<div class="zs-inline"><button type="button" class="ws-pill' + (st.notifAt && Date.now() - st.notifAt < 3600e3 ? '' : ' on') + '" data-zm="guide">نسخ رسالة الربط</button></div></div>' +
+          '<div class="zs-inline"><button type="button" class="ws-pill" data-zm="new">توكن جديد (يوقف القديم)</button><button type="button" class="ws-pill" data-zm="revoke">إلغاء الربط</button></div>';
       } else if(st){
-        body += '<div class="zs-sec"><b>ما فيه ربط لحسابك</b><small class="zs-hint">اضغط «إنشاء توكن ربط»، وانسخه لـ Muse. تقدر تلغيه من هنا بأي وقت ويوقف على طول.</small>' +
+        body += '<div class="zs-sec"><b>ما فيه ربط لحسابك</b><small class="zs-hint">خطوتين بس، وتقدر تلغيه من هنا بأي وقت ويوقف على طول.</small>' +
           '<div class="zs-inline"><button type="button" class="ws-pill on" data-zm="new">إنشاء توكن ربط</button></div></div>';
       } else body += '<div class="zs-sec"><small class="zs-hint">جارٍ التحميل…</small></div>';
-      ov.innerHTML = '<div class="pwc-box zs-box">' + body + '<div class="pwc-act"><button type="button" class="btn-secondary" data-zm="close">' + (tok ? "نسخته، سكّر" : "إغلاق") + '</button></div></div>';
+      ov.innerHTML = '<div class="pwc-box zs-box">' + body + '<div class="pwc-act"><button type="button" class="btn-secondary" data-zm="close">' + (tok ? "خلصت، سكّر" : "إغلاق") + '</button></div></div>';
     };
     var load = function(){ paint(null); zMuseCall("GET").then(function(d){ paint(d); }).catch(function(e){ paint({ active: false }); showToast(e.message || "تعذّر الاتصال"); }); };
     document.body.appendChild(ov); load();
@@ -18007,7 +18013,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       var b = e.target.closest("[data-zm]"); if(!b) return;
       var k = b.dataset.zm;
       if(k === "close") ov.remove();
-      if(k === "copy" || k === "copy-url"){ var v = k === "copy" ? document.getElementById("zMuseTok").value : Z_MUSE_API; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ showToast("انسخ ✓"); }).catch(function(){ showToast("حدّده وانسخه يدوياً"); }); }
+      if(k === "guide" && !guide){ showToast("تعذّر تحميل الرسالة — حدّث الصفحة وجرّب"); return; }
+      if(k === "copy" || k === "guide"){ var v = k === "copy" ? document.getElementById("zMuseTok").value : guide; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ showToast(k === "copy" ? "انتسخ التوكن ✓" : "انتسخت الرسالة ✓ الصقها لـ Muse"); }).catch(function(){ showToast("المتصفح منع النسخ — جرّب مرة ثانية"); }); }
       if(k === "new"){
         if(b.textContent.indexOf("يوقف") > -1 && !confirm("التوكن القديم بيوقف على طول، ولازم تلصق الجديد في Muse. تكمل؟")) return;
         b.disabled = true; zMuseCall("POST").then(function(d){ paint(null, d.token); }).catch(function(e){ b.disabled = false; showToast(e.message || "تعذّر الإنشاء"); });
