@@ -137,12 +137,16 @@ async function run(env, nowMs) {
   const sentLog = logDoc && logDoc.fields ? obj(logDoc.fields) : {};
   const prefs = {}; metas.filter(m => m._id.indexOf("alerts_") === 0).forEach(m => { prefs[m._id.slice(7)] = m; });
   const names = {}, roles = {}; staffIdx.forEach(s => { if (s.id) { names[s.id] = s.name || ""; roles[s.id] = s.role || ""; } });
-  const users = [...new Set(tokens.map(t => t.uid).filter(Boolean))];
+  // اللي رابط Muse توصله تذكيراته هناك بعد، حتى لو ما فعّل تنبيهات الجوال
+  const mu = new Set(await muLinked(env).catch(() => []));
+  const users = [...new Set(tokens.map(t => t.uid).filter(Boolean).concat([...mu]))];
   const newLog = {}, results = [];
   const fire = async (uid, key, msg) => {
     const k = key.replace(/[^A-Za-z0-9_]/g, "_").slice(0, 300);
     if (sentLog[k] || newLog[k]) return;
     newLog[k] = 1;
+    if (mu.has(uid) && !key.startsWith("r_")) await muPut(env, uid, "p_" + msg.tag, "due", msg.title + "\n" + msg.body.replace(/ · باقي [^·]+(?= · )/, "")); // بدون «باقي كذا» لأن Muse يفحص كل 10 دقائق
+    if ((prefs[uid] || {}).device === false) { results.push([uid, key, []]); return; }
     results.push([uid, key, await sendUser(env, tokens, uid, msg)]);
   };
   const inWin = (t) => t > from && t <= to;
@@ -163,7 +167,7 @@ async function run(env, nowMs) {
     const p = Object.assign({}, DEF, prefs[uid] || {});
     p.leads = Array.isArray(p.leads) ? p.leads : [15];
     if (!p.friday && L.dow === 5) continue;
-    if (p.device === false) continue;
+    if (p.device === false && !mu.has(uid)) continue;
     if (inQuiet(p, L.hm)) continue;
     // ملخص الصباح
     if (p.morning && isTime(p.morningAt) && inWin(atMs(L.date, p.morningAt))) {
@@ -270,7 +274,7 @@ async function donTick(env, nowMs) {
   const cache = {}, tokens = await list_(env, "pushTokens"), staff = await list_(env, "staffIndex"), names = {};
   list.forEach(p => { names[p.id] = p.t; });
   const admins = staff.filter(s => s.role === "admin" && s.active).map(s => s.id);
-  const out = [];
+  const out = [], linked = await muLinked(env).catch(() => []);
   for (const ad of ads) {
     const base = await donAmtAt(env, cache, ad.pid, ad.at), up = {};
     if (base === null) { if (nowMs - ad.at > 2 * 864e5) { up.done = true; up.note = "ما فيه لقطة قبل الإعلان"; } }
@@ -287,7 +291,7 @@ async function donTick(env, nowMs) {
         up.done = true;
         const nm = names[ad.pid] || ad.title || "المشروع", extra = up.base24 === null ? "" : " (المعدل الطبيعي ليوم " + up.base24.toLocaleString("en") + ")";
         const msg = { title: "📣 أثر إعلان «" + nm + "»", body: "قبل " + base.toLocaleString("en") + " ← بعد 24 ساعة " + up.amt24.toLocaleString("en") + " · الفارق " + up.r24.toLocaleString("en") + " ريال" + extra + (ad.ch ? " · " + ad.ch : ""), url: "/Login/?ads=1", tag: "ad-" + ad._id };
-        for (const uid of [...new Set(admins.concat(ad.by ? [ad.by] : []))]) await sendUser(env, tokens, uid, msg);
+        for (const uid of [...new Set(admins.concat(ad.by ? [ad.by] : []))]) { await sendUser(env, tokens, uid, msg); if (linked.includes(uid)) await muPut(env, uid, "p_" + msg.tag, "portal", msg.title + "\n" + msg.body); }
       }
     }
     const keys = Object.keys(up);
@@ -398,7 +402,7 @@ const MU_PR_OUT = { low: "low", medium: "normal", high: "high", urgent: "high" }
 const MU_PR_IN = { low: "low", normal: "medium", high: "high" };
 const MU_RATE = new Map();
 // رسالة الربط: المصدر الوحيد لها — تنسخها البوابة للموظف، ويقدر Muse يقرأها من GET /api/v1/instructions
-const MU_GUIDE = `اربطني بحسابي في بوابة زارة. الربط يشمل: إدارة مهامي وتذكيراتي، والإسناد لزملائي، واستقبال أي مهمة أو تذكير يُسند لي وإبلاغي به هنا تلقائياً.
+const MU_GUIDE = `اربطني بحسابي في بوابة زارة. الربط يشمل: إدارة مهامي وتذكيراتي، والإسناد لزملائي، واستقبال كل إشعارات البوابة اللي تخصني وإبلاغي بها هنا تلقائياً.
 
 القاعدة: https://zara-push.murtada-ud.workers.dev/api/v1
 المصادقة: Authorization: Bearer <TOKEN> — توكني الشخصي. إذا ما هو محفوظ عندك اطلبه ببطاقة إدخال آمنة، ولا تطلبه في المحادثة أبداً.
@@ -424,10 +428,11 @@ const MU_GUIDE = `اربطني بحسابي في بوابة زارة. الربط
 - إذا needs_response = true اسألني أقبل أو أعتذر، ثم POST /tasks/{id}/accept أو /decline مع {"reason":"..."} (وللتذكير /reminders/{id}/accept أو /decline).
 - أقدر أبدأ المهمة أو أنجزها فقط، والتعديل والإلغاء للي أسندها.
 
-استقبال الإسنادات (جزء أساسي من الربط، فعّله الحين بدون ما أطلبه مرة ثانية) — أنشئ مهمة مجدولة كل 10 دقائق:
+استقبال كل إشعارات البوابة: الإسنادات والتعليقات والتذكيرات والتسجيلات الجديدة (جزء أساسي من الربط، فعّله الحين بدون ما أطلبه مرة ثانية) — أنشئ مهمة مجدولة كل 10 دقائق:
 1. GET /notifications
 2. إذا count = 0 لا ترسل لي أي شي.
-3. لكل إشعار أرسل لي نص message كما هو: فيه اسم اللي أسند، والعنوان، والمطلوب، والموعد.
+3. لكل إشعار أرسل لي نص message كما هو برموزه وأسطره، بدون تلخيص ولا دمج، مهما كان نوعه (type).
+   - type = registration (تسجيل جديد في المناسبات الاجتماعية): أرسله أولاً وفي رسالة مستقلة، وخل 🟣🟣🟣 في بدايته.
 4. إذا needs_response = true اسألني أقبل أو أعتذر ونفّذ ردّي.
 5. بعدها POST /notifications/ack بـ {"ids":["..."]} للي أرسلته عشان ما يتكرر.
 إذا ما تقدر تشغّل مهمة مجدولة قل لي بصراحة.
@@ -461,8 +466,8 @@ function muAccept(d, N) {
   return v === "yes" ? "accepted" : v === "no" ? "declined" : "pending";
 }
 const muRespCh = (me, v, why) => ({ v, at: Date.now(), name: me.name || "", why: why || "" });
-async function muPortalNotif(env, to, text, me, ref) { // إشعار جرس البوابة للي أسند، مثل ما تسوي البوابة عند الرد
-  try { const at = Date.now(), id = "ntf-" + at.toString(36) + Math.random().toString(36).slice(2, 7); await fs(env, "/wsNotifs/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields({ id, to, type: "invite", text, ref, from: me.name || "", at, read: false, updatedAt: at }) }) }); } catch (e) {}
+async function muPortalNotif(env, to, text, me, ref, inBox) { // إشعار جرس البوابة للي أسند، مثل ما تسوي البوابة عند الرد
+  try { const at = Date.now(), id = "ntf-" + at.toString(36) + Math.random().toString(36).slice(2, 7); await fs(env, "/wsNotifs/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields({ id, to, type: "invite", text, ref, from: me.name || "", at, read: false, updatedAt: at, muse: inBox ? true : undefined }) }) }); } catch (e) {}
 }
 // POST /tasks|reminders/{id}/accept|decline
 async function museRespond(env, me, kind, id, yes, body) {
@@ -485,7 +490,7 @@ async function museRespond(env, me, kind, id, yes, body) {
   }
   await fs(env, path + "?" + mask.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&") + "&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields(write) }) });
   await fs(env, muBox(me.id) + "/" + id, { method: "DELETE" });
-  await muPortalNotif(env, it.createdBy, (yes ? "قبل " : "اعتذر عن ") + (task ? "مهمة " : "") + "«" + it.title + "»" + (why && !yes ? " — " + why : ""), me, ref);
+  await muPortalNotif(env, it.createdBy, (yes ? "قبل " : "اعتذر عن ") + (task ? "مهمة " : "") + "«" + it.title + "»" + (why && !yes ? " — " + why : ""), me, ref, !yes);
   if (!yes) await muNotifyAsg(env, it.createdBy, task ? "task_declined" : "reminder_declined", id, { by: me.id, why });
   await muAudit(env, me, kind + (yes ? ".accept" : ".decline"), { item: id });
   const out = Object.assign({}, it, ch);
@@ -512,6 +517,54 @@ async function muNotifyAsg(env, emp, kind, id, extra) {
   const put = () => fs(env, muBox(emp) + "/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields(Object.assign({ kind, id, at: Date.now() }, extra || {})) }) });
   try { await put(); } catch (e) { try { await put(); } catch (e2) { console.error("muse inbox", e2 && e2.message); } }
 }
+// ===== كل إشعارات البوابة لـ Muse: جرس الموظف نفسه + التسجيلات الجديدة في المناسبات الاجتماعية =====
+// نفس صلاحيات الجرس: الموظف توصله إشعاراته هو، والأدمن توصله بعد التسجيلات ونشاط الأقسام (بدون اللي سواه هو)
+const muLinked = async (env) => (await list(env, "pushState/muse/byEmp")).map(d => d._id);
+async function muPut(env, emp, id, kind, message) {
+  id = String(id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
+  await fs(env, muBox(emp) + "/" + id, { method: "PATCH", body: JSON.stringify({ fields: muFields({ kind, id, at: Date.now(), message: String(message).slice(0, 1500) }) }) });
+}
+const MU_REG = { graduates: ["🎓", "تخرّج"], births: ["👶", "مولود"], marriages: ["💍", "عقد قران"], congrats: ["🎉", "تهنئة"] };
+const MU_STALE = { due: 2 * 3600e3, feed: 24 * 3600e3 }; // تذكير فات وقته أو نشاط قديم: ينشال بدون ما يوصل
+async function museTick(env, nowMs) {
+  const linked = await muLinked(env); if (!linked.length) return { linked: 0 };
+  const st = await fs(env, "/pushState/museCron"), last = st && st.fields && st.fields.last ? +st.fields.last.integerValue : nowMs - 5 * 60000;
+  const from = Math.max(last, nowMs - 6 * 3600e3), to = nowMs - 30000; // هامش 30 ثانية للي ينكتب لحظة الفحص
+  if (to <= from) return { linked: linked.length };
+  const [regs, notifs, feed, tasks, events, staff] = await Promise.all([queryAfter(env, "events", "createdAt", from), queryAfter(env, "wsNotifs", "at", from), queryAfter(env, "hubFeed", "at", from),
+    queryAfter(env, "wsTasks", "createdAt", from), queryAfter(env, "wsEvents", "createdAt", from), cached(env, "staffIndex")]);
+  const who = {}, names = {}; staff.forEach(s => { if (s.id) { names[s.id] = s.name || ""; if (s.active === true) who[s.id] = s; } });
+  const win = (rows, k) => rows.filter(x => x[k] > from && x[k] <= to); let n = 0;
+  for (const uid of linked) {
+    const me = who[uid]; if (!me) continue;
+    const put = (id, kind, msg) => { n++; return muPut(env, uid, id, kind, msg); };
+    if (me.role === "admin") {
+      for (const x of win(regs, "createdAt")) {
+        if (x.source !== "public") continue;
+        const c = MU_REG[x.category] || ["📝", "مناسبة"], nm = x.fullName || x.babyName || x.husbandName || x.senderName || "";
+        await put("0reg_" + x._id, "registration", "🟣🟣🟣 *تسجيل جديد — المناسبات الاجتماعية*\n\n" + c[0] + " " + c[1] + (nm ? ": *" + nm + "*" : "") + "\n⏳ بانتظار المراجعة\nhttps://gzara.org/Login/#/events/data-entry/" + encodeURIComponent(x.category || ""));
+      }
+      // نشاط الأقسام يتجمع في رسالة وحدة لكل فحص بدل رسالة لكل حركة
+      const fd = win(feed, "at").filter(f => f.sec !== "tasks" && f.byId !== uid && f.by !== me.name);
+      if (fd.length) await put("f_" + fd[0]._id, "feed", "🏛️ نشاط جديد في البوابة\n" + fd.slice(0, 12).map(f => "\n" + (f.ic || "•") + " " + f.text + (f.by ? " — " + f.by : "")).join("") + (fd.length > 12 ? "\n… و" + (fd.length - 12) + " غيرها" : ""));
+    }
+    for (const x of win(notifs, "at")) {
+      if (x.to !== uid || x.from === me.name || x.muse) continue;
+      if (x.type === "assign" && x.ref && x.ref.task) { n++; await muNotifyAsg(env, uid, "task", x.ref.task); continue; }
+      await put("n_" + x._id, "portal", (x.type === "cv-hired" ? "🎉 " : "🔔 ") + x.text + (x.from ? "\nمن: " + x.from : ""));
+    }
+    // اللي ينضاف من البوابة لغير صاحبه (اللي من Muse يدخل الصندوق وقت الإسناد)
+    for (const t of win(tasks, "createdAt")) if (t.source !== "muse" && muAsgTask(t) && t.assigneeId === uid) { n++; await muNotifyAsg(env, uid, "task", t.id || t._id); }
+    for (const ev of win(events, "createdAt")) {
+      const aud = Array.isArray(ev.aud) ? ev.aud : [];
+      if (ev.source === "muse" || !ev.createdBy || ev.createdBy === uid || !(aud.includes(uid) || (ev.shared === true && aud.includes("all")))) continue;
+      if (muAsgRem(ev) && ev.assigneeId === uid) { n++; await muNotifyAsg(env, uid, "reminder", ev.id || ev._id); }
+      else await put("e_" + ev._id, "portal", "📅 موعد جديد من " + (names[ev.createdBy] || "الإدارة") + "\n\n" + (ev.title || "") + "\n" + muWhen(ev.date, ev.time));
+    }
+  }
+  await fs(env, "/pushState/museCron", { method: "PATCH", body: JSON.stringify({ fields: { last: { integerValue: String(to) } } }) });
+  return { linked: linked.length, n };
+}
 function muWhen(date, time) {
   if (!date) return "بدون موعد محدد";
   const d = new Date(date + "T00:00:00Z"), D = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], M = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -522,7 +575,11 @@ async function museNotifs(req, env, p, me, body) {
     const box = ((await fs(env, muBox(me.id) + "?pageSize=20")) || {}).documents || [];
     if (!box.length) return muOk({ notifications: [], count: 0 });
     const N = await muNames(env), out = [];
-    for (const x of box.map(b => obj(b.fields || {})).sort((a, b) => a.at - b.at)) {
+    for (const x of box.map(b => obj(b.fields || {})).sort((a, b) => (b.kind === "registration") - (a.kind === "registration") || a.at - b.at)) {
+      if (x.message) { // إشعار عام من البوابة: نصه جاهز
+        if (MU_STALE[x.kind] && Date.now() - x.at > MU_STALE[x.kind]) { await fs(env, muBox(me.id) + "/" + x.id, { method: "DELETE" }); continue; }
+        out.push({ id: x.id, type: x.kind, at: muIso(x.at), needs_response: false, message: x.message }); continue;
+      }
       const task = x.kind.startsWith("task"), no = x.kind.endsWith("_declined"), d = await fs(env, (task ? "/wsTasks/" : "/wsEvents/") + x.id), it = d && d.fields ? obj(d.fields) : null;
       // انحذفت أو انلغت أو خلصت قبل ما يوصل إشعارها: ما لها داعي
       if (!it || it.cancelled || it.done || it.status === "done" || (no ? it.createdBy : it.assigneeId) !== me.id || (!no && muAccept(it, N) === "declined")) { await fs(env, muBox(me.id) + "/" + x.id, { method: "DELETE" }); continue; }
@@ -883,6 +940,7 @@ function muNext(ds, rep, today) {
 export default {
   async scheduled(event, env, ctx) {
     if (+local(Date.now()).hm.slice(3) % 5 === 0) ctx.waitUntil(run(env, Date.now()).catch(e => console.error("push run", e && e.message)));
+    if (+local(Date.now()).hm.slice(3) % 5 === 1) ctx.waitUntil(museTick(env, Date.now()).catch(e => console.error("muse tick", e && e.message)));
     ctx.waitUntil(donTick(env, Date.now()).catch(e => console.error("don", e && e.message)));
     if (local(Date.now()).hm.slice(3) === "07") ctx.waitUntil(bufferSync(env, Date.now()).catch(e => console.error("buffer", e && e.message)));
   },
@@ -899,7 +957,7 @@ export default {
       try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
     }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-22-bundle", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-25-allnotifs", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
