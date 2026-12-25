@@ -436,6 +436,7 @@ const MU_GUIDE = `اربطني بحسابي في بوابة زارة. الربط
 4. إذا needs_response = true اسألني أقبل أو أعتذر ونفّذ ردّي.
 5. بعدها POST /notifications/ack بـ {"ids":["..."]} للي أرسلته عشان ما يتكرر.
 إذا ما تقدر تشغّل مهمة مجدولة قل لي بصراحة.
+إذا رجع أي طلب 401: قل لي نص error.message مرة وحدة فقط (فيه السبب والحل)، ولا تكرره كل 10 دقائق.
 
 ابدأ الحين بالترتيب: اطلب التوكن ببطاقة آمنة، تحقق من هويتي بـ GET /me، شغّل GET /notifications مرة الحين، أنشئ مهمة الفحص المجدولة، وبعدها اعرض لي مهامي المعلّقة وأكّد لي إن استقبال الإسنادات صار مفعّل.`;
 const muHex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -640,7 +641,17 @@ async function muFeed(env, me, text) { // سطر في جرس «ما صار ال�
   } catch (e) {}
 }
 
-// إدارة التوكن من البوابة
+// إدارة التوكن من البوابة. التوكن بلا انتهاء، ومحفوظ في القاعدة (مو مبني على سر في الخدمة) فالنشر وتغيير كلمة المرور ما يأثرون عليه.
+// الإلغاء يعلّم التوكن بدل ما يحذفه، عشان الرد يسمّي السبب
+async function muTokLog(env, emp) { // آخر إنشاء/إلغاء لهذا الموظف من سجل العمليات
+  const ev = [];
+  for (const op of ["token.create", "token.revoke"]) {
+    const rows = await fs(env, MU + ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "audit" }], where: { fieldFilter: { field: { fieldPath: "op" }, op: "EQUAL", value: { stringValue: op } } }, limit: 500 } }) });
+    (rows || []).filter(x => x.document).map(x => obj(x.document.fields || {})).filter(x => x.emp === emp).forEach(x => ev.push({ at: x.at, op: op.slice(6) }));
+  }
+  return ev.sort((a, b) => b.at - a.at).slice(0, 5);
+}
+const muKill = (env, hash, why) => fs(env, MU + "/tokens/" + hash + "?updateMask.fieldPaths=revokedAt&updateMask.fieldPaths=revokedWhy&currentDocument.exists=true", { method: "PATCH", body: JSON.stringify({ fields: muFields({ revokedAt: Date.now(), revokedWhy: why }) }) });
 async function museToken(req, env, h) {
   const email = await verifyId((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
   if (!email) return json({ error: "لازم تكون موظفاً مسجّل دخول" }, 401, h);
@@ -649,18 +660,21 @@ async function museToken(req, env, h) {
   if (!muCanTasks(s)) return json({ error: "قسم المهام غير مفتوح لحسابك" }, 403, h);
   const bp = MU + "/byEmp/" + encodeURIComponent(s.id);
   const cur = await fs(env, bp), c = cur && cur.fields ? obj(cur.fields) : null;
-  const tokDoc = c && c.hash ? await fs(env, MU + "/tokens/" + c.hash) : null, tk = tokDoc && tokDoc.fields ? obj(tokDoc.fields) : null;
-  if (req.method === "GET") return json({ active: !!tk, createdAt: tk ? tk.createdAt : null, lastUsedAt: tk ? tk.lastUsedAt || null : null, notifAt: tk ? tk.notifAt || null : null }, 200, h);
-  if (c && c.hash) await fs(env, MU + "/tokens/" + c.hash, { method: "DELETE" }); // توكن واحد فعّال لكل موظف: الجديد يلغي القديم
+  const tokDoc = c && c.hash ? await fs(env, MU + "/tokens/" + c.hash) : null, tk0 = tokDoc && tokDoc.fields ? obj(tokDoc.fields) : null, tk = tk0 && !tk0.revokedAt ? tk0 : null;
+  if (req.method === "GET") return json({ active: !!tk, expiresAt: tk ? tk.expiresAt || null : null, log: await muTokLog(env, s.id).catch(() => []), createdAt: tk ? tk.createdAt : null, lastUsedAt: tk ? tk.lastUsedAt || null : null, notifAt: tk ? tk.notifAt || null : null }, 200, h);
   if (req.method === "DELETE") {
+    if (tk) await muKill(env, c.hash, "manual");
     await fs(env, bp, { method: "DELETE" });
     await muAudit(env, s, "token.revoke");
     return json({ ok: true, active: false }, 200, h);
   }
+  // توكن واحد فعّال لكل موظف. ما ينلغي الشغال إلا بتأكيد صريح (replace=1)، والقديم يوقف بعد ما ينحفظ الجديد
+  if (tk && new URL(req.url).searchParams.get("replace") !== "1") return json({ error: "عندك ربط شغال — سكّر النافذة وافتحها من جديد", code: "already_active" }, 409, h);
   const raw = new Uint8Array(32); crypto.getRandomValues(raw);
   const token = "zm_" + b64url(raw), hash = await muHex(token), at = Date.now();
   await fs(env, MU + "/tokens/" + hash, { method: "PATCH", body: JSON.stringify({ fields: muFields({ emp: s.id, email, name: s.name || "", scopes: ["tasks:read", "tasks:write"], createdAt: at, lastUsedAt: 0 }) }) });
   await fs(env, bp, { method: "PATCH", body: JSON.stringify({ fields: muFields({ hash, createdAt: at }) }) });
+  if (tk) await muKill(env, c.hash, "replaced");
   await muAudit(env, s, "token.create");
   return json({ ok: true, token, createdAt: at }, 200, h);
 }
@@ -678,7 +692,11 @@ async function museApi(req, env, url) {
   r.n++; MU_RATE.set(hash, r);
   if (r.n > 60) return muErr(429, "rate_limited", "تجاوزت 60 طلب بالدقيقة، جرّب بعد شوي");
   const td = await fs(env, MU + "/tokens/" + hash), tk = td && td.fields ? obj(td.fields) : null;
-  if (!tk) return muErr(401, "unauthorized", "توكن غير صالح أو ملغي");
+  const FIX = " الحل: من البوابة ← المهام ← ربط Muse، أنشئ توكن جديد والصقه في البطاقة الآمنة.";
+  if (!tk) return muErr(401, "token_not_found", "التوكن هذا غير موجود في البوابة (ممكن انلصق ناقص أو انلغى من زمان)." + FIX);
+  if (tk.revokedAt) return tk.revokedWhy === "replaced" ? muErr(401, "token_replaced", "التوكن هذا وقف لأن الموظف أنشأ توكن جديد بداله في " + muIso(tk.revokedAt) + ". الحل: الصق التوكن الجديد في البطاقة الآمنة، وإذا ضاع أنشئ غيره من البوابة ← المهام ← ربط Muse.")
+    : muErr(401, "token_revoked", "الموظف ألغى الربط يدوياً من البوابة في " + muIso(tk.revokedAt) + "." + FIX);
+  if (tk.expiresAt && now > tk.expiresAt) return muErr(401, "token_expired", "انتهت صلاحية التوكن في " + muIso(tk.expiresAt) + "." + FIX);
   const me = await muStaff(env, tk.email);
   if (!me || me.id !== tk.emp) return muErr(401, "unauthorized", "الحساب غير مفعّل في البوابة");
   if (!muCanTasks(me)) return muErr(403, "forbidden", "قسم المهام غير مفتوح لهذا الحساب");
@@ -957,7 +975,7 @@ export default {
       try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
     }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-25-allnotifs", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-25-tokens", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
