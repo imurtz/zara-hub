@@ -449,7 +449,7 @@
     return UI;
   }
   function fitFrame(st){
-    var sw = UI.stage.clientWidth - 28, sh = UI.stage.clientHeight - 48;
+    var sw = UI.stage.clientWidth - 28, sh = UI.stage.clientHeight - 92;
     var s = Math.min(sw / st.tp.W, sh / st.tp.H, 1);
     UI.frame.style.width = Math.round(st.tp.W * s) + "px"; UI.frame.style.height = Math.round(st.tp.H * s) + "px";
     UI.iframe.style.width = st.tp.W + "px"; UI.iframe.style.height = st.tp.H + "px"; UI.iframe.style.transform = "scale(" + s + ")";
