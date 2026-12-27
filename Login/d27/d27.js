@@ -658,4 +658,6 @@
   }
   window.D27 = { renderBlob: renderBlob, templates: T, supports: supports, prefers: prefers, pick: pick, openForRecord: openForRecord, openQuick: openQuick, bulk: bulk, datePill: datePill,
     _test: { loadTpl: loadTpl, stateForRecord: stateForRecord, stateQuick: stateQuick, renderInto: renderInto, exportPng: exportPng, warningsOf: warningsOf, byId: byId } };
+  // المحرك يُحمَّل بعد الصفحة: لو قسم المناسبات انرسم قبله، يُعاد رسمه حتى تظهر أزرار تصاميم 2027
+  try { if(window.D27Host && window.D27Host.refresh) window.D27Host.refresh(); } catch(e){}
 })();

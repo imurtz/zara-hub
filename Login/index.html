@@ -10320,6 +10320,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   window.D27Host = {
     records: function(){ return loadEventsData(); },
     categories: EVENTS_CATEGORIES,
+    refresh: function(){ if(currentUser) eventsFirestoreRefresh(); },
     toast: showToast,
     imageValue: function(key, rec){ return tmplImageValue({ key: key }, rec); },
     upload: function(dataUrl, folder, cb){ uploadDataUrlToR2(dataUrl, folder, cb); },
@@ -23548,6 +23549,6 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(false); });
 })();
 </script>
-<script src="/Login/d27/d27.js?v=1" defer></script>
+<script src="/Login/d27/d27.js?v=2" defer></script>
 </body>
 </html>
