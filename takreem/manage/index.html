@@ -99,7 +99,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   var BOTH = " نور صباح رضا اسراء وسام ضياء رجاء جهاد احسان ";
   function guess(name, cat){ if(/راعي|رعاة|تشغيل|انتاج|إنتاج|جهة|شركة/.test(cat || "")) return "السادة"; var f = " " + norm(name).split(" ")[0] + " "; return BOTH.indexOf(f) > -1 ? "" : FEM.indexOf(f) > -1 ? "الأستاذة" : "الأستاذ"; }
 
-  // ===== الحفظ: الاسم والرد في rsvpGuests (يقرأه صاحب الرابط)، والجوال والتصنيف والإرسال في rsvpPrivate (للموظفين) =====
+  // ===== الحفظ: الاسم والرد في rsvpGuests (يقرأه صاحب الرابط)، والجوال والإرسال في rsvpPrivate (للموظفين) =====
   function save(id, a, b){
     if(DEMO){ if(a) pub[id] = Object.assign({}, pub[id], a); if(b) prv[id] = Object.assign({}, prv[id], b); render(); return Promise.resolve(); }
     var w = db.batch(); if(a) w.set(db.collection("rsvpGuests").doc(id), a, { merge: true }); if(b) w.set(db.collection("rsvpPrivate").doc(id), b, { merge: true });
@@ -107,7 +107,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   }
   function addMany(rows){
     var no = guests().reduce(function(m, g){ return Math.max(m, g.no || 0); }, 0), now = Date.now(), jobs = [], i;
-    var L = rows.map(function(r){ return { id: token(), a: { ev: T.EV, no: ++no, title: r.title || "", name: r.name, status: "", note: "", openedAt: 0, respondedAt: 0, createdAt: now }, b: { ev: T.EV, phone: r.phone || "", cat: r.cat || "", sentAt: 0, sentCount: 0, by: (user && user.email) || "" } }; });
+    var L = rows.map(function(r){ return { id: token(), a: { ev: T.EV, no: ++no, title: r.title || "", name: r.name, role: r.cat || "", status: "", note: "", openedAt: 0, respondedAt: 0, createdAt: now }, b: { ev: T.EV, phone: r.phone || "", cat: r.cat || "", sentAt: 0, sentCount: 0, by: (user && user.email) || "" } }; });
     if(DEMO){ L.forEach(function(x){ pub[x.id] = x.a; prv[x.id] = x.b; }); render(); return Promise.resolve(); }
     for(i = 0; i < L.length; i += 200) (function(part){ var w = db.batch(); part.forEach(function(x){ w.set(db.collection("rsvpGuests").doc(x.id), x.a); w.set(db.collection("rsvpPrivate").doc(x.id), x.b); }); jobs.push(w.commit()); })(L.slice(i, i + 200));
     return Promise.all(jobs);
@@ -157,7 +157,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
       var v = function(i){ return document.getElementById(i).value.trim(); }, p = phone(v("fp")), er = document.getElementById("fe");
       if(!v("fn")) return er.textContent = "اكتب الاسم."; if(v("fp") && !p) return er.textContent = "رقم الجوال غير صحيح. اكتبه بصيغة 05XXXXXXXX.";
       if(n) addMany([{ title: v("ft"), name: v("fn"), phone: p, cat: v("fc") }]).then(function(){ dlg.close(); toast("أُضيف المدعو"); }).catch(function(x){ try{ fail(x); }catch(_){} });
-      else { var a = { title: v("ft"), name: v("fn") }, s = v("fs"); if(s !== (g.status || "")){ a.status = s; a.respondedAt = s ? Date.now() : 0; } save(g.id, a, { phone: p, cat: v("fc") }).then(function(){ dlg.close(); toast("حُفظت البيانات"); }).catch(function(){}); }
+      else { var a = { title: v("ft"), name: v("fn"), role: v("fc") }, s = v("fs"); if(s !== (g.status || "")){ a.status = s; a.respondedAt = s ? Date.now() : 0; } save(g.id, a, { phone: p, cat: v("fc") }).then(function(){ dlg.close(); toast("حُفظت البيانات"); }).catch(function(){}); }
     };
   }
 
@@ -220,12 +220,22 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   db = firebase.firestore();
   // فحص من منظور الضيف: هل القواعد المنشورة تسمح بفتح الرابط؟ (404 = مسموح والسجل غير موجود)
   fetch(T.BASE + "rsvpGuests/check?key=" + T.KEY).then(function(r){ rulesOk = r.status === 404 || r.ok ? true : r.status === 403 ? false : null; render(); }).catch(function(){});
+  // أرقام الأثر في صفحة الضيف: أعداد مجمّعة فقط من «مفاتيح الفرص» (لمن له صلاحية السير)، تُحفظ في rsvpEvents
+  function syncImpact(u){
+    u.getIdToken().then(function(t){ return fetch("https://zara-cv.murtada-ud.workers.dev/api/admin/list", { headers: { Authorization: "Bearer " + t } }); }).then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.ok) return; var real = function(x){ return String(x || "").indexOf("zz-") !== 0; }, uniq = function(a, k){ var o = {}; a.forEach(function(x){ o[x[k]] = 1; }); return Object.keys(o).length; };
+      var S = d.seekers.filter(function(s){ return s.status === "active" && real(s.roster_id); }), ids = {}; S.forEach(function(s){ ids[s.id] = 1; });
+      var R = d.requests.filter(function(q){ return real(q.expert_id) && ids[q.seeker_id]; });
+      return db.collection("rsvpEvents").doc(T.EV).set({ i_cvs: S.length, i_opened: uniq(R, "seeker_id"), i_by: uniq(R, "expert_id"), i_opens: R.length, i_vacs: (d.vacs || []).length, i_apps: (d.apps || []).length, i_hires: (d.hires || []).length, i_at: Date.now() }, { merge: true });
+    }).catch(function(){});
+  }
   var got = {}, subs = [];
   firebase.auth().onAuthStateChanged(function(u){
     subs.forEach(function(f){ f(); }); subs = []; got = {}; loaded = false; user = u;
     if(!u) return gate('سجّل دخولك في <a href="/Login/">بوابة زارة</a>، ثم افتح الصفحة من نفس المتصفح.');
     function on(col, put){ subs.push(db.collection(col).where("ev", "==", T.EV).onSnapshot(function(s){ var o = {}; s.forEach(function(d){ o[d.id] = d.data(); }); put(o); got[col] = 1; if(got.rsvpGuests && got.rsvpPrivate){ loaded = true; render(); } }, function(){ gate("حسابك ما له صلاحية «دعوات الحفل». اطلبها من مدير البوابة."); })); }
     on("rsvpGuests", function(o){ pub = o; }); on("rsvpPrivate", function(o){ prv = o; });
+    syncImpact(u);
     subs.push(db.collection("rsvpEvents").doc(T.EV).onSnapshot(function(d){ EV = d.data() || {}; if(ui.draft == null) render(); }, function(){}));
   });
 })();
