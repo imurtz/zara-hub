@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
-<title>دعوات حفل التكريم | بوابة زارة</title>
+<title>دعوات لقاء أصحاب المفاتيح | بوابة زارة</title>
 <link rel="icon" href="/assets/favicon.png?v=4" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -62,12 +62,12 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
 </head>
 <body>
 <div class="wrap">
-  <header><div><h1>دعوات حفل التكريم</h1><p>مفاتيح التوظيف 2، الجمعة 8 يناير 2027، 7:00 مساءً، قاعة الحوراء للمناسبات</p></div><div class="bar" id="top" hidden><button class="btn" data-a="add">أضف مدعو</button><button class="btn" data-a="import">ارفع كشف Excel</button><button class="btn" data-a="export">نزّل الردود</button></div></header>
+  <header><div><h1>دعوات لقاء أصحاب المفاتيح</h1><p>مفاتيح التوظيف 2، الجمعة 8 يناير 2027، 1:30 مساءً، قاعة الحوراء للمناسبات</p></div><div class="bar" id="top" hidden><button class="btn" data-a="add">أضف مدعو</button><button class="btn" data-a="import">ارفع كشف Excel</button><button class="btn" data-a="export">نزّل الردود</button></div></header>
   <div id="app"><div class="box empty">جارٍ التحقق من الدخول…</div></div>
 </div>
 <input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden>
 <dialog id="dlg"></dialog><div class="toast" id="toast" role="status"></div>
-<script src="/takreem/shared.js?v=3"></script>
+<script src="/takreem/shared.js?v=4"></script>
 <script>
 (function(){
   "use strict";
@@ -76,13 +76,13 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   var pub = {}, prv = {}, EV = {}, db = null, user = null, live = DEMO, rulesOk = null, loaded = false;
   var ui = { tab: "guests", f: "all", cat: "", q: "", tpl: "tpl" };
   // الرموز مكتوبة بأكوادها حتى لا تتحول إلى «؟» مهما كان ترميز الملف أو المحرر
-  var E = { cal: "\u{1F4C5}", clock: "\u{1F556}", pin: "\u{1F4CD}", key: "\u{1F511}", heart: "\u{1F49A}" };
+  var E = { cal: "\u{1F4C5}", clock: "\u{1F55C}", pin: "\u{1F4CD}", key: "\u{1F511}", heart: "\u{1F49A}" };
   var DEF = {
-    tpl: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nتتشرف خيرية العوامية وجمعية تنمية الموارد البشرية بدعوتكم لحضور *حفل تكريم المشاركين في ورشة «مفاتيح التوظيف 2»*، احتفاءً بكل من أسهم في نجاحها.\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 7:00 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\n" + E.key + " جهّزنا لكم مفتاحًا خاصًا باسمكم، افتحوا به دعوتكم وأكّدوا حضوركم:\n{الرابط}\n\nحضوركم يشرّفنا ويكمّل فرحتنا " + E.heart,
-    tplRemind: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nمفتاح دعوتكم لحفل تكريم «مفاتيح التوظيف 2» ما زال بانتظاركم " + E.key + "\nيسعدنا أن نعرف إن كنتم معنا، لنجهّز مكانكم:\n{الرابط}\n\nالجمعة 8 يناير 2027، الساعة 7:00 مساءً، قاعة الحوراء للمناسبات",
-    tplFinal: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nنذكّركم بموعدنا في حفل تكريم «مفاتيح التوظيف 2»:\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 7:00 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\nبطاقة دعوتكم وتفاصيل الحفل:\n{الرابط}\n\nبانتظاركم " + E.heart
+    tpl: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nتتشرف خيرية العوامية وجمعية تنمية الموارد البشرية بدعوتكم لحضور *لقاء تكريم المشاركين في ورشة «مفاتيح التوظيف 2»*، احتفاءً بكل من أسهم في نجاحها.\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 1:30 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\n" + E.key + " جهّزنا لكم مفتاحًا خاصًا باسمكم، افتحوا به دعوتكم وأكّدوا حضوركم:\n{الرابط}\n\nحضوركم يشرّفنا ويكمّل فرحتنا " + E.heart,
+    tplRemind: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nمفتاح دعوتكم للقاء تكريم «مفاتيح التوظيف 2» ما زال بانتظاركم " + E.key + "\nيسعدنا أن نعرف إن كنتم معنا، لنجهّز مكانكم:\n{الرابط}\n\nالجمعة 8 يناير 2027، الساعة 1:30 مساءً، قاعة الحوراء للمناسبات",
+    tplFinal: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nنذكّركم بموعدنا في لقاء تكريم «مفاتيح التوظيف 2»:\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 1:30 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\nبطاقة دعوتكم وتفاصيل اللقاء:\n{الرابط}\n\nبانتظاركم " + E.heart
   };
-  var TPLS = [["tpl", "الدعوة"], ["tplRemind", "تذكير لمن لم يرد"], ["tplFinal", "تذكير قبل الحفل للمؤكدين"]];
+  var TPLS = [["tpl", "الدعوة"], ["tplRemind", "تذكير لمن لم يرد"], ["tplFinal", "تذكير قبل اللقاء للمؤكدين"]];
   function tplOf(k){ return EV[k] || DEF[k]; }
 
   function phone(p){ p = String(p == null ? "" : p).replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "").replace(/^00/, "");
@@ -191,7 +191,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
     if(!window.XLSX) return toast("أداة Excel ما اكتملت. حاول بعد لحظات.");
     var R = [["م", "اللقب", "الاسم", "التصنيف", "رقم الجوال", "الحالة", "وقت الرد", "كلمة الضيف", "الرابط"]].concat(guests().map(function(g){ return [g.no, g.title, g.name, g.cat || "", g.phone || "", ST[state(g)], when(g.respondedAt), g.note || "", link(g.id)]; }));
     var ws = XLSX.utils.aoa_to_sheet(R), wb = XLSX.utils.book_new(); ws["!cols"] = [5, 12, 40, 14, 14, 20, 20, 40, 44].map(function(w){ return { wch: w }; }); wb.Workbook = { Views: [{ RTL: true }] };
-    XLSX.utils.book_append_sheet(wb, ws, "الردود"); XLSX.writeFile(wb, "ردود دعوات حفل التكريم.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "الردود"); XLSX.writeFile(wb, "ردود دعوات لقاء أصحاب المفاتيح.xlsx");
   }
   function copy(t, ok){ return navigator.clipboard.writeText(t).then(function(){ toast(ok); }, function(){ window.prompt("انسخ النص:", t); }); }
   // ===== واتساب: api.whatsapp.com يحافظ على الرموز (wa.me يحوّلها إلى «؟») — والصورة تُنسخ وتُلصق لأن واتساب لا يقبل إرفاقها من رابط =====
@@ -263,7 +263,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   firebase.auth().onAuthStateChanged(function(u){
     subs.forEach(function(f){ f(); }); subs = []; got = {}; loaded = false; user = u;
     if(!u) return gate('سجّل دخولك في <a href="/Login/">بوابة زارة</a>، ثم افتح الصفحة من نفس المتصفح.');
-    function on(col, put){ subs.push(db.collection(col).where("ev", "==", T.EV).onSnapshot(function(s){ var o = {}; s.forEach(function(d){ o[d.id] = d.data(); }); put(o); got[col] = 1; if(got.rsvpGuests && got.rsvpPrivate){ loaded = true; render(); } }, function(){ gate("حسابك ما له صلاحية «دعوات الحفل». اطلبها من مدير البوابة."); })); }
+    function on(col, put){ subs.push(db.collection(col).where("ev", "==", T.EV).onSnapshot(function(s){ var o = {}; s.forEach(function(d){ o[d.id] = d.data(); }); put(o); got[col] = 1; if(got.rsvpGuests && got.rsvpPrivate){ loaded = true; render(); } }, function(){ gate("حسابك ما له صلاحية «دعوات حفل التكريم». اطلبها من مدير البوابة."); })); }
     on("rsvpGuests", function(o){ pub = o; }); on("rsvpPrivate", function(o){ prv = o; });
     subs.push(db.collection("rsvpEvents").doc(T.EV).onSnapshot(function(d){ EV = d.data() || {}; if(ui.draft == null) render(); }, function(){}));
   });
