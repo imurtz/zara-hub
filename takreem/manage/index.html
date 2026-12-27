@@ -41,6 +41,10 @@ h1{font-size:23px;color:var(--teal);line-height:1.4}header p{color:var(--mut);fo
 .g q{display:block;font-size:14px;color:#6B4A07;quotes:"«" "»";overflow-wrap:anywhere}
 .st{font-size:13px;font-weight:500;border-radius:20px;padding:2px 11px;background:#EDF1F0;color:#4C5F5D;white-space:nowrap}
 .st.yes{background:var(--okb);color:var(--ok)}.st.no{background:var(--nob);color:var(--no)}.st.sent{background:#E5EEF7;color:#2C5A86}.st.open{background:#FFF1CC;color:#6B4A07}
+#next{position:sticky;top:8px;z-index:4}
+.next{box-shadow:0 10px 30px rgba(14,49,51,.35);background:var(--deep);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.next b{display:block}.next ol{margin:4px 0 0;padding-right:20px}.next.bad{background:#7A2D22}.next kbd{font:inherit;font-weight:700;background:rgba(255,255,255,.18);border-radius:6px;padding:1px 8px;direction:ltr;display:inline-block}
+a.btn{text-decoration:none;display:inline-block}
 .empty{padding:38px 18px;text-align:center;color:var(--mut)}.empty b{display:block;color:var(--teal);font-size:18px}.empty .bar{justify-content:center;margin-top:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .box{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px}
@@ -63,7 +67,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
 </div>
 <input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden>
 <dialog id="dlg"></dialog><div class="toast" id="toast" role="status"></div>
-<script src="/takreem/shared.js?v=2"></script>
+<script src="/takreem/shared.js?v=3"></script>
 <script>
 (function(){
   "use strict";
@@ -124,6 +128,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
     var h = "";
     if(DEMO) h += '<div class="warn">هذه نسخة تجريبية بأسماء وهمية. لا شيء هنا يُحفظ أو يُرسل.</div>';
     if(rulesOk === false) h += '<div class="warn"><b>الروابط لا تعمل للضيوف حتى الآن.</b> انشر ملف firestore.rules من Firebase أولًا. الإرسال موقوف إلى أن تُنشر القواعد.</div>';
+    h += '<div id="next">' + nextHtml() + '</div>';
     h += '<div class="stats">' + [["all", "المدعوون"], ["new", "لم تُرسل"], ["wait", "بانتظار الرد"], ["yes", "أكّدوا"], ["no", "اعتذروا"]].map(function(x){ return '<button data-f="' + x[0] + '" aria-pressed="' + (ui.f === x[0]) + '"><b>' + c[x[0]] + '</b><span>' + x[1] + '</span></button>'; }).join("") + '</div>';
     h += '<div class="tabs" role="tablist"><button role="tab" data-tab="guests" aria-selected="' + (ui.tab === "guests") + '">المدعوون</button><button role="tab" data-tab="msg" aria-selected="' + (ui.tab === "msg") + '">نص الرسائل</button></div>';
     h += ui.tab === "guests" ? '<div class="tools"><input class="in" id="q" type="search" placeholder="ابحث بالاسم أو الجوال" aria-label="بحث" value="' + esc(ui.q) + '"><select class="in" id="cat" aria-label="التصنيف"><option value="">كل التصنيفات</option>' + cats.map(function(k){ return '<option' + (k === ui.cat ? " selected" : "") + '>' + esc(k) + '</option>'; }).join("") + '</select></div><div class="list" id="list">' + rows(L) + '</div>' : msgTab(L);
@@ -135,9 +140,11 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
     var n = norm(ui.q), V = L.filter(function(g){ var s = state(g); if(ui.f === "wait" ? !(s === "sent" || s === "open") : ui.f !== "all" && s !== ui.f) return false; if(ui.cat && g.cat !== ui.cat) return false; return !n || norm(T.full(g)).indexOf(n) > -1 || String(g.phone || "").indexOf(n) > -1; });
     if(!V.length) return '<div class="empty">ما فيه أحد ضمن هذا الاختيار.</div>';
     return V.map(function(g){
-      var s = state(g), k = kindFor(g), lab = k === "tpl" ? "أرسل الدعوة" : k === "tplRemind" ? "أرسل تذكير" : "ذكّره بالموعد", why = !g.phone ? "بدون رقم جوال" : !g.title ? "حدّد اللقب أولًا" : "";
+      var s = state(g), k = kindFor(g), why = !g.phone ? "بدون رقم جوال" : !g.title ? "حدّد اللقب أولًا" : "", off = why || rulesOk === false ? " disabled" : "";
+      var btn = function(a, t, c, kk){ return '<button class="btn sm ' + (c || "") + '" data-a="' + a + '" data-id="' + g.id + '"' + (kk ? ' data-k="' + kk + '"' : "") + (a === "wa" ? off : "") + '>' + t + '</button>'; };
+      var acts = k === "tpl" ? btn("wa", "أرسل الدعوة", "wa", "tpl") : (s === "no" ? "" : btn("wa", k === "tplRemind" ? "أرسل تذكير" : "ذكّره بالموعد", "wa", k)) + btn("wa", "أعد الدعوة", "", "tpl") + (g.sentAt ? btn("unsend", "ألغِ الإرسال") : "");
       return '<div class="g"><span class="n">' + esc(g.no) + '</span><div><b>' + esc(T.full(g)) + '</b><small>' + esc(g.cat || "بدون تصنيف") + (g.phone ? ' · <bdi>' + esc(g.phone) + '</bdi>' : '') + (why ? ' · <span style="color:var(--no)">' + why + '</span>' : '') + (g.respondedAt ? ' · رد ' + when(g.respondedAt) : g.sentAt ? ' · أُرسلت ' + when(g.sentAt) : '') + '</small>' + (g.note ? '<q>' + esc(g.note) + '</q>' : '') + '</div><span class="st ' + s + '">' + ST[s] + '</span><div class="bar">' +
-        (s === "no" ? '' : '<button class="btn sm wa" data-a="wa" data-id="' + g.id + '"' + (why || rulesOk === false ? ' disabled' : '') + '>' + lab + '</button>') + '<button class="btn sm" data-a="copy" data-id="' + g.id + '"' + (rulesOk === false ? ' disabled' : '') + '>انسخ الرسالة</button><button class="btn sm" data-a="edit" data-id="' + g.id + '">المزيد</button></div></div>'; }).join("");
+        acts + btn("edit", "المزيد") + '</div></div>'; }).join("");
   }
   function msgTab(L){
     var g = L[0] || { id: "xxxxxxxxxx", title: "الأستاذ", name: "عبدالله بن محمد الخليفة", cat: "مدرب" };
@@ -150,7 +157,7 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
   function form(g){
     var n = !g; g = g || { title: "الأستاذ", name: "", phone: "", cat: "" };
     dlg.innerHTML = '<form method="dialog"><h2>' + (n ? "أضف مدعو" : "بيانات المدعو") + '</h2><label for="ft">اللقب</label><input class="in" id="ft" list="tl" value="' + esc(g.title) + '"><datalist id="tl">' + ["الأستاذ", "الأستاذة", "السادة", "المهندس", "المهندسة", "الدكتور", "الدكتورة", "الشيخ", "السيد"].map(function(t){ return '<option value="' + t + '">'; }).join("") + '</datalist><label for="fn">الاسم كما يظهر في الدعوة</label><input class="in" id="fn" required maxlength="120" value="' + esc(g.name) + '"><label for="fp">رقم الجوال</label><input class="in" id="fp" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX" value="' + esc(g.phone) + '"><label for="fc">التصنيف</label><input class="in" id="fc" value="' + esc(g.cat) + '">' +
-      (n ? '' : '<label for="fs">الرد (لو أبلغكم بالهاتف)</label><select class="in" id="fs">' + [["", "لم يرد"], ["yes", "أكّد الحضور"], ["no", "اعتذر"]].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === (g.status || "") ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select>') + '<p class="hint" id="fe" style="color:var(--no)" role="alert"></p><div class="bar"><button class="btn p" value="ok">احفظ</button><button class="btn" value="x" formnovalidate>إلغاء</button>' + (n ? '' : '<button type="button" class="btn" data-a="img" data-id="' + g.id + '">بطاقة الدعوة</button><button type="button" class="btn" data-a="link" data-id="' + g.id + '">انسخ الرابط</button><button type="button" class="btn del" data-a="del" data-id="' + g.id + '">احذف</button>') + '</div></form>';
+      (n ? '' : '<label for="fs">الرد (لو أبلغكم بالهاتف)</label><select class="in" id="fs">' + [["", "لم يرد"], ["yes", "أكّد الحضور"], ["no", "اعتذر"]].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === (g.status || "") ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select>') + '<p class="hint" id="fe" style="color:var(--no)" role="alert"></p><div class="bar"><button class="btn p" value="ok">احفظ</button><button class="btn" value="x" formnovalidate>إلغاء</button>' + (n ? '' : '<button type="button" class="btn" data-a="img" data-id="' + g.id + '">صورة الدعوة</button><button type="button" class="btn" data-a="copy" data-k="tpl" data-id="' + g.id + '">انسخ الرسالة</button><button type="button" class="btn" data-a="link" data-id="' + g.id + '">انسخ الرابط</button><button type="button" class="btn" data-a="zero" data-id="' + g.id + '">صفّر السجل</button><button type="button" class="btn del" data-a="del" data-id="' + g.id + '">احذف</button>') + '</div></form>';
     dlg.showModal();
     dlg.querySelector("form").onsubmit = function(e){
       if(e.submitter && e.submitter.value === "x") return; e.preventDefault();
@@ -187,6 +194,33 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
     XLSX.utils.book_append_sheet(wb, ws, "الردود"); XLSX.writeFile(wb, "ردود دعوات حفل التكريم.xlsx");
   }
   function copy(t, ok){ return navigator.clipboard.writeText(t).then(function(){ toast(ok); }, function(){ window.prompt("انسخ النص:", t); }); }
+  // ===== واتساب: api.whatsapp.com يحافظ على الرموز (wa.me يحوّلها إلى «؟») — والصورة تُنسخ وتُلصق لأن واتساب لا يقبل إرفاقها من رابط =====
+  var MOB = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), MAC = /Mac/.test(navigator.platform), nx = null;
+  function waUrl(g, k){ return "https://api.whatsapp.com/send?phone=966" + g.phone.slice(1) + "&text=" + encodeURIComponent(msg(g, k)); }
+  function copyImg(g){ // الصورة تُسلَّم كوعد حتى يبقى النسخ ضمن ضغطة المستخدم
+    if(!navigator.clipboard || !window.ClipboardItem) return Promise.reject(new Error("clipboard"));
+    return navigator.clipboard.write([new ClipboardItem({ "image/png": T.cardBlob(g, "image/png") })]);
+  }
+  function shareImg(g){
+    return T.cardBlob(g).then(function(b){ var f = new File([b], T.cardName(g), { type: "image/jpeg" }); if(navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }); return T.saveCard(g); });
+  }
+  function nextHtml(){
+    if(!nx) return ""; var g = nx.g, n = esc(T.full(g)), id = ' data-id="' + g.id + '"', t;
+    if(nx.st === "wait") t = '<div><b>نجهّز صورة دعوة ' + n + '…</b></div>';
+    else if(MOB) t = '<div><b>أرسل صورة الدعوة إلى ' + n + '</b>بعد إرسال الرسالة، اضغط «شارك الصورة» واختر واتساب ثم اسمه.</div><div class="bar"><button class="btn" data-a="shimg"' + id + '>شارك الصورة</button>';
+    else if(nx.st === "ok") t = '<div><b>صورة دعوة ' + n + ' منسوخة</b>في المحادثة المفتوحة:<ol><li>اضغط <kbd>' + (MAC ? "⌘ V" : "Ctrl V") + '</kbd> لتظهر الصورة.</li><li>أرسل الصورة والرسالة.</li></ol></div><div class="bar">';
+    else t = '<div><b>ما انتسخت صورة ' + n + '</b>نزّلها واسحبها إلى المحادثة.</div><div class="bar"><button class="btn" data-a="dl"' + id + '>نزّل الصورة</button>';
+    if(nx.st !== "wait") t += (nx.url && !MOB ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(nx.url) + '">افتح المحادثة</a>' : '') + '<button class="btn" data-a="unsend"' + id + '>ما أرسلتها، ألغِ</button><button class="btn" data-a="nxclose">تم</button></div>';
+    return '<div class="next' + (nx.st === "bad" && !MOB ? " bad" : "") + '" role="status">' + t + '</div>';
+  }
+  function setNext(o){ nx = o; var e = document.getElementById("next"); if(e) e.innerHTML = nextHtml(); }
+  function sendWa(g, k){
+    var u = waUrl(g, k), go = function(){ if(!DEMO) window.open(u, "_blank"); sent(g); };
+    if(k !== "tpl"){ setNext(null); return go(); }
+    if(MOB){ go(); return setNext({ g: g, st: "ok", url: u }); }
+    setNext({ g: g, st: "wait" });
+    copyImg(g).then(function(){ return "ok"; }, function(e){ console.warn(e); return "bad"; }).then(function(st){ go(); setNext({ g: g, st: st, url: u }); });
+  }
   function sent(g){ save(g.id, null, { sentAt: Date.now(), sentCount: (g.sentCount || 0) + 1, sentBy: (user && user.email) || "" }).catch(function(){}); }
 
   document.addEventListener("click", function(e){
@@ -197,11 +231,16 @@ dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-
     var g = d.id && guests().filter(function(x){ return x.id === d.id; })[0];
     if(d.a === "add") form(); if(d.a === "import") xl.click(); if(d.a === "export") exportXl();
     if(d.a === "edit" && g) form(g);
-    if(d.a === "wa" && g){ if(DEMO) return toast("نسخة تجريبية، الإرسال متوقف."); window.open("https://wa.me/966" + g.phone.slice(1) + "?text=" + encodeURIComponent(msg(g, kindFor(g))), "_blank"); sent(g); }
-    if(d.a === "copy" && g) copy(msg(g, kindFor(g)), "نُسخت رسالة " + T.full(g));
+    if(d.a === "wa" && g){ if(DEMO) toast("نسخة تجريبية، لن يُفتح واتساب."); sendWa(g, d.k || "tpl"); }
+    if(d.a === "unsend" && g) save(g.id, null, { sentAt: 0, sentCount: 0 }).then(function(){ setNext(null); toast("رجع " + T.full(g) + " إلى «لم تُرسل»"); }).catch(function(){});
+    if(d.a === "zero" && g && confirm("تصفير سجل " + T.full(g) + "؟ يُمسح الإرسال وفتح الدعوة والرد والكلمة، ويبقى رابطه نفسه.")) save(g.id, { status: "", note: "", openedAt: 0, respondedAt: 0 }, { sentAt: 0, sentCount: 0 }).then(function(){ dlg.close(); toast("صُفّر السجل، ورابطه يبدأ من الباب"); }).catch(function(){});
+    if(d.a === "nxclose") setNext(null);
+    if(d.a === "shimg" && g) shareImg(g).catch(function(x){ if(x && x.name !== "AbortError") toast("تعذّرت المشاركة. نزّل الصورة من «المزيد»."); });
+    if(d.a === "cpimg" && g) copyImg(g).then(function(){ toast("انتسخت الصورة"); }, function(){ toast("ما انتسخت الصورة. نزّلها بدل النسخ."); });
+    if(d.a === "copy" && g) copy(msg(g, d.k || kindFor(g)), "نُسخت رسالة " + T.full(g));
     if(d.a === "link" && g) copy(link(g.id), "نُسخ الرابط");
     if(d.a === "del" && g && confirm("حذف " + T.full(g) + "؟ رابطه يتوقف، ولا يمكن التراجع.")){ dlg.close(); if(DEMO){ delete pub[g.id]; delete prv[g.id]; render(); } else { var w = db.batch(); w.delete(db.collection("rsvpGuests").doc(g.id)); w.delete(db.collection("rsvpPrivate").doc(g.id)); w.commit().then(function(){ toast("حُذف المدعو"); }).catch(function(x){ try{ fail(x); }catch(_){} }); } }
-    if(d.a === "img" && g){ dlg.innerHTML = '<h2>بطاقة ' + esc(T.full(g)) + '</h2><img alt="بطاقة الدعوة"><div class="bar"><button class="btn p" data-a="dl" data-id="' + g.id + '">نزّل البطاقة</button><button class="btn" data-a="close">إغلاق</button></div>'; T.card(g).then(function(c){ var i = dlg.querySelector("img"); if(i) i.src = c.toDataURL("image/jpeg", .9); }).catch(function(){ toast("تعذّر تجهيز البطاقة. حاول مرة ثانية."); }); }
+    if(d.a === "img" && g){ dlg.innerHTML = '<h2>بطاقة ' + esc(T.full(g)) + '</h2><img alt="بطاقة الدعوة"><div class="bar"><button class="btn p" data-a="dl" data-id="' + g.id + '">نزّل الصورة</button><button class="btn" data-a="cpimg" data-id="' + g.id + '">انسخ الصورة</button><button class="btn" data-a="close">إغلاق</button></div>'; T.card(g).then(function(c){ var i = dlg.querySelector("img"); if(i) i.src = c.toDataURL("image/jpeg", .9); }).catch(function(){ toast("تعذّر تجهيز البطاقة. حاول مرة ثانية."); }); }
     if(d.a === "dl" && g) T.saveCard(g).catch(function(){ toast("تعذّر تنزيل البطاقة."); }); if(d.a === "close") dlg.close();
     if(d.a === "savetpl"){ var v = document.getElementById("tx").value.trim(); if(v.indexOf("{الرابط}") < 0) return toast("أضف المتغير {الرابط} حتى يقدر الضيف يرد."); var o = {}; o[ui.tpl] = v; ui.draft = null; saveEv(o, "حُفظ النص"); }
     if(d.a === "reset"){ ui.draft = DEF[ui.tpl]; render(); }
