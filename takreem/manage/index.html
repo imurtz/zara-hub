@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>دعوات حفل التكريم | بوابة زارة</title>
+<link rel="icon" href="/assets/favicon.png?v=4" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--deep:#0E3133;--teal:#17504F;--gold:#F3B52F;--bg:#F5F6F5;--ln:#DFE5E3;--ink:#1D2F2E;--mut:#5F7371;--ok:#1F7A4D;--okb:#E3F3EA;--no:#A63A2E;--nob:#FBEAE6;--wa:#157A3F}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.7}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 70px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:23px;color:var(--teal);line-height:1.4}header p{color:var(--mut);font-size:14px}
+.btn{border:1px solid var(--ln);background:#fff;border-radius:10px;padding:8px 14px;font-weight:500;cursor:pointer;color:var(--teal);white-space:nowrap}
+.btn:hover{border-color:var(--teal)}.btn.p{background:var(--teal);color:#fff;border-color:var(--teal)}.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.sm{padding:5px 10px;font-size:14px}.btn.del{color:var(--no)}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.warn{background:#FFF6E0;border:1px solid #EBD08C;border-radius:12px;padding:12px 14px;margin-bottom:14px;color:#6B4A07}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.stats button{border:0;background:none;padding:12px 8px;cursor:pointer;border-left:1px solid var(--ln);text-align:center}
+.stats button:last-child{border-left:0}.stats b{display:block;font-size:25px;line-height:1.3;color:var(--teal)}.stats span{font-size:13px;color:var(--mut)}
+.stats [aria-pressed=true]{background:var(--teal)}.stats [aria-pressed=true] *{color:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:14px}
+.tabs button{border:0;background:none;padding:9px 14px;cursor:pointer;color:var(--mut);font-weight:500;border-bottom:3px solid transparent}
+.tabs [aria-selected=true]{color:var(--teal);border-color:var(--gold);font-weight:700}
+.in{border:1px solid #C6D0CD;border-radius:10px;padding:8px 12px;background:#fff;width:100%}
+.tools{display:grid;grid-template-columns:1fr 190px;gap:8px;margin-bottom:10px}
+.list{background:#fff;border:1px solid var(--ln);border-radius:14px}
+.g{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--ln)}
+.g:last-child{border:0}.g .n{color:var(--mut);font-size:14px}.g b{font-weight:700;overflow-wrap:anywhere}.g small{color:var(--mut);font-size:13px;display:block}.g small bdi{direction:ltr;unicode-bidi:isolate}
+.g q{display:block;font-size:14px;color:#6B4A07;quotes:"«" "»";overflow-wrap:anywhere}
+.st{font-size:13px;font-weight:500;border-radius:20px;padding:2px 11px;background:#EDF1F0;color:#4C5F5D;white-space:nowrap}
+.st.yes{background:var(--okb);color:var(--ok)}.st.no{background:var(--nob);color:var(--no)}.st.sent{background:#E5EEF7;color:#2C5A86}.st.open{background:#FFF1CC;color:#6B4A07}
+.empty{padding:38px 18px;text-align:center;color:var(--mut)}.empty b{display:block;color:var(--teal);font-size:18px}.empty .bar{justify-content:center;margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.box{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px}
+.box label{display:block;font-weight:500;margin:10px 0 4px}.box label:first-child{margin-top:0}
+.box textarea{min-height:330px;resize:vertical;line-height:1.8}
+.hint{font-size:13px;color:var(--mut)}
+.bub{background:#E1F6D6;border-radius:14px 4px 14px 14px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.box h2{font-size:16px;color:var(--teal);margin-bottom:8px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(480px,calc(100vw - 28px));max-height:92vh;margin:auto;color:inherit;box-shadow:0 30px 80px rgba(14,49,51,.35)}
+dialog::backdrop{background:rgba(14,49,51,.55)}dialog h2{color:var(--teal);font-size:19px;margin-bottom:8px}
+dialog label{display:block;font-weight:500;margin:10px 0 4px}dialog .bar{margin-top:16px}dialog img{width:100%;border-radius:10px;aspect-ratio:4/5;background:#eee}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:12px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}.toast.on{opacity:1}
+@media (max-width:720px){.two,.tools{grid-template-columns:1fr}.g{grid-template-columns:26px minmax(0,1fr) auto}.g .bar{grid-column:2/4}.stats b{font-size:20px}.stats button{padding:10px 2px}.stats span{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1>دعوات حفل التكريم</h1><p>مفاتيح التوظيف 2، الجمعة 8 يناير 2027، 7:00 مساءً، قاعة الحوراء للمناسبات</p></div><div class="bar" id="top" hidden><button class="btn" data-a="add">أضف مدعو</button><button class="btn" data-a="import">ارفع كشف Excel</button><button class="btn" data-a="export">نزّل الردود</button></div></header>
+  <div id="app"><div class="box empty">جارٍ التحقق من الدخول…</div></div>
+</div>
+<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden>
+<dialog id="dlg"></dialog><div class="toast" id="toast" role="status"></div>
+<script src="/takreem/shared.js?v=2"></script>
+<script>
+(function(){
+  "use strict";
+  var T = window.Takreem, esc = T.esc, DEMO = new URLSearchParams(location.search).has("demo");
+  var app = document.getElementById("app"), dlg = document.getElementById("dlg"), xl = document.getElementById("xl");
+  var pub = {}, prv = {}, EV = {}, db = null, user = null, live = DEMO, rulesOk = null, loaded = false;
+  var ui = { tab: "guests", f: "all", cat: "", q: "", tpl: "tpl" };
+  // الرموز مكتوبة بأكوادها حتى لا تتحول إلى «؟» مهما كان ترميز الملف أو المحرر
+  var E = { cal: "\u{1F4C5}", clock: "\u{1F556}", pin: "\u{1F4CD}", key: "\u{1F511}", heart: "\u{1F49A}" };
+  var DEF = {
+    tpl: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nتتشرف خيرية العوامية وجمعية تنمية الموارد البشرية بدعوتكم لحضور *حفل تكريم المشاركين في ورشة «مفاتيح التوظيف 2»*، احتفاءً بكل من أسهم في نجاحها.\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 7:00 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\n" + E.key + " جهّزنا لكم مفتاحًا خاصًا باسمكم، افتحوا به دعوتكم وأكّدوا حضوركم:\n{الرابط}\n\nحضوركم يشرّفنا ويكمّل فرحتنا " + E.heart,
+    tplRemind: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nمفتاح دعوتكم لحفل تكريم «مفاتيح التوظيف 2» ما زال بانتظاركم " + E.key + "\nيسعدنا أن نعرف إن كنتم معنا، لنجهّز مكانكم:\n{الرابط}\n\nالجمعة 8 يناير 2027، الساعة 7:00 مساءً، قاعة الحوراء للمناسبات",
+    tplFinal: "السلام عليكم ورحمة الله وبركاته\n\n{اللقب} *{الاسم}*\nحيّاكم الله\n\nنذكّركم بموعدنا في حفل تكريم «مفاتيح التوظيف 2»:\n\n" + E.cal + " الجمعة 8 يناير 2027\n" + E.clock + " 7:00 مساءً\n" + E.pin + " قاعة الحوراء للمناسبات\n\nبطاقة دعوتكم وتفاصيل الحفل:\n{الرابط}\n\nبانتظاركم " + E.heart
+  };
+  var TPLS = [["tpl", "الدعوة"], ["tplRemind", "تذكير لمن لم يرد"], ["tplFinal", "تذكير قبل الحفل للمؤكدين"]];
+  function tplOf(k){ return EV[k] || DEF[k]; }
+
+  function phone(p){ p = String(p == null ? "" : p).replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "").replace(/^00/, "");
+    var m = /^(?:966|0)?(5\d{8})$/.exec(p); return m ? "0" + m[1] : ""; }
+  function norm(s){ return String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim(); }
+  function token(){ var A = "abcdefghjkmnpqrstuvwxyz23456789", o = "", b = new Uint8Array(1); while(o.length < 10){ crypto.getRandomValues(b); if(b[0] < 248) o += A[b[0] % 31]; } return o; }
+  function toast(t){ var e = document.getElementById("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("on"); }, 3200); }
+  function link(id){ return T.LINK + id; }
+  function msg(g, k){ return tplOf(k).replace(/\{اللقب\} ?/g, g.title ? g.title + " " : "").replace(/\{الاسم\}/g, g.name).replace(/\{التصنيف\}/g, g.cat || "").replace(/\{الرابط\}/g, link(g.id)); }
+  function guests(){ return Object.keys(pub).map(function(id){ return Object.assign({ id: id }, prv[id] || {}, pub[id]); }).sort(function(a, b){ return (a.no || 0) - (b.no || 0); }); }
+  function state(g){ return g.status || (g.openedAt ? "open" : g.sentAt ? "sent" : "new"); }
+  var ST = { yes: "أكّد الحضور", no: "اعتذر", open: "فتح الدعوة ولم يرد", sent: "أُرسلت", "new": "لم تُرسل" };
+  function kindFor(g){ return g.status === "yes" ? "tplFinal" : g.sentAt ? "tplRemind" : "tpl"; }
+  function when(ms){ return ms ? new Date(ms).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""; }
+
+  // ===== اللقب المقترح: من الكشف إن وُجد، وإلا من التصنيف والاسم الأول. الأسماء المشتركة تُترك للمراجعة =====
+  var FEM = " ابتهال روان زينب ماوي فاطمه هبه حوراء دانه رقيه وعد زهراء مريم ساره لجين لين الين ريم ريما شوق عاتقه ولاء حنان حور ايمان امل اسماء امنه بتول زينه سكينه شيماء غدير كوثر ليلي مني منال معصومه نرجس هدي ياسمين يمني جمانه خديجه سلمي عبير مها ندي نوره هاجر رباب ";
+  var BOTH = " نور صباح رضا اسراء وسام ضياء رجاء جهاد احسان ";
+  function guess(name, cat){ if(/راعي|رعاة|تشغيل|انتاج|إنتاج|جهة|شركة/.test(cat || "")) return "السادة"; var f = " " + norm(name).split(" ")[0] + " "; return BOTH.indexOf(f) > -1 ? "" : FEM.indexOf(f) > -1 ? "الأستاذة" : "الأستاذ"; }
+
+  // ===== الحفظ: الاسم والرد في rsvpGuests (يقرأه صاحب الرابط)، والجوال والتصنيف والإرسال في rsvpPrivate (للموظفين) =====
+  function save(id, a, b){
+    if(DEMO){ if(a) pub[id] = Object.assign({}, pub[id], a); if(b) prv[id] = Object.assign({}, prv[id], b); render(); return Promise.resolve(); }
+    var w = db.batch(); if(a) w.set(db.collection("rsvpGuests").doc(id), a, { merge: true }); if(b) w.set(db.collection("rsvpPrivate").doc(id), b, { merge: true });
+    return w.commit().catch(fail);
+  }
+  function addMany(rows){
+    var no = guests().reduce(function(m, g){ return Math.max(m, g.no || 0); }, 0), now = Date.now(), jobs = [], i;
+    var L = rows.map(function(r){ return { id: token(), a: { ev: T.EV, no: ++no, title: r.title || "", name: r.name, status: "", note: "", openedAt: 0, respondedAt: 0, createdAt: now }, b: { ev: T.EV, phone: r.phone || "", cat: r.cat || "", sentAt: 0, sentCount: 0, by: (user && user.email) || "" } }; });
+    if(DEMO){ L.forEach(function(x){ pub[x.id] = x.a; prv[x.id] = x.b; }); render(); return Promise.resolve(); }
+    for(i = 0; i < L.length; i += 200) (function(part){ var w = db.batch(); part.forEach(function(x){ w.set(db.collection("rsvpGuests").doc(x.id), x.a); w.set(db.collection("rsvpPrivate").doc(x.id), x.b); }); jobs.push(w.commit()); })(L.slice(i, i + 200));
+    return Promise.all(jobs);
+  }
+  function fail(e){ console.error(e); toast("تعذّر الحفظ. تأكد من الاتصال وصلاحية حسابك، ثم حاول مرة ثانية."); throw e; }
+
+  // ===== العرض =====
+  function render(){
+    if(!loaded) return;
+    var L = guests(), c = { all: L.length, "new": 0, wait: 0, yes: 0, no: 0 }, cats = [];
+    L.forEach(function(g){ var s = state(g); if(s === "sent" || s === "open") c.wait++; else c[s]++; if(g.cat && cats.indexOf(g.cat) < 0) cats.push(g.cat); });
+    document.getElementById("top").hidden = false;
+    var ae = document.activeElement, fid = ae && ae.id, pos = fid && ae.selectionStart;
+    var h = "";
+    if(DEMO) h += '<div class="warn">هذه نسخة تجريبية بأسماء وهمية. لا شيء هنا يُحفظ أو يُرسل.</div>';
+    if(rulesOk === false) h += '<div class="warn"><b>الروابط لا تعمل للضيوف حتى الآن.</b> انشر ملف firestore.rules من Firebase أولًا. الإرسال موقوف إلى أن تُنشر القواعد.</div>';
+    h += '<div class="stats">' + [["all", "المدعوون"], ["new", "لم تُرسل"], ["wait", "بانتظار الرد"], ["yes", "أكّدوا"], ["no", "اعتذروا"]].map(function(x){ return '<button data-f="' + x[0] + '" aria-pressed="' + (ui.f === x[0]) + '"><b>' + c[x[0]] + '</b><span>' + x[1] + '</span></button>'; }).join("") + '</div>';
+    h += '<div class="tabs" role="tablist"><button role="tab" data-tab="guests" aria-selected="' + (ui.tab === "guests") + '">المدعوون</button><button role="tab" data-tab="msg" aria-selected="' + (ui.tab === "msg") + '">نص الرسائل</button></div>';
+    h += ui.tab === "guests" ? '<div class="tools"><input class="in" id="q" type="search" placeholder="ابحث بالاسم أو الجوال" aria-label="بحث" value="' + esc(ui.q) + '"><select class="in" id="cat" aria-label="التصنيف"><option value="">كل التصنيفات</option>' + cats.map(function(k){ return '<option' + (k === ui.cat ? " selected" : "") + '>' + esc(k) + '</option>'; }).join("") + '</select></div><div class="list" id="list">' + rows(L) + '</div>' : msgTab(L);
+    app.innerHTML = h;
+    if(fid){ var n = document.getElementById(fid); if(n && app.contains(n)){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } }
+  }
+  function rows(L){
+    if(!L.length) return '<div class="empty"><b>ما فيه مدعوين بعد</b>ارفع كشف الحضور بصيغة Excel، ويتجهز لكل شخص رابطه ومفتاحه.<div class="bar"><button class="btn p" data-a="import">ارفع كشف Excel</button><button class="btn" data-a="add">أضف مدعو</button></div></div>';
+    var n = norm(ui.q), V = L.filter(function(g){ var s = state(g); if(ui.f === "wait" ? !(s === "sent" || s === "open") : ui.f !== "all" && s !== ui.f) return false; if(ui.cat && g.cat !== ui.cat) return false; return !n || norm(T.full(g)).indexOf(n) > -1 || String(g.phone || "").indexOf(n) > -1; });
+    if(!V.length) return '<div class="empty">ما فيه أحد ضمن هذا الاختيار.</div>';
+    return V.map(function(g){
+      var s = state(g), k = kindFor(g), lab = k === "tpl" ? "أرسل الدعوة" : k === "tplRemind" ? "أرسل تذكير" : "ذكّره بالموعد", why = !g.phone ? "بدون رقم جوال" : !g.title ? "حدّد اللقب أولًا" : "";
+      return '<div class="g"><span class="n">' + esc(g.no) + '</span><div><b>' + esc(T.full(g)) + '</b><small>' + esc(g.cat || "بدون تصنيف") + (g.phone ? ' · <bdi>' + esc(g.phone) + '</bdi>' : '') + (why ? ' · <span style="color:var(--no)">' + why + '</span>' : '') + (g.respondedAt ? ' · رد ' + when(g.respondedAt) : g.sentAt ? ' · أُرسلت ' + when(g.sentAt) : '') + '</small>' + (g.note ? '<q>' + esc(g.note) + '</q>' : '') + '</div><span class="st ' + s + '">' + ST[s] + '</span><div class="bar">' +
+        (s === "no" ? '' : '<button class="btn sm wa" data-a="wa" data-id="' + g.id + '"' + (why || rulesOk === false ? ' disabled' : '') + '>' + lab + '</button>') + '<button class="btn sm" data-a="copy" data-id="' + g.id + '"' + (rulesOk === false ? ' disabled' : '') + '>انسخ الرسالة</button><button class="btn sm" data-a="edit" data-id="' + g.id + '">المزيد</button></div></div>'; }).join("");
+  }
+  function msgTab(L){
+    var g = L[0] || { id: "xxxxxxxxxx", title: "الأستاذ", name: "عبدالله بن محمد الخليفة", cat: "مدرب" };
+    return '<div class="two"><div class="box"><label for="which">الرسالة</label><select class="in" id="which">' + TPLS.map(function(t){ return '<option value="' + t[0] + '"' + (t[0] === ui.tpl ? " selected" : "") + '>' + t[1] + '</option>'; }).join("") + '</select><label for="tx">النص</label><textarea class="in" id="tx">' + esc(ui.draft != null ? ui.draft : tplOf(ui.tpl)) + '</textarea><p class="hint">المتغيرات تتبدّل لكل شخص. اضغط لإضافتها:</p><div class="bar">' + ["{اللقب}", "{الاسم}", "{التصنيف}", "{الرابط}"].map(function(v){ return '<button class="btn sm" data-v="' + v + '">' + v + '</button>'; }).join("") + '</div><div class="bar" style="margin-top:14px"><button class="btn p" data-a="savetpl">احفظ النص</button><button class="btn" data-a="reset">ارجع للنص الأصلي</button></div></div>' +
+      '<div><div class="box"><h2>كما تصل إلى ' + esc(T.full(g)) + '</h2><div class="bub" id="bub">' + esc(preview(g)) + '</div></div><div class="box" style="margin-top:14px"><label for="map">رابط موقع القاعة على الخريطة</label><input class="in" id="map" dir="ltr" placeholder="https://maps.app.goo.gl/..." value="' + esc(EV.mapUrl || "") + '"><p class="hint">يظهر زر «موقع القاعة» للضيف بعد تأكيد حضوره. اتركه فارغًا لإخفاء الزر.</p><div class="bar" style="margin-top:8px"><button class="btn" data-a="savemap">احفظ الموقع</button></div></div></div></div>';
+  }
+  function preview(g){ var old = EV[ui.tpl], r; if(ui.draft != null) EV[ui.tpl] = ui.draft; r = msg(g, ui.tpl); EV[ui.tpl] = old; return r; }
+  function saveEv(o, ok){ Object.assign(EV, o); if(DEMO){ render(); toast(ok); return; } db.collection("rsvpEvents").doc(T.EV).set(o, { merge: true }).then(function(){ toast(ok); }).catch(function(e){ fail(e); }); }
+
+  function form(g){
+    var n = !g; g = g || { title: "الأستاذ", name: "", phone: "", cat: "" };
+    dlg.innerHTML = '<form method="dialog"><h2>' + (n ? "أضف مدعو" : "بيانات المدعو") + '</h2><label for="ft">اللقب</label><input class="in" id="ft" list="tl" value="' + esc(g.title) + '"><datalist id="tl">' + ["الأستاذ", "الأستاذة", "السادة", "المهندس", "المهندسة", "الدكتور", "الدكتورة", "الشيخ", "السيد"].map(function(t){ return '<option value="' + t + '">'; }).join("") + '</datalist><label for="fn">الاسم كما يظهر في الدعوة</label><input class="in" id="fn" required maxlength="120" value="' + esc(g.name) + '"><label for="fp">رقم الجوال</label><input class="in" id="fp" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX" value="' + esc(g.phone) + '"><label for="fc">التصنيف</label><input class="in" id="fc" value="' + esc(g.cat) + '">' +
+      (n ? '' : '<label for="fs">الرد (لو أبلغكم بالهاتف)</label><select class="in" id="fs">' + [["", "لم يرد"], ["yes", "أكّد الحضور"], ["no", "اعتذر"]].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === (g.status || "") ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select>') + '<p class="hint" id="fe" style="color:var(--no)" role="alert"></p><div class="bar"><button class="btn p" value="ok">احفظ</button><button class="btn" value="x" formnovalidate>إلغاء</button>' + (n ? '' : '<button type="button" class="btn" data-a="img" data-id="' + g.id + '">بطاقة الدعوة</button><button type="button" class="btn" data-a="link" data-id="' + g.id + '">انسخ الرابط</button><button type="button" class="btn del" data-a="del" data-id="' + g.id + '">احذف</button>') + '</div></form>';
+    dlg.showModal();
+    dlg.querySelector("form").onsubmit = function(e){
+      if(e.submitter && e.submitter.value === "x") return; e.preventDefault();
+      var v = function(i){ return document.getElementById(i).value.trim(); }, p = phone(v("fp")), er = document.getElementById("fe");
+      if(!v("fn")) return er.textContent = "اكتب الاسم."; if(v("fp") && !p) return er.textContent = "رقم الجوال غير صحيح. اكتبه بصيغة 05XXXXXXXX.";
+      if(n) addMany([{ title: v("ft"), name: v("fn"), phone: p, cat: v("fc") }]).then(function(){ dlg.close(); toast("أُضيف المدعو"); }).catch(function(x){ try{ fail(x); }catch(_){} });
+      else { var a = { title: v("ft"), name: v("fn") }, s = v("fs"); if(s !== (g.status || "")){ a.status = s; a.respondedAt = s ? Date.now() : 0; } save(g.id, a, { phone: p, cat: v("fc") }).then(function(){ dlg.close(); toast("حُفظت البيانات"); }).catch(function(){}); }
+    };
+  }
+
+  // ===== الكشف: يتعرّف على الأعمدة من عناوينها، ويتجاهل من سبق إضافته =====
+  xl.onchange = function(){
+    var f = xl.files[0]; xl.value = ""; if(!f) return; if(!window.XLSX) return toast("أداة قراءة Excel ما اكتملت. حاول بعد لحظات.");
+    f.arrayBuffer().then(function(b){
+      var wb = XLSX.read(b), out = [], seen = {}, dup = 0;
+      guests().forEach(function(g){ seen[norm(g.name)] = 1; });
+      wb.SheetNames.forEach(function(sn){
+        var R = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: "" }), hi = -1, col = {};
+        for(var i = 0; i < Math.min(R.length, 25) && hi < 0; i++){ col = {}; R[i].forEach(function(c, j){ c = norm(c); if(col.name == null && /^(الاسم|اسم)( |$)/.test(c)) col.name = j; else if(/جوال|تواصل|هاتف/.test(c)) col.phone = j; else if(/تصنيف|الفيه/.test(c)) col.cat = j; else if(/لقب/.test(c)) col.title = j; }); if(col.name != null) hi = i; }
+        if(hi < 0) return;
+        R.slice(hi + 1).forEach(function(r){ var get = function(k){ return col[k] == null ? "" : String(r[col[k]] || "").replace(/\s+/g, " ").trim(); }, n = get("name"); if(!n) return; var k = norm(n); if(seen[k]){ dup++; return; } seen[k] = 1; out.push({ name: n, phone: phone(get("phone")), cat: get("cat"), title: get("title") || guess(n, get("cat")) }); });
+      });
+      if(!out.length) return toast(dup ? "كل الأسماء في الكشف مضافة من قبل." : "ما لقيت عمود «الاسم» في الملف.");
+      var noP = out.filter(function(x){ return !x.phone; }).length, noT = out.filter(function(x){ return !x.title; });
+      dlg.innerHTML = '<form method="dialog"><h2>إضافة ' + out.length + ' مدعو</h2><p>لكل واحد منهم رابط ومفتاح خاص.</p><ul style="padding-right:20px;margin-top:8px">' + (dup ? '<li>' + dup + ' مكرر أو مضاف من قبل، لن يُضاف مرة ثانية.</li>' : '') + (noP ? '<li>' + noP + ' بدون رقم جوال. تقدر تضيفه لاحقًا.</li>' : '') + (noT.length ? '<li>يحتاج تحديد اللقب: ' + noT.map(function(x){ return esc(x.name); }).join("، ") + '</li>' : '') + '<li>الألقاب مقترحة من الأسماء والتصنيف. راجعها قبل الإرسال.</li></ul><div class="bar"><button class="btn p" value="ok">أضفهم</button><button class="btn" value="x">إلغاء</button></div></form>';
+      dlg.showModal();
+      dlg.querySelector("form").onsubmit = function(e){ if(e.submitter && e.submitter.value === "x") return; e.preventDefault(); e.submitter.disabled = true; addMany(out).then(function(){ dlg.close(); toast("أُضيف " + out.length + " مدعو"); }).catch(function(x){ e.submitter.disabled = false; try{ fail(x); }catch(_){} }); };
+    }).catch(function(e){ console.error(e); toast("تعذّر قراءة الملف. تأكد أنه بصيغة Excel."); });
+  };
+  function exportXl(){
+    if(!window.XLSX) return toast("أداة Excel ما اكتملت. حاول بعد لحظات.");
+    var R = [["م", "اللقب", "الاسم", "التصنيف", "رقم الجوال", "الحالة", "وقت الرد", "كلمة الضيف", "الرابط"]].concat(guests().map(function(g){ return [g.no, g.title, g.name, g.cat || "", g.phone || "", ST[state(g)], when(g.respondedAt), g.note || "", link(g.id)]; }));
+    var ws = XLSX.utils.aoa_to_sheet(R), wb = XLSX.utils.book_new(); ws["!cols"] = [5, 12, 40, 14, 14, 20, 20, 40, 44].map(function(w){ return { wch: w }; }); wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(wb, ws, "الردود"); XLSX.writeFile(wb, "ردود دعوات حفل التكريم.xlsx");
+  }
+  function copy(t, ok){ return navigator.clipboard.writeText(t).then(function(){ toast(ok); }, function(){ window.prompt("انسخ النص:", t); }); }
+  function sent(g){ save(g.id, null, { sentAt: Date.now(), sentCount: (g.sentCount || 0) + 1, sentBy: (user && user.email) || "" }).catch(function(){}); }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return; var d = b.dataset;
+    if(d.f){ ui.f = d.f; ui.tab = "guests"; return render(); }
+    if(d.tab){ ui.tab = d.tab; ui.draft = null; return render(); }
+    if(d.v){ var t = document.getElementById("tx"); t.setRangeText(d.v, t.selectionStart, t.selectionEnd, "end"); t.focus(); t.dispatchEvent(new Event("input", { bubbles: true })); return; }
+    var g = d.id && guests().filter(function(x){ return x.id === d.id; })[0];
+    if(d.a === "add") form(); if(d.a === "import") xl.click(); if(d.a === "export") exportXl();
+    if(d.a === "edit" && g) form(g);
+    if(d.a === "wa" && g){ if(DEMO) return toast("نسخة تجريبية، الإرسال متوقف."); window.open("https://wa.me/966" + g.phone.slice(1) + "?text=" + encodeURIComponent(msg(g, kindFor(g))), "_blank"); sent(g); }
+    if(d.a === "copy" && g) copy(msg(g, kindFor(g)), "نُسخت رسالة " + T.full(g));
+    if(d.a === "link" && g) copy(link(g.id), "نُسخ الرابط");
+    if(d.a === "del" && g && confirm("حذف " + T.full(g) + "؟ رابطه يتوقف، ولا يمكن التراجع.")){ dlg.close(); if(DEMO){ delete pub[g.id]; delete prv[g.id]; render(); } else { var w = db.batch(); w.delete(db.collection("rsvpGuests").doc(g.id)); w.delete(db.collection("rsvpPrivate").doc(g.id)); w.commit().then(function(){ toast("حُذف المدعو"); }).catch(function(x){ try{ fail(x); }catch(_){} }); } }
+    if(d.a === "img" && g){ dlg.innerHTML = '<h2>بطاقة ' + esc(T.full(g)) + '</h2><img alt="بطاقة الدعوة"><div class="bar"><button class="btn p" data-a="dl" data-id="' + g.id + '">نزّل البطاقة</button><button class="btn" data-a="close">إغلاق</button></div>'; T.card(g).then(function(c){ var i = dlg.querySelector("img"); if(i) i.src = c.toDataURL("image/jpeg", .9); }).catch(function(){ toast("تعذّر تجهيز البطاقة. حاول مرة ثانية."); }); }
+    if(d.a === "dl" && g) T.saveCard(g).catch(function(){ toast("تعذّر تنزيل البطاقة."); }); if(d.a === "close") dlg.close();
+    if(d.a === "savetpl"){ var v = document.getElementById("tx").value.trim(); if(v.indexOf("{الرابط}") < 0) return toast("أضف المتغير {الرابط} حتى يقدر الضيف يرد."); var o = {}; o[ui.tpl] = v; ui.draft = null; saveEv(o, "حُفظ النص"); }
+    if(d.a === "reset"){ ui.draft = DEF[ui.tpl]; render(); }
+    if(d.a === "savemap"){ var u = document.getElementById("map").value.trim(); if(u && !/^https:\/\/\S+$/.test(u)) return toast("الرابط لازم يبدأ بـ https://"); saveEv({ mapUrl: u }, "حُفظ الموقع"); }
+  });
+  app.addEventListener("input", function(e){ var i = e.target.id; if(i === "q"){ ui.q = e.target.value; document.getElementById("list").innerHTML = rows(guests()); } if(i === "tx"){ ui.draft = e.target.value; document.getElementById("bub").textContent = preview(guests()[0] || { id: "xxxxxxxxxx", title: "الأستاذ", name: "عبدالله بن محمد الخليفة", cat: "مدرب" }); } });
+  app.addEventListener("change", function(e){ var i = e.target.id; if(i === "cat"){ ui.cat = e.target.value; render(); } if(i === "which"){ ui.tpl = e.target.value; ui.draft = null; render(); } });
+
+  if(DEMO){
+    var now = Date.now(); [["الأستاذ", "عبدالله بن محمد الخليفة", "مدرب", "yes", "شكرًا لكم، أعتز بالمشاركة معكم"], ["الأستاذة", "سارة أحمد المثال", "مدرب", "open", ""], ["السادة", "مؤسسة المثال للضيافة", "راعي", "sent", ""], ["الأستاذ", "خالد سالم التجربة", "ممثل", "no", ""], ["", "نور علي التجربة", "مدرب", "", ""], ["الأستاذة", "منى حسن المثال", "موظف", "", ""]].forEach(function(r, i){
+      var id = "demo" + i; pub[id] = { no: i + 1, title: r[0], name: r[1], status: /yes|no/.test(r[3]) ? r[3] : "", note: r[4], openedAt: /yes|no|open/.test(r[3]) ? now : 0, respondedAt: /yes|no/.test(r[3]) ? now : 0 }; prv[id] = { phone: "050000000" + i, cat: r[2], sentAt: r[3] ? now : 0 }; });
+    loaded = true; return render();
+  }
+  function gate(t){ document.getElementById("top").hidden = true; app.innerHTML = '<div class="box empty"><b>هذه الصفحة لفريق الجمعية</b>' + t + '</div>'; }
+  firebase.initializeApp({ apiKey: T.KEY, authDomain: "awamia-zara.firebaseapp.com", projectId: "awamia-zara", storageBucket: "awamia-zara.firebasestorage.app", messagingSenderId: "544481222945", appId: "1:544481222945:web:f5c2ae0bd54b0393135e60" });
+  db = firebase.firestore();
+  // فحص من منظور الضيف: هل القواعد المنشورة تسمح بفتح الرابط؟ (404 = مسموح والسجل غير موجود)
+  fetch(T.BASE + "rsvpGuests/check?key=" + T.KEY).then(function(r){ rulesOk = r.status === 404 || r.ok ? true : r.status === 403 ? false : null; render(); }).catch(function(){});
+  var got = {}, subs = [];
+  firebase.auth().onAuthStateChanged(function(u){
+    subs.forEach(function(f){ f(); }); subs = []; got = {}; loaded = false; user = u;
+    if(!u) return gate('سجّل دخولك في <a href="/Login/">بوابة زارة</a>، ثم افتح الصفحة من نفس المتصفح.');
+    function on(col, put){ subs.push(db.collection(col).where("ev", "==", T.EV).onSnapshot(function(s){ var o = {}; s.forEach(function(d){ o[d.id] = d.data(); }); put(o); got[col] = 1; if(got.rsvpGuests && got.rsvpPrivate){ loaded = true; render(); } }, function(){ gate("حسابك ما له صلاحية «دعوات الحفل». اطلبها من مدير البوابة."); })); }
+    on("rsvpGuests", function(o){ pub = o; }); on("rsvpPrivate", function(o){ prv = o; });
+    subs.push(db.collection("rsvpEvents").doc(T.EV).onSnapshot(function(d){ EV = d.data() || {}; if(ui.draft == null) render(); }, function(){}));
+  });
+})();
+</script>
+</body>
+</html>
