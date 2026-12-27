@@ -39,9 +39,11 @@
       return c;
     });
   };
+  T.cardBlob = function(g, type){ return T.card(g).then(function(c){ return new Promise(function(ok, no){ c.toBlob(function(b){ b ? ok(b) : no(new Error("blob")); }, type || "image/jpeg", .93); }); }); };
+  T.cardName = function(g){ return "دعوة " + T.full(g).replace(/[\\/:*?"<>|()]/g, "") + ".jpg"; };
   T.saveCard = function(g){
-    return T.card(g).then(function(c){ return new Promise(function(ok){ c.toBlob(ok, "image/jpeg", .93); }); }).then(function(b){
-      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "دعوة " + T.full(g).replace(/[\\/:*?"<>|()]/g, "") + ".jpg";
+    return T.cardBlob(g).then(function(b){
+      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = T.cardName(g);
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
     });
   };
