@@ -8,7 +8,8 @@
    ===================================================================== */
 (function(){
   "use strict";
-  var BASE = "/Login/d27/";
+  // يمكن توجيهه لنسخة تجريبية (مثلاً فرع على GitHub) قبل الدمج: window.D27_BASE
+  var BASE = window.D27_BASE || "/Login/d27/";
   var START_2027 = "2027-01-01";
   var HOST = function(){ return window.D27Host || {}; };
 
@@ -145,6 +146,7 @@
       var code = (src.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/) || [,""])[1];
       var Comp = new Function("DCLogic", code + "\n;return Component;")(function DCLogic(p){ this.props = p || {}; });
       var size = props.$preview || { width: 1080, height: 1350 };
+      if(BASE !== "/Login/d27/"){ styles = styles.split("/Login/d27/").join(BASE); xdc = xdc.split("/Login/d27/").join(BASE); }
       var o = { styles: styles, body: xdc, props: props, Comp: Comp, W: size.width, H: size.height };
       _cache[t.file] = o;
       return o;
