@@ -14,24 +14,6 @@
   T.esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   T.full = function(g){ return ((g.title ? g.title + " " : "") + (g.name || "")).trim(); };
 
-  // ===== المفتاح: أسنانه ورأسه من رمز الضيف، فما يتشابه مفتاحان =====
-  T.keySvg = function(token, id){
-    var h = 2166136261, s = String(token || "zara"), i, r = [];
-    for(i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    for(i = 0; i < 9; i++){ h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; r.push(h); }
-    var teeth = "", x = 66;
-    for(i = 0; i < 5; i++){ var d = 9 + (r[i] % 4) * 5; teeth += '<rect x="' + x + '" y="' + (22 + i * 13) + '" width="' + d + '" height="9.5" rx="2"/>'; }
-    var bows = [
-      '<path fill-rule="evenodd" d="M60 122a36 36 0 1 1 0 72 36 36 0 0 1 0-72zm0 17a19 19 0 1 0 0 38 19 19 0 0 0 0-38z"/>',
-      '<path fill-rule="evenodd" d="M60 120l38 38-38 38-38-38zm0 23l-15 15 15 15 15-15z"/>',
-      '<path fill-rule="evenodd" d="M42 122h36a18 18 0 0 1 18 18v36a18 18 0 0 1-18 18H42a18 18 0 0 1-18-18v-36a18 18 0 0 1 18-18zm5 17a7 7 0 0 0-7 7v24a7 7 0 0 0 7 7h26a7 7 0 0 0 7-7v-24a7 7 0 0 0-7-7z"/>',
-      '<path fill-rule="evenodd" d="M60 120c12 0 18 7 18 16 9-2 18 5 18 16s-8 18-18 17c0 12-8 25-18 25s-18-13-18-25c-10 1-18-6-18-17s9-18 18-16c0-9 6-16 18-16zm0 24a13 13 0 1 0 0 26 13 13 0 0 0 0-26z"/>'
-    ];
-    var gid = "kg" + (id || "0");
-    return '<svg viewBox="0 0 120 204" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBD987"/><stop offset=".5" stop-color="#F3B52F"/><stop offset="1" stop-color="#C98A1C"/></linearGradient></defs>' +
-      '<g fill="url(#' + gid + ')"><rect x="54" y="10" width="13" height="116" rx="5"/>' + teeth + '<rect x="45" y="106" width="31" height="9" rx="3"/>' + bows[r[6] % bows.length] + '</g></svg>';
-  };
-
   // ===== بطاقة الدعوة: التصميم المعتمد ومكتوب عليه اللقب والاسم مكان السطر المنقّط =====
   var bg = null;
   function loadBg(){ return bg || (bg = new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ bg = null; no(new Error("card")); }; i.src = T.CARD; })); }
