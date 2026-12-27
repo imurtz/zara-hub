@@ -1,4 +1,4 @@
-/* دعوات حفل التكريم — أدوات مشتركة بين صفحة الضيف (/takreem/) ولوحة الإرسال (/takreem/manage/) */
+/* دعوات لقاء أصحاب المفاتيح — أدوات مشتركة بين صفحة الضيف (/takreem/) ولوحة الإرسال (/takreem/manage/) */
 (function(w){
   "use strict";
   var T = w.Takreem = {
@@ -6,10 +6,10 @@
     KEY: "AIzaSyBPos-QSrnK_x5HS742FJkNJVhXwGdq8j8",
     BASE: "https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents/",
     LINK: "https://gzara.org/takreem/?k=",
-    START: "2027-01-08T19:00:00+03:00",
+    START: "2027-01-08T13:30:00+03:00",
     OVER: "2027-01-09T00:00:00+03:00",
     VENUE: "قاعة الحوراء للمناسبات",
-    CARD: "/takreem/card.jpg"
+    CARD: "/takreem/card.jpg?v=2"
   };
   T.esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   T.full = function(g){ return ((g.title ? g.title + " " : "") + (g.name || "")).trim(); };

@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
-<title>دعوة خاصة: حفل تكريم المشاركين في مفاتيح التوظيف 2</title>
+<title>دعوة خاصة: لقاء أصحاب المفاتيح، ورشة مفاتيح التوظيف 2</title>
 <link rel="preload" as="image" href="/takreem/room.jpg" />
-<meta property="og:title" content="دعوة خاصة: حفل تكريم المشاركين في مفاتيح التوظيف 2" />
+<meta property="og:title" content="دعوة خاصة: لقاء أصحاب المفاتيح، ورشة مفاتيح التوظيف 2" />
 <meta property="og:description" content="جهّزنا لكم مفتاحًا باسمكم. افتحوا به دعوتكم وأكّدوا حضوركم." />
 <meta property="og:type" content="website" />
-<meta property="og:image" content="https://gzara.org/takreem/og.jpg?v=2" />
+<meta property="og:image" content="https://gzara.org/takreem/og.jpg?v=3" />
 <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#113E3F" />
@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(6,30,28,.86)}
 <div class="ans" id="ans" hidden></div>
 <dialog id="big"><img alt=""><button type="button" class="b">إغلاق</button></dialog>
 <dialog id="word"><label for="nt">كلمة تحبون توصلونها لنا</label><textarea id="nt" maxlength="300"></textarea><div class="row"><button type="button" class="b yes" id="nsend">أرسل الكلمة</button><button type="button" class="b x" id="nx">إغلاق</button></div><p class="msg" id="nm" role="status"></p></dialog>
-<script src="/takreem/shared.js?v=3"></script>
+<script src="/takreem/shared.js?v=4"></script>
 <script>
 (function(){
   "use strict";
@@ -235,8 +235,8 @@ dialog::backdrop{background:rgba(6,30,28,.86)}
   function drawCard(){ T.card(G).then(function(c){ c.toBlob(function(b){ show(URL.createObjectURL(b)); }, "image/jpeg", .92); }).catch(function(){ show(T.CARD); }); }
   function render(){
     var h, yes = G.status === "yes", map = /^https:\/\//.test(EV.mapUrl || "");
-    document.getElementById("card").alt = document.querySelector("#big img").alt = "دعوة " + T.full(G) + " لحضور حفل تكريم المشاركين في ورشة مفاتيح التوظيف 2، الجمعة 8 يناير 2027، 7:00 مساءً، " + T.VENUE;
-    if(over()) h = '<p>انتهى الحفل، شكرًا لكم على كل ما قدمتموه</p>';
+    document.getElementById("card").alt = document.querySelector("#big img").alt = "دعوة " + T.full(G) + " لحضور لقاء أصحاب المفاتيح، ورشة مفاتيح التوظيف 2، الجمعة 8 يناير 2027، 1:30 مساءً، " + T.VENUE;
+    if(over()) h = '<p>انتهى اللقاء، شكرًا لكم على كل ما قدمتموه</p>';
     else if(!G.status || editing) h = '<p id="am" role="status">نتشرف بحضوركم، هل نراكم معنا؟</p><div class="two"><button type="button" class="b yes" data-r="yes">حاضر بإذن الله</button><button type="button" class="b no" data-r="no">أعتذر</button></div>';
     else {
       h = '<div class="done-t" role="status">' + (yes ? '<img src="/takreem/key.webp" alt="">' : '') + '<div><b>' + (yes ? "تأكّد حضوركم، بانتظاركم" : "وصلنا اعتذاركم، ومكانكم محفوظ") + '</b><span>' + (yes ? (G.no ? "مفتاحكم رقم " + esc(G.no) : "") : "تكريمكم مستحق، وأثركم باقٍ") + '</span></div></div>';
@@ -266,7 +266,7 @@ dialog::backdrop{background:rgba(6,30,28,.86)}
     if(a === "save"){ b.disabled = true; T.saveCard(G).catch(function(){}).then(function(){ b.disabled = false; }); }
     if(a === "ics"){
       var z = function(d){ return new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ""); }, st = Date.parse(T.START);
-      var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gzara.org//takreem//AR", "BEGIN:VEVENT", "UID:takreem-" + tok + "@gzara.org", "DTSTAMP:" + z(Date.now()), "DTSTART:" + z(st), "DTEND:" + z(st + 7200000), "SUMMARY:حفل تكريم مفاتيح التوظيف 2", "LOCATION:" + T.VENUE, "BEGIN:VALARM", "TRIGGER:-PT3H", "ACTION:DISPLAY", "DESCRIPTION:حفل التكريم", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+      var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gzara.org//takreem//AR", "BEGIN:VEVENT", "UID:takreem-" + tok + "@gzara.org", "DTSTAMP:" + z(Date.now()), "DTSTART:" + z(st), "DTEND:" + z(st + 7200000), "SUMMARY:لقاء أصحاب المفاتيح (مفاتيح التوظيف 2)", "LOCATION:" + T.VENUE, "BEGIN:VALARM", "TRIGGER:-PT3H", "ACTION:DISPLAY", "DESCRIPTION:لقاء أصحاب المفاتيح", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
       var l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })); l.download = "takreem.ics"; document.body.appendChild(l); l.click(); l.remove();
     }
   });
