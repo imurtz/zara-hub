@@ -10316,6 +10316,23 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     evLoadFull().then(function(ok){ showToast(ok ? "حُدّثت السجلات من القاعدة" : "تعذّر التحديث — ربما بلغت القاعدة حصتها اليومية"); });
   });
   evBoot();
+  // ===== جسر محرك تصاميم 2027 (Login/d27/d27.js): يقرأ السجلات ويحفظ تعديلات التصميم بنفس مسار الحفظ المعتاد =====
+  window.D27Host = {
+    records: function(){ return loadEventsData(); },
+    categories: EVENTS_CATEGORIES,
+    toast: showToast,
+    imageValue: function(key, rec){ return tmplImageValue({ key: key }, rec); },
+    upload: function(dataUrl, folder, cb){ uploadDataUrlToR2(dataUrl, folder, cb); },
+    updateRecord: function(id, patch){
+      var all = loadEventsData(), idx = all.findIndex(function(r){ return r.id === id; });
+      if(idx === -1) return Promise.reject(new Error("no record"));
+      var upd = shallowCopy(all[idx]);
+      Object.keys(patch).forEach(function(k){ upd[k] = patch[k]; });
+      upd.updatedAt = Date.now();
+      all[idx] = upd;
+      return saveEventsData(all);
+    }
+  };
 
   // توحيد كتابة القيم المتكررة بصيغ مختلفة في السجلات المستوردة (انثى/أنثى، اغسطس/أغسطس، أسماء جامعات وتخصصات…)
   // يُطبَّق على النسخة المحمّلة في المتصفح فقط — فتتطابق الإحصاءات والفلاتر وقواعد التصميم — ولا يكتب شيئاً في القاعدة؛
@@ -11853,6 +11870,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var tblLimit = Math.max(EV_TABLE_PAGE, eventsUI.tableLimit || 0);
     var tblRest = Math.max(0, filtered.length - tblLimit);
     var hasDesignTmpl = loadDesignTemplates(cat.key).length > 0;
+    var hasD27 = !!(window.D27 && window.D27.supports(cat.key));
+    eventsUI._d27Filtered = hasD27 ? filtered.map(function(r){ return r.id; }) : [];
     var html = '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;"><span class="events-count-badge">' + filtered.length + ' سجل</span></div>';
     html += '<div class="events-table-wrap"><table><thead><tr>';
     cols.forEach(function(colKey){
@@ -11880,8 +11899,11 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
           html += '<button type="button" class="row-menu-item" data-action="approve-event" data-id="' + r.id + '"><span class="icon">' + TICON.check + '</span> قبول</button>' +
             '<button type="button" class="row-menu-item danger" data-action="reject-event" data-id="' + r.id + '"><span class="icon" style="font-weight:700;">✕</span> رفض</button>';
         }
+        if(hasD27){
+          html += '<button type="button" class="row-menu-item" data-action="d27-design" data-id="' + r.id + '"><span class="icon">' + TPI.design + '</span> تصميم 2027</button>';
+        }
         if(hasDesignTmpl){
-          html += '<button type="button" class="row-menu-item" data-action="generate-design" data-id="' + r.id + '"><span class="icon">' + TPI.design + '</span> توليد تصميم</button>';
+          html += '<button type="button" class="row-menu-item" data-action="generate-design" data-id="' + r.id + '"><span class="icon">' + TPI.design + '</span> ' + (hasD27 && window.D27.prefers(r, cat) ? 'قالب 2026 القديم' : 'توليد تصميم') + '</button>';
         }
         html += '<button type="button" class="row-menu-item" data-action="edit-event" data-id="' + r.id + '"><span class="icon">' + ICON_EDIT + '</span> تعديل</button>' +
           '<button type="button" class="row-menu-item danger" data-action="delete-event" data-id="' + r.id + '"><span class="icon">' + ICON_DELETE + '</span> حذف</button>' +
@@ -11928,6 +11950,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var knownPresetKeys = sortOptions.map(function(o){ return "col:" + o[0].replace(":", ":"); });
     html += '<div class="events-toolbar">' +
       '<button type="button" class="btn-primary" data-action="open-add-event" data-cat="' + cat.key + '"><span class="icon">' + TICON.plus + '</span> إضافة ' + eventsSingularLabel(cat.key) + '</button>' +
+      (window.D27 ? '<button type="button" class="btn-secondary" data-action="d27-quick"><span class="icon">' + TPI.design + '</span> تصميم سريع</button>' : '') +
+      (window.D27 && window.D27.supports(cat.key) ? '<button type="button" class="btn-secondary" data-action="d27-bulk" data-cat="' + cat.key + '" title="يصدّر تصاميم 2027 لكل السجلات المعروضة في الجدول (حسب البحث والفلاتر) في ملف ZIP واحد"><span class="icon">' + TPI.stack + '</span> تصدير تصاميم 2027</button>' : '') +
       '<div style="display:flex; align-items:center; gap:6px;">' +
         '<label for="eventsSortSelect" style="font-size:12px; color:var(--ink-soft); font-weight:600; white-space:nowrap;">↕ الترتيب:</label>' +
         '<select id="eventsSortSelect" class="btn-secondary" style="cursor:pointer;">' +
@@ -13503,6 +13527,36 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var shareText = text || "";
     if(btn){ btn.disabled = true; btn.dataset.origText = btn.textContent; btn.textContent = "جارٍ تجهيز الصورة..."; }
     var finish = function(){ if(btn){ btn.disabled = false; btn.textContent = btn.dataset.origText; } };
+    var deliverBlob = function(blob){
+    if(!blob){
+      copyToClipboard(shareText);
+      window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(shareText), "_blank");
+      return;
+    }
+    var fileName = ((rec.fullName || rec.husbandName || rec.deceasedName || "تصميم").replace(/[^\w؀-ۿ ]/g, "").trim() || "تصميم") + ".png";
+    var file = new File([blob], fileName, { type: "image/png" });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      navigator.share({ text: shareText, files: [file] }).catch(function(err){
+        if(err && err.name !== "AbortError") showToast("تعذّرت المشاركة");
+      });
+      return;
+    }
+    // الحاسوب: لا يوجد Web Share API بملفات — ننسخ النص، نُنزّل الصورة، ونفتح واتساب بالنص جاهزاً؛ الإرفاق يدوي
+    copyToClipboard(shareText);
+    var link = document.createElement("a");
+    link.download = fileName;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(function(){ URL.revokeObjectURL(link.href); }, 4000);
+    window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(shareText), "_blank");
+    showToast("تم نسخ النص وتنزيل الصورة — أرفقها يدوياً بالمحادثة (واتساب على الحاسوب لا يدعم الإرفاق التلقائي)");
+
+    };
+    // سجل تاريخه في 2027: تُشارَك صورة تصميم 2027 (بنفس تعديلاته المحفوظة على السجل)
+    if(window.D27 && window.D27.prefers(rec, cat)){
+      window.D27.renderBlob(rec.id).then(function(blob){ finish(); deliverBlob(blob); }).catch(function(){ finish(); deliverBlob(null); });
+      return;
+    }
     if(!tmpl){
       copyToClipboard(shareText);
       showToast("لا يوجد قالب تصميم لهذا التصنيف — تم نسخ النص فقط");
@@ -13530,28 +13584,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       offCanvas.toBlob(function(blob){
         document.body.removeChild(offCanvas);
         finish();
-        if(!blob){
-          copyToClipboard(shareText);
-          window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(shareText), "_blank");
-          return;
-        }
-        var fileName = ((rec.fullName || rec.husbandName || rec.deceasedName || "تصميم").replace(/[^\w؀-ۿ ]/g, "").trim() || "تصميم") + ".png";
-        var file = new File([blob], fileName, { type: "image/png" });
-        if(navigator.canShare && navigator.canShare({ files: [file] })){
-          navigator.share({ text: shareText, files: [file] }).catch(function(err){
-            if(err && err.name !== "AbortError") showToast("تعذّرت المشاركة");
-          });
-          return;
-        }
-        // الحاسوب: لا يوجد Web Share API بملفات — ننسخ النص، نُنزّل الصورة، ونفتح واتساب بالنص جاهزاً؛ الإرفاق يدوي
-        copyToClipboard(shareText);
-        var link = document.createElement("a");
-        link.download = fileName;
-        link.href = URL.createObjectURL(blob);
-        link.click();
-        setTimeout(function(){ URL.revokeObjectURL(link.href); }, 4000);
-        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(shareText), "_blank");
-        showToast("تم نسخ النص وتنزيل الصورة — أرفقها يدوياً بالمحادثة (واتساب على الحاسوب لا يدعم الإرفاق التلقائي)");
+        deliverBlob(blob);
       }, "image/png");
     });
   }
@@ -15969,7 +16002,24 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       case "delete-design-tmpl":
         if(confirm("حذف هذا القالب نهائياً؟")) deleteDesignTemplate(btn.dataset.id);
         break;
-      case "generate-design": openDesignGenerateModal(btn.dataset.id); break;
+      case "generate-design": {
+        // من 1 يناير 2027: السجل الذي تاريخ مناسبته في 2027 يفتح تصميم 2027 مباشرة (القالب القديم يبقى متاحاً من «قالب 2026 القديم»)
+        var gRec = loadEventsData().find(function(r){ return r.id === btn.dataset.id; });
+        var gCat = gRec && EVENTS_CATEGORIES.find(function(c){ return c.key === gRec.category; });
+        if(window.D27 && gRec && window.D27.prefers(gRec, gCat) && !btn.closest(".row-menu-dropdown")){ window.D27.openForRecord(gRec.id); break; }
+        openDesignGenerateModal(btn.dataset.id); break;
+      }
+      case "d27-design": if(window.D27) window.D27.openForRecord(btn.dataset.id); break;
+      case "d27-quick": if(window.D27) window.D27.openQuick(); break;
+      case "d27-bulk": {
+        if(!window.D27) break;
+        var ids = (eventsUI._d27Filtered || []).slice();
+        if(!ids.length){ showToast("ما فيه سجلات معروضة"); break; }
+        if(ids.length > 60 && !confirm("بيتم تجهيز " + ids.length + " تصميم وقد يأخذ وقت. تكمل؟")) break;
+        btn.disabled = true;
+        window.D27.bulk(ids).then(function(){ btn.disabled = false; });
+        break;
+      }
     }
   });
   eventsRootEl.addEventListener("change", function(e){
@@ -23498,5 +23548,6 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(false); });
 })();
 </script>
+<script src="/Login/d27/d27.js?v=1" defer></script>
 </body>
 </html>
