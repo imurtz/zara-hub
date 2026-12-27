@@ -24,7 +24,8 @@ service cloud.firestore {
         'chatConvs', 'chatMeta',
         'calendars', 'calendarsApproved', 'calSponsorRequests', 'payTransfers', 'eventsTrash',
         'pushTokens', 'pushLog', 'pushState', 'donDays', 'donState', 'donAds', 'waPosts',
-        'graves', 'cemeteryMeta'
+        'graves', 'cemeteryMeta',
+        'rsvpGuests', 'rsvpPrivate', 'rsvpEvents'
       ]);
     }
 
@@ -125,6 +126,19 @@ service cloud.firestore {
     // عند إطلاق الصفحة العامة: تصير القراءة عامة (allow read: if true) والكتابة تبقى للقسم.
     match /graves/{id} { allow read, write: if sec('cemetery'); }
     match /cemeteryMeta/{id} { allow read, write: if sec('cemetery'); }
+
+    // دعوات حفل التكريم (gzara.org/takreem): كل ضيف يفتح سجله برمز رابطه فقط (بلا استعراض للقائمة)، ويكتب رده وكلمته لا غير.
+    // الجوال والتصنيف وسجل الإرسال في rsvpPrivate للقسم فقط.
+    match /rsvpGuests/{id} {
+      allow get: if true;
+      allow list, create, delete: if sec('rsvp');
+      allow update: if sec('rsvp') || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'openedAt', 'respondedAt'])
+        && request.resource.data.get('status', '') in ['', 'yes', 'no']
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 300
+        && request.resource.data.get('openedAt', 0) is int && request.resource.data.get('respondedAt', 0) is int);
+    }
+    match /rsvpPrivate/{id} { allow read, write: if sec('rsvp'); }
+    match /rsvpEvents/{id} { allow get: if true; allow list, write: if sec('rsvp'); }
 
     // المناسبات الاجتماعية: تسجيل عام، والحذف وسلة المهملات لأصحاب القسم
     // المناسبات: التسجيل العام يدخل «بانتظار المراجعة» فقط، والصفحة العامة تعدّل موضع الصورة بس
