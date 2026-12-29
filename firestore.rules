@@ -19,7 +19,7 @@ service cloud.firestore {
       allow read, write: if isStaff() && !(col in [
         'staffIndex', 'employees', 'employeesBackup20261202',
         'wsTasks', 'wsProjects', 'wsEvents', 'wsStandups', 'wsMeta', 'wsLogs', 'wsAssets', 'jobTasks', 'wsTrash',
-        'docEntries', 'bldgOrders',
+        'docEntries', 'bldgOrders', 'shifts',
         'rosterAttendance', 'rosterPrograms', 'rosterImports', 'rosterPeople',
         'chatConvs', 'chatMeta',
         'calendars', 'calendarsApproved', 'calSponsorRequests', 'payTransfers', 'eventsTrash',
@@ -74,6 +74,9 @@ service cloud.firestore {
 
     // وثّق
     match /docEntries/{id} { allow read, write: if sec('docs'); }
+
+    // دوام الموظفين: المدير التنفيذي وسكرتيره والأدمن
+    match /shifts/{id} { allow read, write: if sec('shifts'); }
 
     // أوامر صرف
     match /bldgOrders/{id} { allow read, write: if sec('bldg'); }

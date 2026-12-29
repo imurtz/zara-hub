@@ -3541,6 +3541,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4"/><circle cx="12" cy="11.5" r="2"/><path d="M8.8 17c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3"/></svg></span>
       السير الذاتية
     </div>
+    <div class="nav-tab" data-section="shifts">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.7-3 2.9-4.500 5.500-4.500 1 0 1.900.2 2.700.6"/><circle cx="17" cy="16.500" r="4"/><path d="M17 14.500v2l1.300 1"/></svg></span>
+      دوام الموظفين
+    </div>
     <div class="nav-tab" data-section="bldg">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5.500a1.500 1.500 0 0 1 1.500-1.500h7A1.500 1.500 0 0 1 15 5.500V21M15 10h3.500A1.500 1.500 0 0 1 20 11.500V21M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3"/></svg></span>
       أوامر صرف
@@ -3612,6 +3616,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     <!-- ===== الشهادات: أداة مستقلة (/certs/) تُضمَّن عند فتح التبويب — السجل في مجموعة certificates بجلسة البوابة ===== -->
     <div class="section-view" id="view-certs">
       <div id="certsRoot"></div>
+    </div>
+    <!-- ===== دوام الموظفين: أداة مستقلة (/shifts/) — الأسماء والدوام في مجموعة shifts بجلسة البوابة، لا في الكود ===== -->
+    <div class="section-view" id="view-shifts">
+      <div id="shiftsRoot"></div>
     </div>
     <!-- ===== دعوات حفل التكريم: أداة مستقلة (/takreem/manage/) — روابط الضيوف الخاصة وردودهم في rsvpGuests وrsvpPrivate ===== -->
     <div class="section-view" id="view-rsvp">
@@ -3783,6 +3791,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
             <option value="admin">أدمن</option>
             <option value="chair">رئيس مجلس الإدارة</option>
             <option value="vice">نائب رئيس مجلس الإدارة</option>
+            <option value="exec">المدير التنفيذي</option>
+            <option value="execsec">سكرتير المدير التنفيذي</option>
             <option value="board">عضو مجلس الإدارة</option>
             <option value="volunteer">متطوع</option>
           </select>
@@ -4037,6 +4047,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "sponsor", label: "رعاة التقويم" },
     { key: "designs", label: "إصدار — منصة التصاميم الجاهزة" },
     { key: "cv", label: "السير الذاتية" },
+    { key: "shifts", label: "دوام الموظفين" },
     { key: "bldg", label: "أوامر صرف" },
     { key: "roster", label: "مطابقة البيانات" },
     { key: "photos", label: "معالجة الصور" },
@@ -4248,6 +4259,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(activeSectionNow === "labels") lbRender();
     if(activeSectionNow === "certs") ctRender();
     if(activeSectionNow === "rsvp") rvRender();
+    if(activeSectionNow === "shifts") sfRender();
     if(activeSectionNow === "cemetery") cemOpen();
     if(activeSectionNow === "sponsor") spRender();
     if(activeSectionNow === "cv") cvOpen();
@@ -4269,6 +4281,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   var EMP_KINDS = [
     { k: "employee", l: "موظف" }, { k: "admin", l: "أدمن" }, { k: "chair", l: "رئيس مجلس الإدارة" },
     { k: "vice", l: "نائب رئيس مجلس الإدارة" },
+    { k: "exec", l: "المدير التنفيذي" }, { k: "execsec", l: "سكرتير المدير التنفيذي" },
     { k: "board", l: "عضو مجلس الإدارة" }, { k: "volunteer", l: "متطوع" }
   ];
   var PERM_GROUPS = [
@@ -4340,6 +4353,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     { key: "cv", label: "السير الذاتية — مفاتيح الفرص", perms: [
       { k: "cv.view", l: "الاطلاع على السير الذاتية وفتح ملفاتها ومتابعة الفرص" }
     ] },
+    { key: "shifts", label: "دوام الموظفين", perms: [
+      { k: "shifts.view", l: "فتح القسم والاطلاع على الجدول الشهري وإصداره" },
+      { k: "shifts.edit", l: "ترتيب الدوام وإضافة الموظفين وإزالتهم والأعمال الإضافية" }
+    ] },
     { key: "bldg", label: "أوامر صرف", perms: [
       { k: "bldg.view", l: "فتح القسم والاطلاع على أوامر الصرف وطباعتها" },
       { k: "bldg.edit", l: "إنشاء أوامر الصرف وتعديلها واعتمادها" },
@@ -4366,6 +4383,10 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     board: ["docs.view", "tasks.view", "events.view", "events.reports", "events.gallery", "annual.view", "executive.view", "calendars.view", "designs.view", "chat.use"],
     volunteer: ["tasks.view", "tasks.edit", "chat.use"]
   };
+  // المدير التنفيذي وسكرتيره: صلاحيات الموظف المقترحة + إدارة دوام الموظفين
+  var SHIFT_PERMS = ["shifts.view", "shifts.edit"];
+  KIND_PRESETS.exec = KIND_PRESETS.employee.concat(SHIFT_PERMS); KIND_PRESETS.execsec = KIND_PRESETS.exec.slice();
+  function kindShiftPerms(role){ return role === "exec" || role === "execsec" ? SHIFT_PERMS : []; }
   // الحسابات السابقة (قبل الصلاحيات الدقيقة) كانت تملك كل ما في أقسامها عدا القبول/الرفض وإدارة كل المهام — نحافظ على ذلك
   function empPerms(emp){
     if(!emp) return [];
@@ -4463,7 +4484,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   }
   document.addEventListener("change", function(e){
     var el = e.target;
-    if(el.id === "empRole"){ renderEmpPerms(el.value === "admin" ? [] : (document.getElementById("empId").value ? collectEmpPerms() : KIND_PRESETS[el.value] || []), el.value); return; }
+    if(el.id === "empRole"){ renderEmpPerms(el.value === "admin" ? [] : (document.getElementById("empId").value ? collectEmpPerms().filter(function(k){ return kindShiftPerms(el.value).indexOf(k) === -1; }).concat(kindShiftPerms(el.value)) : KIND_PRESETS[el.value] || []), el.value); return; }
     if(el.classList && el.classList.contains("emp-perm-cb")){
       var curP = collectEmpPermsLoose();
       // فتح قسم كان مغلقاً ← تُفعَّل كل صلاحياته وبنوده دفعة واحدة، ثم يُلغي الأدمن ما لا يريده
@@ -5049,6 +5070,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     if(!root || root.firstChild) return;
     root.innerHTML = '<iframe title="دعوات حفل التكريم" allow="clipboard-write" src="/takreem/manage/?_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:600px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
   }
+  // ===== دوام الموظفين: تُحمَّل الأداة مرة واحدة عند أول فتح، وتسأل البوابة عن الصلاحية =====
+  window.__zaraShifts = { can: function(k){ return can(k); } };
+  function sfRender(){
+    var root = document.getElementById("shiftsRoot");
+    if(!root || root.firstChild) return;
+    root.innerHTML = '<iframe title="دوام الموظفين" allow="web-share" src="/shifts/?_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:600px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
+  }
   // ===== ملصقات الملفات: تُحمَّل الأداة مرة واحدة عند أول فتح =====
   function lbRender(){
     var root = document.getElementById("labelsRoot");
@@ -5627,7 +5655,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   // ===== شريط الأقسام المجمَّع: مجموعات بدل صف طويل — قائمة منسدلة على الشاشات الكبيرة وورقة سفلية على الجوال =====
   // التبويبات الأصلية (.nav-tab) باقية كما هي كمصدر للحالة والصلاحيات؛ هذا الشريط يعرضها مجمَّعة ويضغطها
   var NAV_GROUPS = [
-    { k: "work", l: "العمل اليومي", ic: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9zM8.5 12l2.2 2.2L15.5 10"/>', s: ["tasks", "docs"] },
+    { k: "work", l: "العمل اليومي", ic: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9zM8.5 12l2.2 2.2L15.5 10"/>', s: ["tasks", "docs", "shifts"] },
     { k: "media", l: "المناسبات والإعلام", ic: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M3.5 16l5-4.5 4 3.5 2.5-2 5 4"/>', s: ["events", "designs", "certs", "rsvp", "photos"] },
     { k: "cal", l: "التقويم", ic: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8.5 14h2M13.5 14h2M8.5 17h2"/>', s: ["calendars", "sponsor"] },
     { k: "prog", l: "البرامج والمالية", ic: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M16 7.5h4.5M16 11h4.5M17.5 14.5h3"/>', s: ["roster", "cv", "bldg"] },
@@ -5694,6 +5722,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       if(tab.dataset.section === "labels") lbRender();
       if(tab.dataset.section === "certs") ctRender();
       if(tab.dataset.section === "rsvp") rvRender();
+      if(tab.dataset.section === "shifts") sfRender();
       if(tab.dataset.section === "sponsor") spRender();
       if(tab.dataset.section === "cv") cvOpen();
       if(tab.dataset.section === "stats") stOpen();
