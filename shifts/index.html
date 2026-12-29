@@ -124,7 +124,9 @@ function mins(t){ var a = t.split(":"); return a[0] * 60 + +a[1]; }
 /* ===== حساب الدوام: دوام ثابت لكل موظف بتاريخ سريان + تعديلات يومية + أعمال إضافية ===== */
 function at(list, iso){ var r = null; (list || []).forEach(function(h){ if(h.from <= iso && (!r || h.from >= r.from)) r = h; }); return r; }
 function times(iso){ return at(main.times, iso) || T0; }
-function emps(){ var o = main.emps || {}; return Object.keys(o).map(function(k){ return Object.assign({ id:k }, o[k]); }).sort(function(a, b){ return (a.ord || 0) - (b.ord || 0); }); }
+/* الترتيب: المدير التنفيذي (top 1) ثم سكرتيره (top 2) أعلى الجدول ضمن الإدارة، والباقي أبجدياً بدون فرق بين الهمزات */
+function abc(n){ return String(n || "").trim().replace(/[أإآٱ]/g, "ا").replace(/ـ/g, "").replace(/^عبد\s+ال/, "عبدال").replace(/\s+/g, " "); }
+function emps(){ var o = main.emps || {}; return Object.keys(o).map(function(k){ var e = Object.assign({ id:k }, o[k]); if(e.top) e.dept = "admin"; return e; }).sort(function(a, b){ return (a.top || 9) - (b.top || 9) || abc(a.n).localeCompare(abc(b.n), "ar"); }); }
 function inMonth(e, ym){ return e.hist && e.hist.some(function(h){ return h.from <= ym + "-31"; }) && (!e.left || e.left > ym + "-01"); }
 function segs(h, k, iso){ var t = times(iso), p = h.p || {}, a = p.am || t.pam, b = p.pm || t.ppm; if(k === "both") return [a, b]; if(k !== "am" && k !== "pm") return []; return h.type === "part" ? [k === "am" ? a : b] : [t[k]]; }
 function exOn(x, iso){ if(iso < x.start || (x.end && iso > x.end)) return false; var d = num(iso) - num(x.start); return !x.rep ? d === 0 : d % x.rep === 0; }
@@ -224,7 +226,7 @@ function arcH(){
     rows.push("<div><b>" + ymL(m) + "<small>" + (tag === "محفوظ" ? "" : tag) + "</small></b><span>" + r.tot + ' يوم دوام<small><i class="kt" style="' + dS(e.dept) + '">' + (DN[e.dept] || "بدون تصنيف") + "</i></small></span><span>" + x.s + "<small>" + x.o + "</small>" + satTxt(e, m) + (r.chips.length ? '<span class="chips">' + r.chips.map(function(c){ return '<i class="' + c[0] + '">' + esc(c[1]) + "</i>"; }).join("") + "</span>" : "") + "</span>" + go + "</div>");
   });
   use(ui.ym);
-  var ids = Object.keys(ppl).sort(function(a, b){ return ppl[a].n.localeCompare(ppl[b].n, "ar"); });
+  var ids = Object.keys(ppl).sort(function(a, b){ return (ppl[a].top || 9) - (ppl[b].top || 9) || abc(ppl[a].n).localeCompare(abc(ppl[b].n), "ar"); });
   return h + '<div class="bar"><select id="who" data-c="who" aria-label="الموظف" style="max-width:360px"><option value="">كل الموظفين</option>' + ids.map(function(k){ return '<option value="' + k + '"' + (k === ui.who ? " selected" : "") + ">" + esc(ppl[k].n) + "</option>"; }).join("") + '</select></div><div class="card rows">' + rows.join("") + "</div>";
 }
 function cellIn(c){ if(!c) return { k:"", t:"" }; if(c.k === "off" && c.ex.length) return { k:"ex", t:c.ex[0].title.split(" ")[0].slice(0, 6) }; return { k:c.k, t:KS[c.k], m:c.ex.length > 0 }; }
@@ -255,7 +257,7 @@ function depSel(e){ return '<select data-c="dept" data-v="' + e.id + '" aria-lab
 function staffH(){
   var ed = canEdit && !locked(ui.ym), gs = groups(ui.ym), end = ui.ym + "-" + dim(ui.ym), l = [], gone = emps().filter(function(e){ return e.left && e.left <= ui.ym + "-01"; });
   gs.forEach(function(g){ l = l.concat(g.e); });
-  if(!ui.dep) l.sort(function(a, b){ return (a.ord || 0) - (b.ord || 0); });
+  if(!ui.dep) l = emps().filter(function(e){ return inMonth(e, ui.ym); });
   var h = l.length ? '<div class="card rows">' + l.map(function(e){ var x = descr(at(e.hist, end), end);
     return "<div><b>" + esc(e.n) + "</b>" + depSel(e) + "<span>" + x.s + "<small>" + x.o + "</small>" + satTxt(e, ui.ym) + "</span>" + (ed ? '<span class="ops"><button type="button" class="btn" data-a="emp" data-v="' + e.id + '">تعديل الدوام</button><button type="button" class="btn del" data-a="rm" data-v="' + e.id + '">إزالة</button></span>' : "<span></span>") + "</div>"; }).join("") + "</div>" : '<div class="card empty">ما فيه موظفين في هذا التصنيف</div>';
   if(gone.length && ed) h += '<h2 style="font-size:16px;margin:22px 4px 8px">خارج الجدول</h2><div class="card rows">' + gone.map(function(e){ return "<div><b>" + esc(e.n) + "</b><span></span><small>أزيل من " + dL(e.left) + " " + e.left.slice(0, 4) + '</small><span class="ops"><button type="button" class="btn" data-a="back" data-v="' + e.id + '">إرجاع للجدول</button></span></div>'; }).join("") + "</div>";
@@ -303,6 +305,7 @@ function draw(){
     var v = D.v; iso = D.from; t = times(iso);
     open("<h2>" + (D.id ? "تعديل الدوام" : "إضافة موظفين") + "</h2>" + (D.id ? '<p class="sub">كل الأشهر من هذا التاريخ تترتب على الدوام الجديد</p>' + inp("text", "n", D.n, "الاسم") : '<p class="sub">تقدر تضيف أكثر من موظف، كل اسم في سطر</p><div class="f"><label for="i_n">الأسماء</label><textarea id="i_n" data-i="n" rows="3">' + esc(D.n) + "</textarea></div>") +
       '<div class="f"><label for="i_dept">التصنيف</label><select id="i_dept" data-i="dept"><option value="">اختر التصنيف</option>' + DEPTS.map(function(d){ return '<option value="' + d[0] + '"' + (D.dept === d[0] ? " selected" : "") + ">" + d[1] + "</option>"; }).join("") + "</select></div>" +
+      (D.id ? '<div class="f"><span class="l">مكانه في الجدول</span>' + pick("top", D.top, [[0,"مع قسمه","أبجدياً"],[1,"المدير التنفيذي","أول الجدول"],[2,"السكرتير التنفيذي","بعد المدير"]]) + "</div>" : "") +
       '<div class="f"><span class="l">نوع الدوام</span>' + pick("type", v.type, [["full","كامل"],["part","جزئي"]]) + "</div>" +
       '<div class="f"><span class="l">الفترة</span>' + pick("sh", v.sh, v.type === "part" ? [["am","صباحي"],["pm","مسائي"],["both","الفترتين","صباح ومساء"]] : [["am","صباحي",rL(t.am)],["pm","مسائي",rL(t.pm)]]) + "</div>" +
       (v.type === "part" ? (v.sh !== "pm" ? '<div class="two">' + inp("time", "am0", v.p.am[0], "الصباح من") + inp("time", "am1", v.p.am[1], "إلى") + "</div>" : "") + (v.sh !== "am" ? '<div class="two">' + inp("time", "pm0", v.p.pm[0], "المساء من") + inp("time", "pm1", v.p.pm[1], "إلى") + "</div>" : "") : "") +
@@ -343,7 +346,7 @@ function openEmp(id){
   if(h && h.from > from) from = h.from;
   var v = h ? JSON.parse(JSON.stringify(h)) : { type:"full", sh:"am", off:[5, 6] };
   v.p = { am:((v.p || {}).am || t.pam).slice(), pm:((v.p || {}).pm || t.ppm).slice() }; v.off = v.off || []; normAlt(v, from);
-  D = { w:"emp", id:id || "", n:e ? e.n : "", dept:e ? e.dept || "" : (DN[ui.dep] ? ui.dep : ""), v:v, from:from }; draw();
+  D = { w:"emp", top:e && e.top || 0, id:id || "", n:e ? e.n : "", dept:e ? e.dept || "" : (DN[ui.dep] ? ui.dep : ""), v:v, from:from }; draw();
 }
 function err(m){ var e = $("err"); e.textContent = m; e.hidden = false; e.scrollIntoView({ block:"nearest" }); }
 function okR(r){ return r[0] && r[1] && mins(r[0]) < mins(r[1]); }
@@ -360,7 +363,7 @@ function save(){
     if(v.off.indexOf(6) === -1){ if(v.alt){ normAlt(v, D.from); r.alt = v.alt; } if(v.satSh && v.sh !== "both") r.satSh = v.satSh; }
     if(v.type === "part"){ var p = {}; if(v.sh !== "pm" && v.p.am.join() !== t.pam.join()) p.am = v.p.am; if(v.sh !== "am" && v.p.pm.join() !== t.ppm.join()) p.pm = v.p.pm; if(p.am || p.pm) r.p = p; }
     var out = {}, all = emps();
-    if(D.id){ var old = main.emps[D.id]; out[D.id] = { n:names[0], dept:D.dept, hist:(old.hist || []).filter(function(h){ return h.from < D.from; }).concat([r]) }; }
+    if(D.id){ var old = main.emps[D.id]; out[D.id] = { n:names[0], top:D.top, dept:D.dept, hist:(old.hist || []).filter(function(h){ return h.from < D.from; }).concat([r]) }; }
     else { var ex = {}, o = all.reduce(function(m, e){ ex[e.n] = 1; return Math.max(m, e.ord || 0); }, 0), dup = names.filter(function(n){ return ex[n]; }); if(dup.length) return err("موجود من قبل: " + dup.join("، ")); names.forEach(function(n, i){ out[uid("e")] = { n:n, dept:D.dept, ord:o + i + 1, hist:[r] }; }); }
     put("main", { emps:out }, D.id ? "انحفظ الدوام" : names.length > 1 ? "أضفنا " + names.length + " موظفين" : "أضفنا الموظف"); close();
   } else if(D.w === "times"){
@@ -405,6 +408,7 @@ document.addEventListener("click", function(ev){
     if(D.w === "cell") return setCells(v);
     if(D.w === "lv"){ D.k = v; draw(); return; }
     if(D.w === "x"){ D.x.rep = +v; draw(); return; }
+    if(f === "top"){ D.top = +v; var yt = $("dlg").scrollTop; draw(); $("dlg").scrollTop = yt; return; }
     var q = D.v; if(f === "off"){ var i = q.off.indexOf(+v); if(i > -1) q.off.splice(i, 1); else q.off.push(+v); } else if(f === "remote") q.remote = v === "1"; else q[f] = v;
     if(q.type === "full" && q.sh === "both") q.sh = "am"; var y0 = $("dlg").scrollTop; draw(); $("dlg").scrollTop = y0;
   }
