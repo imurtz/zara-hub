@@ -43,8 +43,10 @@ table.g{border-collapse:separate;border-spacing:0;width:100%;min-width:1130px;ta
 .g .nm small{display:block;color:var(--mute);font-size:11.5px;font-weight:400}
 .g .tot{width:46px;font-size:13px;font-weight:600;color:var(--teal)}
 .g .we{background:#F7F8F6}.g thead .now{color:#fff;background:var(--tan)}.g thead .now small{color:#fff}
-.g tr.dep td{background:var(--soft);text-align:right;font-weight:700;font-size:13px;color:var(--teal);height:32px}
-.g tr.dep td span{position:sticky;right:14px}
+.g tr.dep td{background:var(--ks);text-align:right;font-weight:700;font-size:14px;color:var(--k);height:36px}
+.g tr.dep td span{position:sticky;right:10px;background:var(--k);color:#fff;border-radius:8px;padding:3px 12px}.g .kn{box-shadow:inset -5px 0 0 var(--k)}
+.labels button.k{background:var(--ks);border-color:transparent;color:var(--k);font-weight:600}.labels button.k i{color:inherit}.labels button.k[aria-pressed=true]{background:var(--k);color:#fff}.labels button.k[aria-pressed=true] i{color:#fff}
+select.k{background:var(--ks);color:var(--k);border-color:var(--k);font-weight:600}.kt{font-style:normal;font-weight:600;background:var(--ks);color:var(--k);border-radius:7px;padding:1px 9px}
 .g tr.cnt td{height:34px;font-size:12.5px;color:var(--mute);background:#FAFBFA}.g tr.cnt .nm{padding-inline-start:14px;font-size:12.5px;background:#FAFBFA}
 .c{display:flex;align-items:center;justify-content:center;width:calc(100% - 3px);height:36px;margin:2px auto;border:0;border-radius:8px;background:none;font-size:13px;font-weight:600;position:relative;overflow:hidden;line-height:1}
 button.c:hover{box-shadow:inset 0 0 0 2px var(--tan)}
@@ -87,6 +89,10 @@ dialog::backdrop{background:rgba(24,40,38,.42)}dialog.big{width:min(1180px,calc(
 <script>
 "use strict";
 var DEPTS = [["admin","الإدارة"],["media","الإعلام"],["transport","خدمات النقل"],["finance","المالية"],["reception","الاستقبال"],["field","الخدمات الميدانية"],["social","الخدمات الاجتماعية"],["workers","العمال"]];
+// لون ثابت لكل تصنيف: [غامق، فاتح]
+var DC = { admin:["#2F5488","#E3EAF4"], media:["#7A4A9E","#F0E7F6"], transport:["#17748A","#DDF0F3"], finance:["#856614","#F6EDD3"], reception:["#B03E68","#FAE4EC"], field:["#4A7527","#E6F0DB"], social:["#B44A2E","#FBE5DE"], workers:["#555E6E","#E6E9EE"], none:["#6B7977","#EDF0EF"] };
+function dc(k){ return DC[k] || DC.none; }
+function dS(k){ return "--k:" + dc(k)[0] + ";--ks:" + dc(k)[1]; }
 var DN = {}; DEPTS.forEach(function(d){ DN[d[0]] = d[1]; });
 var MON = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var DOW = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"], DS = ["أحد","اثن","ثلا","أرب","خمي","جمع","سبت"];
@@ -181,7 +187,7 @@ function watch(id, cb){ if(subs[id]) return; subs[id] = db.collection("shifts").
 function goMonth(ym){ ui.ym = ym < FIRST ? FIRST : ym; watch(ui.ym, function(id){ return function(d){ months[id] = d; render(); }; }(ui.ym)); render(); }
 
 /* ===== العرض ===== */
-function btnP(v, cur, l, act){ return '<button type="button" data-a="' + act + '" data-v="' + v + '" aria-pressed="' + (v === cur) + '">' + l + "</button>"; }
+function btnP(v, cur, l, act){ return '<button type="button"' + (act === "dep" && v ? ' class="k" style="' + dS(v) + '"' : "") + ' data-a="' + act + '" data-v="' + v + '" aria-pressed="' + (v === cur) + '">' + l + "</button>"; }
 function render(){
   if(!live || !months[ui.ym]) return; var lk = use(ui.ym), ed = canEdit && !lk;
   if(ui.tab === "arc"){ $("app").innerHTML = arcH(); return; }
@@ -190,17 +196,17 @@ function render(){
   if(ui.dep === "none" && !un) ui.dep = "";
   var h = '<div class="top"><h1>دوام الموظفين</h1><div class="mon"><button type="button" data-a="mon" data-v="-1" aria-label="الشهر السابق"' + (ui.ym <= FIRST ? " disabled style=\"opacity:.3\"" : "") + '>›</button><b>' + ymL(ui.ym) + '</b><button type="button" data-a="mon" data-v="1" aria-label="الشهر التالي">‹</button></div><span class="sp"></span>' +
     (ed ? '<button type="button" class="btn" data-a="times">أوقات الدوام</button><button type="button" class="btn" data-a="xadd">+ عمل إضافي</button>' : "") + '<button type="button" class="btn pri" data-a="issue"' + (all.length ? "" : " disabled") + '>إصدار جدول ' + MON[+ui.ym.slice(5) - 1] + '</button></div>' +
-    '<div class="bar">' + tabsH() + (ui.tab === "staff" && ed ? '<span class="sp"></span><button type="button" class="btn" data-a="add">+ إضافة موظفين</button>' : "") + '</div>' +
+    '<div class="bar">' + tabsH() + (ui.tab === "staff" && ed ? '<span class="sp"></span><button type="button" class="btn" data-a="add">+ إضافة موظفين</button>' : ui.tab === "amb" && ed ? '<span class="sp"></span><button type="button" class="btn pri" data-a="aadd">+ إضافة إسعاف</button>' : "") + '</div>' +
     '<div class="labels">' + btnP("", ui.dep, "الكل<i>" + all.length + "</i>", "dep") + DEPTS.map(function(d){ return btnP(d[0], ui.dep, d[1] + "<i>" + all.filter(function(e){ return e.dept === d[0]; }).length + "</i>", "dep"); }).join("") + (un ? btnP("none", ui.dep, "بدون تصنيف<i>" + un + "</i>", "dep") : "") + '</div>';
   if(lk) h += '<div class="note"><span>' + ymL(ui.ym) + " محفوظ في الأرشيف، وما تغيّره تعديلات الأشهر الجاية" + (canEdit && ui.tab === "grid" ? ". إذا فاتك تسجيل إجازة، اضغط على اليوم وصحّحه" : "") + "</span></div>";
   if(un && ed && ui.tab === "grid" && !ui.dep) h += '<div class="note"><span>باقي ' + un + ' بدون تصنيف</span><button type="button" class="btn" data-a="classify">صنّفهم الآن</button></div>';
-  h += ui.tab === "grid" ? gridH() : ui.tab === "staff" ? staffH() : extraH();
+  h += ui.tab === "grid" ? gridH() : ui.tab === "staff" ? staffH() : extraH(ui.tab === "amb");
   $("app").innerHTML = h;
   sc = document.querySelector(".scroll"); if(sc && sx != null){ sc.scrollLeft = sx; sc.scrollTop = sy; }
   else if(sc && today().slice(0, 7) === ui.ym){ var n = sc.querySelector(".now"); if(n && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = -(Math.max(0, (+today().slice(8) - 3)) * n.offsetWidth); }
   lb = document.querySelector(".labels"); if(lb && lx) lb.scrollLeft = lx;
 }
-function tabsH(){ return '<div class="seg">' + btnP("grid", ui.tab, "الجدول", "tab") + btnP("staff", ui.tab, "الموظفون", "tab") + btnP("extra", ui.tab, "الأعمال الإضافية", "tab") + btnP("arc", ui.tab, "الأرشيف", "tab") + "</div>"; }
+function tabsH(){ return '<div class="seg">' + btnP("grid", ui.tab, "الجدول", "tab") + btnP("staff", ui.tab, "الموظفون", "tab") + btnP("amb", ui.tab, "الإسعاف", "tab") + btnP("extra", ui.tab, "الأعمال الإضافية", "tab") + btnP("arc", ui.tab, "الأرشيف", "tab") + "</div>"; }
 function arcMonths(){ var l = [], t = today().slice(0, 7); for(var m = FIRST; m <= t; m = addM(m, 1)) l.unshift(m); return l; }
 function openArc(){ ui.tab = "arc"; arcMonths().forEach(function(m){ watch(m, function(d){ months[m] = d; render(); }); }); render(); }
 function arcH(){
@@ -215,7 +221,7 @@ function arcH(){
     if(!ui.who){ var n = emps().filter(function(e){ return inMonth(e, m); }).length; rows.push("<div><b>" + ymL(m) + "</b><span>" + n + " موظف</span><small>" + tag + "</small>" + go + "</div>"); return; }
     var e = emps().filter(function(x){ return x.id === ui.who && inMonth(x, m); })[0], r = e && sumRow(e, m); if(!r) return;
     var x = descr(r.h, m + "-28");
-    rows.push("<div><b>" + ymL(m) + "<small>" + (tag === "محفوظ" ? "" : tag) + "</small></b><span>" + r.tot + " يوم دوام<small>" + (DN[e.dept] || "بدون تصنيف") + "</small></span><span>" + x.s + "<small>" + x.o + "</small>" + satTxt(e, m) + (r.chips.length ? '<span class="chips">' + r.chips.map(function(c){ return '<i class="' + c[0] + '">' + esc(c[1]) + "</i>"; }).join("") + "</span>" : "") + "</span>" + go + "</div>");
+    rows.push("<div><b>" + ymL(m) + "<small>" + (tag === "محفوظ" ? "" : tag) + "</small></b><span>" + r.tot + ' يوم دوام<small><i class="kt" style="' + dS(e.dept) + '">' + (DN[e.dept] || "بدون تصنيف") + "</i></small></span><span>" + x.s + "<small>" + x.o + "</small>" + satTxt(e, m) + (r.chips.length ? '<span class="chips">' + r.chips.map(function(c){ return '<i class="' + c[0] + '">' + esc(c[1]) + "</i>"; }).join("") + "</span>" : "") + "</span>" + go + "</div>");
   });
   use(ui.ym);
   var ids = Object.keys(ppl).sort(function(a, b){ return ppl[a].n.localeCompare(ppl[b].n, "ar"); });
@@ -228,10 +234,10 @@ function gridH(){
   var ds = []; for(var i = 1; i <= n; i++){ var iso = ym + "-" + p2(i), w = dow(iso); ds.push({ d:i, iso:iso, w:w, we:w > 4 ? "we" : "", a:0, p:0 }); }
   var h = '<div class="card scroll"><table class="g"><thead><tr><th class="nm">الموظف</th>' + ds.map(function(x){ return '<th class="' + (x.iso === td ? "now" : x.we) + '">' + x.d + "<small>" + DS[x.w] + "</small></th>"; }).join("") + '<th class="tot">الأيام</th></tr></thead><tbody>';
   gs.forEach(function(g){
-    h += '<tr class="dep"><td colspan="' + (n + 2) + '"><span>' + g.l + "</span></td></tr>";
+    h += '<tr class="dep" style="' + dS(g.k) + '"><td colspan="' + (n + 2) + '"><span>' + g.l + "</span></td></tr>";
     g.e.forEach(function(e){
       var tot = 0, hh = at(e.hist, ym + "-" + n);
-      h += '<tr><th class="nm" scope="row"><button type="button" data-a="' + (ed ? "emp" : "hist") + '" data-v="' + e.id + '">' + esc(e.n) + "<small>" + (hh.type === "part" ? "جزئي" : "كامل") + " · " + KN[hh.sh] + "</small></button></th>";
+      h += '<tr style="' + dS(g.k) + '"><th class="nm kn" scope="row"><button type="button" data-a="' + (ed ? "emp" : "hist") + '" data-v="' + e.id + '">' + esc(e.n) + "<small>" + (hh.type === "part" ? "جزئي" : "كامل") + " · " + KN[hh.sh] + "</small></button></th>";
       ds.forEach(function(x){
         var c = day(e, x.iso), v = cellIn(c); if(works(c)) tot++;
         if(c && (c.k === "am" || c.k === "both")) x.a++; if(c && (c.k === "pm" || c.k === "both")) x.p++;
@@ -245,7 +251,7 @@ function gridH(){
   var t = times(ym + "-01"), L = function(k, s, l){ return '<span><i class="c ' + k + '" style="font-style:normal">' + s + "</i>" + l + "</span>"; };
   return h + '<div class="legend">' + L("am", "ص", "صباحي " + rL(t.am)) + L("pm", "م", "مسائي " + rL(t.pm)) + L("both", "", "فترتين " + rL(t.pam) + " و " + rL(t.ppm)) + L("off", "راحة", "إجازة أسبوعية") + L("leave", "إجازة", "إجازة") + '<span><i class="c am" style="font-style:normal">ص<i class="m"></i></i>معه عمل إضافي</span></div>';
 }
-function depSel(e){ return '<select data-c="dept" data-v="' + e.id + '" aria-label="تصنيف ' + esc(e.n) + '" class="' + (DN[e.dept] ? "" : "none") + '"' + (canEdit && !locked(ui.ym) ? "" : " disabled") + '><option value="">اختر التصنيف</option>' + DEPTS.map(function(d){ return '<option value="' + d[0] + '"' + (e.dept === d[0] ? " selected" : "") + ">" + d[1] + "</option>"; }).join("") + "</select>"; }
+function depSel(e){ return '<select data-c="dept" data-v="' + e.id + '" aria-label="تصنيف ' + esc(e.n) + '" class="' + (DN[e.dept] ? "k" : "none") + '" style="' + (DN[e.dept] ? dS(e.dept) : "") + '"' + (canEdit && !locked(ui.ym) ? "" : " disabled") + '><option value="">اختر التصنيف</option>' + DEPTS.map(function(d){ return '<option value="' + d[0] + '"' + (e.dept === d[0] ? " selected" : "") + ">" + d[1] + "</option>"; }).join("") + "</select>"; }
 function staffH(){
   var ed = canEdit && !locked(ui.ym), gs = groups(ui.ym), end = ui.ym + "-" + dim(ui.ym), l = [], gone = emps().filter(function(e){ return e.left && e.left <= ui.ym + "-01"; });
   gs.forEach(function(g){ l = l.concat(g.e); });
@@ -255,13 +261,15 @@ function staffH(){
   if(gone.length && ed) h += '<h2 style="font-size:16px;margin:22px 4px 8px">خارج الجدول</h2><div class="card rows">' + gone.map(function(e){ return "<div><b>" + esc(e.n) + "</b><span></span><small>أزيل من " + dL(e.left) + " " + e.left.slice(0, 4) + '</small><span class="ops"><button type="button" class="btn" data-a="back" data-v="' + e.id + '">إرجاع للجدول</button></span></div>'; }).join("") + "</div>";
   return h;
 }
-function repL(x){ var w = DOW[dow(x.start)]; return !x.rep ? w + " " + dL(x.start) : (x.rep === 1 ? "كل أيام دوامه" : x.rep === 7 ? "كل " + w : "كل " + w + " وراء " + w) + " من " + dL(x.start) + (x.end ? " إلى " + dL(x.end) : ""); }
-function extraH(){
+function repL(x){ var w = DOW[dow(x.start)]; return !x.rep ? w + " " + dL(x.start) : (x.rep === 1 ? "كل أيام دوامه" : x.rep === 7 ? "كل " + w.slice(2) : w.slice(2) + " و" + w.slice(2) + " (كل أسبوعين)") + " من " + dL(x.start) + (x.end ? " إلى " + dL(x.end) : ""); }
+function isAmb(x){ return /^[إا]سعاف/.test(x.title || ""); }
+function exDays(x, e){ var l = []; for(var d = 1, n = dim(ui.ym); d <= n; d++){ var iso = ui.ym + "-" + p2(d), c = exOn(x, iso) && day(e, iso); if(c && c.ex.some(function(q){ return q.id === x.id; })) l.push(d); } return l; }
+function extraH(amb){
   var ed = canEdit && !locked(ui.ym), by = {}; emps().forEach(function(e){ by[e.id] = e; });
   var a = ui.ym + "-01", b = ui.ym + "-" + dim(ui.ym);
-  var l = Object.keys(main.extras || {}).map(function(k){ return Object.assign({ id:k }, main.extras[k]); }).filter(function(x){ var e = by[x.emp]; if(!e || !inMonth(e, ui.ym) || (ui.dep && (e.dept || "none") !== ui.dep)) return false; return x.rep ? x.start <= b && (!x.end || x.end >= a) : x.start >= a && x.start <= b; }).sort(function(p, q){ return p.start < q.start ? -1 : 1; });
-  return l.length ? '<div class="card rows">' + l.map(function(x){ return "<div><b>" + esc(x.title) + "<small>" + esc(by[x.emp].n) + "</small></b><span>" + (x.f && x.t ? rL([x.f, x.t]) : "بدون وقت محدد") + "</span><span>" + repL(x) + "</span>" + (ed ? '<span class="ops"><button type="button" class="btn" data-a="xed" data-v="' + x.id + '">تعديل</button><button type="button" class="btn del" data-a="xrm" data-v="' + x.id + '">حذف</button></span>' : "<span></span>") + "</div>"; }).join("") + "</div>" :
-    '<div class="card empty">ما فيه أعمال إضافية في ' + ymL(ui.ym) + (ed ? '<br><br><button type="button" class="btn" data-a="xadd">+ عمل إضافي</button>' : "") + "</div>";
+  var l = Object.keys(main.extras || {}).map(function(k){ return Object.assign({ id:k }, main.extras[k]); }).filter(function(x){ var e = by[x.emp]; if(isAmb(x) !== !!amb || !e || !inMonth(e, ui.ym) || (ui.dep && (e.dept || "none") !== ui.dep)) return false; return x.rep ? x.start <= b && (!x.end || x.end >= a) : x.start >= a && x.start <= b; }).sort(function(p, q){ return p.start < q.start ? -1 : 1; });
+  return l.length ? '<div class="card rows">' + l.map(function(x){ var ds = amb ? exDays(x, by[x.emp]) : []; return "<div><b>" + (amb ? esc(by[x.emp].n) + (x.title.trim().length > 5 ? "<small>" + esc(x.title) + "</small>" : "") : esc(x.title) + "<small>" + esc(by[x.emp].n) + "</small>") + "</b><span>" + (x.f && x.t ? rL([x.f, x.t]) : "بدون وقت محدد") + "</span><span>" + repL(x) + (amb && x.rep ? "<small>في " + MON[+ui.ym.slice(5) - 1] + ": " + (ds.length ? "يوم " + ds.join("، ") : "ما فيه") + "</small>" : "") + "</span>" + (ed ? '<span class="ops"><button type="button" class="btn" data-a="xed" data-v="' + x.id + '">تعديل</button><button type="button" class="btn del" data-a="xrm" data-v="' + x.id + '">حذف</button></span>' : "<span></span>") + "</div>"; }).join("") + "</div>" :
+    '<div class="card empty">ما فيه ' + (amb ? "إسعاف" : "أعمال إضافية") + " في " + ymL(ui.ym) + (ed ? '<br><br><button type="button" class="btn" data-a="' + (amb ? 'aadd">+ إضافة إسعاف' : 'xadd">+ عمل إضافي') + "</button>" : "") + "</div>";
 }
 
 /* ===== النوافذ ===== */
@@ -296,9 +304,9 @@ function draw(){
     open('<h2>أوقات الدوام</h2><p class="sub">تسري من بداية ' + ymL(ui.ym) + " وما بعده، والأشهر السابقة ما تتغير</p>" + row("am", "الصباحي الكامل") + row("pm", "المسائي الكامل") + row("pam", "الجزئي الصباحي") + row("ppm", "الجزئي المسائي") + inp("text", "exec", D.exec, "اسم المدير التنفيذي تحت الاعتماد") + '<p class="hint bad" id="err" hidden></p>' + FOOT("حفظ"));
   } else if(D.w === "x"){
     var x = D.x, em = emps().filter(function(e){ return inMonth(e, ui.ym); });
-    open("<h2>" + (D.id ? "تعديل العمل الإضافي" : "عمل إضافي") + '</h2><p class="sub">شغل يتخلل الدوام أو بين الفترتين أو في يوم إجازة</p>' +
+    open("<h2>" + (D.amb ? (D.id ? "تعديل الإسعاف" : "إضافة إسعاف") : D.id ? "تعديل العمل الإضافي" : "عمل إضافي") + '</h2><p class="sub">' + (D.amb ? "يطلع في الجدول تحت اسم الموظف" : "شغل يتخلل الدوام أو بين الفترتين أو في يوم إجازة") + "</p>" +
       '<div class="f"><label for="i_emp">الموظف</label><select id="i_emp" data-i="emp"><option value="">اختر الموظف</option>' + em.map(function(e){ return '<option value="' + e.id + '"' + (x.emp === e.id ? " selected" : "") + ">" + esc(e.n) + "</option>"; }).join("") + "</select></div>" +
-      inp("text", "title", x.title, "العمل") + inp("date", "start", x.start, "التاريخ") + '<div class="two">' + inp("time", "f", x.f, "من") + inp("time", "t", x.t, "إلى") + '</div><p class="hint" id="chk" style="margin:-6px 0 14px"></p>' +
+      (D.amb ? "" : inp("text", "title", x.title, "العمل")) + inp("date", "start", x.start, "التاريخ") + '<div class="two">' + inp("time", "f", x.f, "من") + inp("time", "t", x.t, "إلى") + '</div><p class="hint" id="chk" style="margin:-6px 0 14px"></p>' +
       '<div class="f"><span class="l">التكرار</span>' + pick("rep", x.rep, [[0,"مرة وحدة"],[1,"كل يوم دوام"],[7,"كل أسبوع"],[14,"كل أسبوعين"]]) + "</div>" + (x.rep ? inp("date", "end", x.end, "ينتهي في (اختياري)") : "") + '<p class="hint bad" id="err" hidden></p>' + FOOT("حفظ")); chk();
   } else if(D.w === "ask"){ open("<h2>" + D.h + '</h2><p class="sub">' + D.s + '</p><div class="foot"><button type="button" class="btn pri" data-a="yes">' + D.y + '</button><button type="button" class="btn" data-a="close">إلغاء</button></div>'); }
 }
@@ -347,7 +355,7 @@ function save(){
   } else if(D.w === "x"){
     var x = D.x; if(!x.emp) return err("اختر الموظف"); if(!x.title.trim()) return err("اكتب العمل"); if(!x.start) return err("حدد التاريخ"); if(!x.rep && live.arcTo && x.start.slice(0, 7) <= live.arcTo) return err(ymL(x.start.slice(0, 7)) + " محفوظ في الأرشيف، اختر تاريخ بعده");
     if((x.f || x.t) && !okR([x.f, x.t])) return err("وقت النهاية لازم يكون بعد البداية"); if(x.rep && x.end && x.end < x.start) return err("تاريخ النهاية قبل البداية");
-    put("main", one("extras", D.id || uid("x"), { emp:x.emp, title:x.title.trim(), start:x.start, f:x.f || "", t:x.t || "", rep:x.rep, end:x.rep ? x.end || "" : "" }), "انحفظ العمل"); close();
+    put("main", one("extras", D.id || uid("x"), { emp:x.emp, title:x.title.trim(), start:x.start, f:x.f || "", t:x.t || "", rep:x.rep, end:x.rep ? x.end || "" : "" }), D.amb ? "انحفظ الإسعاف" : "انحفظ العمل"); close();
   }
 }
 function setCells(k){ var o = {}, e = D.e; for(var d = D.d; d <= +D.to; d++) o[d] = k || DEL; put(ui.ym, one("c", e.id, o), "انحفظ التعديل"); close(); }
@@ -364,11 +372,11 @@ document.addEventListener("click", function(ev){
   else if(a === "add") openEmp(""); else if(a === "emp") openEmp(v); else if(a === "save") save(); else if(a === "yes"){ var y = D.go; close(); y(); }
   else if(a === "cell"){ D = { w:"cell", e:Object.assign({ id:v }, main.emps[v]), d:+b.dataset.d, to:+b.dataset.d, iso:ui.ym + "-" + p2(+b.dataset.d) }; draw(); }
   else if(a === "times"){ var t = times(ui.ym + "-01"); D = { w:"times", exec:main.exec || "", t:JSON.parse(JSON.stringify({ am:t.am, pm:t.pm, pam:t.pam, ppm:t.ppm })) }; draw(); }
-  else if(a === "xadd"){
+  else if(a === "xadd" || a === "aadd"){
     var td = today(), e = v && main.emps[v], s = b.dataset.d || (td.slice(0, 7) === ui.ym ? td : ui.ym + "-01"), c = e && day(Object.assign({ id:v }, e), s), g = c && c.segs.length === 2;
-    D = { w:"x", id:"", x:{ emp:v || "", title:"", start:s, f:g ? c.segs[0][1] : "", t:g ? c.segs[1][0] : "", rep:0, end:"" } }; draw(); }
-  else if(a === "xed"){ D = { w:"x", id:v, x:Object.assign({ f:"", t:"", end:"" }, main.extras[v]) }; draw(); }
-  else if(a === "xrm"){ var x = main.extras[v]; D = { w:"ask", h:"حذف «" + esc(x.title) + "»؟", s:"ينحذف من كل الأشهر ما عدا المحفوظة في الأرشيف. إذا تبغى توقفه من تاريخ معين، حدد له تاريخ نهاية من «تعديل».", y:"حذف", go:function(){ put("main", one("extras", v, DEL), "انحذف العمل"); } }; draw(); }
+    D = { w:"x", id:"", amb:a === "aadd", x:{ emp:v || "", title:a === "aadd" ? "إسعاف" : "", start:s, f:g ? c.segs[0][1] : "", t:g ? c.segs[1][0] : "", rep:0, end:"" } }; draw(); }
+  else if(a === "xed"){ D = { w:"x", id:v, amb:isAmb(main.extras[v]), x:Object.assign({ f:"", t:"", end:"" }, main.extras[v]) }; draw(); }
+  else if(a === "xrm"){ var x = main.extras[v]; D = { w:"ask", h:"حذف «" + esc(x.title) + "» لـ" + esc((main.emps[x.emp] || {}).n) + "؟", s:"ينحذف من كل الأشهر ما عدا المحفوظة في الأرشيف. إذا تبغى توقفه من تاريخ معين، حدد له تاريخ نهاية من «تعديل».", y:"حذف", go:function(){ put("main", one("extras", v, DEL), "انحذف العمل"); } }; draw(); }
   else if(a === "rm"){ D = { w:"ask", h:"إزالة " + esc(main.emps[v].n) + "؟", s:"ينشال من جدول " + ymL(ui.ym) + " وما بعده، ويبقى في الأشهر السابقة. تقدر ترجّعه متى ما تبغى.", y:"إزالة", go:function(){ put("main", one("emps", v, { left:ui.ym + "-01" }), "انشال من الجدول"); } }; draw(); }
   else if(a === "back") put("main", one("emps", v, { left:DEL }), "رجع للجدول");
   else if(a === "set"){
@@ -435,13 +443,13 @@ function paint(cv, logo){
   function mw(s, sz, w){ g.font = w + " " + sz + FF; return g.measureText(s).width; }
   function tx(s, x, y, sz, w, c, al, mx){ if(mx) while(sz > 12 && mw(s, sz, w) > mx) sz -= .5; g.font = w + " " + sz + FF; g.fillStyle = c; g.textAlign = al || "right"; g.fillText(s, x, y); return g.measureText(s).width; }
   function rr(x, y, w, h, r, c){ r = Math.min(r, h / 2, w / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); if(c){ g.fillStyle = c; g.fill(); } }
-  var gs = groups(ym).map(function(q){ return { l:q.l, r:q.e.map(function(e){ return sumRow(e, ym); }).filter(Boolean) }; }).filter(function(q){ return q.r.length; });
+  var gs = groups(ym).map(function(q){ return { k:q.k, l:q.l, r:q.e.map(function(e){ return sumRow(e, ym); }).filter(Boolean) }; }).filter(function(q){ return q.r.length; });
   var lo = 8 * 60, hi = 20 * 60; gs.forEach(function(q){ q.r.forEach(function(r){ r.segs.forEach(function(s){ lo = Math.min(lo, Math.floor(mins(s[0]) / 60) * 60); hi = Math.max(hi, Math.ceil(mins(s[1]) / 60) * 60); }); }); });
   var top = 392, bot = H - 196, A = bot - top;
 
   /* القياس: ارتفاع كل سطر عند مقياس u وعرض عمود cw */
   function lay(r, u, cw){ var x = 0, ln = 0, mxw = cw - (52 + 300 + 22) * u; r.pos = r.chips.map(function(c){ var sz = 20 * u, w = mw(c[1], sz, 500) + 26 * u; if(w > mxw){ sz = Math.max(sz * mxw / w, 11); w = mxw; } if(x && x + w > mxw){ x = 0; ln++; } var p = { x:x, l:ln, w:w, sz:sz }; x += w + 8 * u; return p; }); r.lines = r.chips.length ? ln + 1 : 0; return r.lines ? (58 + r.lines * 36 + 6) * u : 76 * u; }
-  var HD = 50, PB = 8, CG = 14;
+  var HD = 56, PB = 8, CG = 14;
   function gh(q, u, cw){ return q.r.reduce(function(s, r){ return s + lay(r, u, cw); }, (HD + PB) * u); }
   /* توزيع التصنيفات كاملة على الأعمدة بترتيبها، وإذا كان تصنيف أطول من العمود يكمل في اللي بعده */
   function whole(C, u, cw){
@@ -454,7 +462,7 @@ function paint(cv, logo){
     var cols = [[]], y = 0;
     for(var i = 0; i < gs.length; i++){ var cur = null; for(var j = 0; j < gs[i].r.length; j++){ var r = gs[i].r[j], h = lay(r, u, cw), need = h + (cur ? 0 : (HD + PB) * u + (y ? CG * u : 0));
       if(y + need > A){ if(cols.length === C) return null; cols.push([]); y = 0; cur = null; need = h + (HD + PB) * u; if(need > A) return null; }
-      if(!cur){ cur = { l:gs[i].l + (j ? " (تكملة)" : ""), r:[] }; cols[cols.length - 1].push(cur); } cur.r.push(r); y += need; } }
+      if(!cur){ cur = { k:gs[i].k, l:gs[i].l + (j ? " (تكملة)" : ""), r:[] }; cols[cols.length - 1].push(cur); } cur.r.push(r); y += need; } }
     return cols;
   }
   function fit(f){ var b = null; for(var C = 1; C <= 4; C++){ var cw = (W - 2 * M - GAP * (C - 1)) / C, mx = Math.min(1.9, cw / 1165); for(var u = mx; u > .3 && (!b || u > b.u + .001); u -= .02){ var c = f(C, u, cw); if(c){ b = { u:u, C:C, cw:cw, cols:c }; break; } } } return b; }
@@ -474,7 +482,8 @@ function paint(cv, logo){
     // يمتد التباعد ليملأ طول الصفحة، بحد أقصى
     var rows = 0, used = 0; col.forEach(function(q, i){ rows += q.r.length; used += gh(q, u, cw) + (i ? CG * u : 0); }); var add = Math.min((A - used) / rows, 50 * u), y = top;
     col.forEach(function(q, qi){
-      if(qi) y += CG * u; var ch = gh(q, u, cw) + add * q.r.length; rr(R - cw, y, cw, ch, 24 * u, "#fff"); tx(q.l, xr, y + 31 * u, 25 * u, 700, "#A06F47"); y += HD * u;
+      if(qi) y += CG * u; var ch = gh(q, u, cw) + add * q.r.length; rr(R - cw, y, cw, ch, 24 * u, "#fff"); var kc = dc(q.k);
+      g.save(); rr(R - cw, y, cw, ch, 24 * u); g.clip(); g.fillStyle = kc[1]; g.fillRect(R - cw, y, cw, 48 * u); g.fillStyle = kc[0]; g.fillRect(R - 9 * u, y, 9 * u, ch); g.fillRect(R - (mw(q.l, 25 * u, 700) + 2 * pad), y, mw(q.l, 25 * u, 700) + 2 * pad, 48 * u); g.restore(); tx(q.l, xr, y + 25 * u, 25 * u, 700, "#fff"); y += HD * u;
       q.r.forEach(function(r, ri){
         var rh = lay(r, u, cw) + add, hh = r.h, t0 = y + add / 2, my = t0 + (r.lines ? 32 : 38) * u, bh = (r.lines ? 42 : 48) * u;
         if(ri){ g.fillStyle = "#E6ECEA"; g.fillRect(R - cw + pad, y - 1, cw - 2 * pad, 2); }
