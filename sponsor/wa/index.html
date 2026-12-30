@@ -59,7 +59,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
 .tr em{flex-basis:100%;font-style:normal;font-size:12px;color:var(--ok)}
 .gate{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:26px;text-align:center;margin-top:30px;line-height:1.9}
 .gate a{color:var(--g);font-weight:700}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.btn.rep{background:var(--gd);color:#fff;padding:10px 16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.btn.rep{background:var(--gd);color:#fff;padding:10px 16px}.btn.rep.x{background:#fff;color:var(--gd);border:1px solid var(--gd)}.btn.rep[disabled]{opacity:.6}.reps{display:flex;gap:8px;flex-wrap:wrap}.reps[hidden]{display:none}
 @media (max-width:520px){.it{grid-template-columns:40px 1fr}.acts{grid-row:auto;grid-column:1/3;flex-direction:row}.acts .btn{flex:1}.st{grid-column:1/3}}
 </style>
 </head>
@@ -67,7 +67,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 <div class="wrap">
   <header>
     <h1>متابعة رعاة التقويم 2027<small>رسالة شكر واتساب ← تأكيد الحوالة ← وصول الإيصال</small></h1>
-    <button class="btn rep" id="repBtn" hidden>تقرير PDF للإدارة</button>
+    <div class="reps" id="reps" hidden><button class="btn rep" id="repBtn">تقرير PDF للإدارة</button><button class="btn rep x" id="xlsBtn">تقرير Excel</button></div>
   </header>
   <div id="app"><div class="gate">جارٍ التحقق من الدخول…</div></div>
 </div>
@@ -143,25 +143,32 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   }
   var fmtTx = function(t){ var d = new Date(t.txAt), o = { timeZone: "Asia/Riyadh" };
     return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", Object.assign({ day: "numeric", month: "long", year: "numeric" }, o)) + (t.txTime ? " · " + d.toLocaleTimeString("ar-SA-u-nu-latn", Object.assign({ hour: "numeric", minute: "2-digit" }, o)) : ""); };
+  // ===== حساب التقرير: مصدر واحد للـPDF والإكسل حتى تتطابق الأرقام دائماً =====
+  function calcReport(){
+    var FEE = 2500, amt = function(t){ return +String((t && t.amount) || "").replace(/[^\d.]/g, "") || 0; }, c = { FEE: FEE, due: 0, got: 0, nPaid: 0, nEx: 0, nPend: 0, exList: [] };
+    c.rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; }).map(function(r){
+      var p = payInfo(r), t = p.t, ex = !!(t && t.exempt), st, cls, cnt = 0;
+      if(ex){ c.nEx++; st = "معفاة"; cls = "ex"; c.exList.push(t); }
+      else { c.due += FEE;
+        if(t && t.confirmed){ cnt = amt(t); c.nPaid++; st = "تم التحصيل"; cls = "ok"; }
+        else if(p.ok){ c.nPaid++; st = t ? "وصل الإيصال" : (p.manual ? "تم الدفع" : "وصل الإيصال"); cls = "ok"; if(p.manual && !t) cnt = FEE; }
+        else { c.nPend++; st = "بانتظار الحوالة"; cls = "pd"; } }
+      c.got += cnt;
+      return { r: r, t: t, st: st, cls: cls, ex: ex, cnt: cnt, amount: ex ? 0 : t && amt(t) ? amt(t) : p.manual ? FEE : null }; // null = لا يوجد مبلغ
+    });
+    return c;
+  }
   // ===== تقرير PDF للإدارة: يُبنى من البيانات الحية ويُطبع/يُحفظ PDF =====
   function report(){
-    var FEE = 2500, now = new Date(), rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
-    var nf = function(x){ return Number(x || 0).toLocaleString("en-US"); }, amt = function(t){ return +String((t && t.amount) || "").replace(/[^\d.]/g, "") || 0; };
+    var c = calcReport(), FEE = c.FEE, now = new Date(), rows = c.rows, due = c.due, got = c.got, nPaid = c.nPaid, nEx = c.nEx, nPend = c.nPend, exList = c.exList;
+    var nf = function(x){ return Number(x || 0).toLocaleString("en-US"); };
     var dOpt = { timeZone: "Asia/Riyadh" }, dstr = function(ms, time){ if(!ms) return "—"; var d = new Date(ms); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", Object.assign({ day: "numeric", month: "short", year: "numeric" }, dOpt)) + (time ? " · " + d.toLocaleTimeString("ar-SA-u-nu-latn", Object.assign({ hour: "numeric", minute: "2-digit" }, dOpt)) : ""); };
-    var due = 0, got = 0, nPaid = 0, nEx = 0, nPend = 0, nSent = 0, exList = [], pend = [];
-    var body = rows.map(function(r){
-      var p = payInfo(r), t = p.t, ex = !!(t && t.exempt), st, cls;
-      if(r.waSentAt) nSent++;
-      if(ex){ nEx++; st = "معفاة"; cls = "ex"; exList.push(t); }
-      else { due += FEE;
-        if(t && t.confirmed){ got += amt(t); nPaid++; st = "تم التحصيل"; cls = "ok"; }
-        else if(p.ok){ nPaid++; st = t ? "وصل الإيصال" : (p.manual ? "تم الدفع" : "وصل الإيصال"); cls = "ok"; if(p.manual && !t) got += FEE; }
-        else { nPend++; st = "بانتظار الحوالة"; cls = "pd"; pend.push(r); } }
+    var body = rows.map(function(o){ var r = o.r, t = o.t;
       return '<tr><td class="mo">' + String(r.month).padStart(2, "0") + '<small>' + MONTHS[r.month - 1] + '</small></td><td class="og">' + esc(r.org) + '</td>' +
         '<td class="d">' + (r.waSentAt ? dstr(r.waSentAt) : '<span class="mut">لم تُرسل</span>') + '</td>' +
-        '<td class="n">' + (ex ? "0" : t && amt(t) ? nf(amt(t)) : p.manual ? nf(FEE) : "—") + '</td>' +
+        '<td class="n">' + (o.amount == null ? "—" : nf(o.amount)) + '</td>' +
         '<td class="d">' + (t && t.txAt ? dstr(t.txAt, t.txTime) : "—") + '</td>' +
-        '<td><span class="st ' + cls + '">' + st + '</span></td></tr>';
+        '<td><span class="st ' + o.cls + '">' + o.st + '</span></td></tr>';
     }).join("");
     var pct = due ? Math.round(got / due * 100) : 0;
     // صفحة A4 واحدة دائماً: تصميم مضغوط + تصغير تلقائي إذا زاد المحتوى
@@ -196,6 +203,50 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     w.document.open(); w.document.write(html); w.document.close();
   }
   document.getElementById("repBtn").addEventListener("click", report);
+  // ===== تقرير Excel: نفس حساب الـPDF، بأرقام وتواريخ حقيقية ومعادلات للمجاميع =====
+  var zipLib; function loadZip(){ return zipLib = zipLib || new Promise(function(ok, no){ var s = document.createElement("script"); s.src = "/aid/out.js?v=2"; s.onload = ok; s.onerror = function(){ zipLib = null; no(Error("net")); }; document.head.appendChild(s); }); } // zip وX وXH وrels من محرك الإخراج المشترك
+  function buildXlsx(){
+    var c = calcReport(), B = "FFE8E0D3", H0 = 10, last = H0 + Math.max(1, c.rows.length), sr = function(ms){ return (ms + 108e5) / 864e5 + 25569; }, rng = function(k){ return k + (H0 + 1) + ":" + k + last; };
+    // الأنماط: 0 عادي · 1 عنوان · 2 فرعي · 3 اسم المؤشر · 4 رقم المؤشر · 5 نسبة · 6 ترويسة · 7 نص · 8 وسط · 9 مبلغ · 10 تاريخ · 11 تاريخ ووقت · 12 محصّل · 13 بانتظار · 14 معفاة · 15 مجموع · 16 مجموع نص · 17 ملاحظة
+    var F = [[10,0,"22302F"],[16,1,"324C4B"],[9,0,"6E7A79"],[10,1,"324C4B"],[12,1,"324C4B"],[10,1,"FFFFFF"],[10,1,"2F8A5B"],[10,1,"B4543C"],[10,1,"4C5A8A"]], G = ["", "FBF8F3", "4B7071", "E5F3EA", "FBEDE4", "EEF0F7", "F1ECE4"];
+    var S = [[0,0,0,0,"right"],[1,0,0,0,"right"],[2,0,0,0,"right"],[3,1,1,0,"right"],[4,1,1,3,"center"],[4,1,1,9,"center"],[5,2,1,0,"center"],[3,0,1,0,"right"],[0,0,1,0,"center"],[3,0,1,3,"center"],[0,0,1,164,"center"],[0,0,1,165,"center"],[6,3,1,0,"center"],[7,4,1,0,"center"],[8,5,1,0,"center"],[4,6,1,3,"center"],[4,6,1,0,"right"],[0,0,0,0,"right"]];
+    var tx = function(a, v, s){ return '<c r="' + a + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + X(v) + '</t></is></c>'; }, nu = function(a, v, s, f){ return '<c r="' + a + '" s="' + s + '">' + (f ? '<f>' + X(f) + '</f>' : "") + '<v>' + v + '</v></c>'; }, em = function(a, s){ return '<c r="' + a + '" s="' + s + '"/>'; };
+    var out = [], mg = [], row = function(n, h, x){ out.push('<row r="' + n + '" ht="' + h + '" customHeight="1">' + x + '</row>'); };
+    row(1, 30, tx("A1", "تقرير رعاة التقويم الميلادي " + YEAR + "م", 1)); row(2, 18, tx("A2", "متابعة الرعايات والتحصيل المالي · تاريخ التقرير: " + new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }) + " · جمعية العوامية الخيرية للخدمات الاجتماعية", 2)); mg.push("A1:H1", "A2:H2");
+    var left = Math.max(0, c.due - c.got), cn = function(s){ return 'COUNTIF(' + rng("H") + ',"' + s + '")'; };
+    [["المبالغ المحصّلة (ريال)", nu("C4", c.got, 4, "SUM(" + rng("F") + ")"), "رعاة مؤكَّدون", nu("H4", c.rows.length, 4, "COUNTA(" + rng("C") + ")")],
+     ["المطلوب (ريال، بدون المعفاة)", nu("C5", c.due, 4, "SUM(" + rng("D") + ")"), "تم التحصيل أو الدفع", nu("H5", c.nPaid, 4, "H4-H6-H7")],
+     ["المتبقي (ريال)", nu("C6", left, 4, "MAX(0,C5-C4)"), "بانتظار الحوالة", nu("H6", c.nPend, 4, cn("بانتظار الحوالة"))],
+     ["نسبة التحصيل", nu("C7", c.due ? c.got / c.due : 0, 5, "IF(C5=0,0,C4/C5)"), "جهات معفاة", nu("H7", c.nEx, 4, cn("معفاة"))]
+    ].forEach(function(k, i){ var n = 4 + i; mg.push("A" + n + ":B" + n, "E" + n + ":G" + n); row(n, 21, tx("A" + n, k[0], 3) + em("B" + n, 3) + k[1] + tx("E" + n, k[2], 3) + em("F" + n, 3) + em("G" + n, 3) + k[3]); });
+    row(9, 20, tx("A9", "تفاصيل الرعاة حسب الأشهر", 1)); mg.push("A9:D9");
+    row(H0, 32, ["الشهر", "اسم الشهر", "الجهة الراعية", "المطلوب", "المبلغ", "المحتسب في التحصيل", "تاريخ الحوالة", "الحالة", "رسالة الشكر"].map(function(t, i){ return tx("ABCDEFGHI"[i] + H0, t, 6); }).join(""));
+    c.rows.forEach(function(o, i){ var n = H0 + 1 + i, r = o.r, t = o.t;
+      row(n, 21, nu("A" + n, +r.month, 8) + tx("B" + n, MONTHS[r.month - 1] || "", 8) + tx("C" + n, r.org || "—", 7) + nu("D" + n, o.ex ? 0 : c.FEE, 9) + (o.amount == null ? em("E" + n, 9) : nu("E" + n, o.amount, 9)) + nu("F" + n, o.cnt, 9) +
+        (t && t.txAt ? nu("G" + n, t.txTime ? sr(t.txAt) : Math.floor(sr(t.txAt)), t.txTime ? 11 : 10) : em("G" + n, 10)) + tx("H" + n, o.st, { ok: 12, pd: 13, ex: 14 }[o.cls]) + (r.waSentAt ? nu("I" + n, Math.floor(sr(r.waSentAt)), 10) : tx("I" + n, "لم تُرسل", 8))); });
+    if(!c.rows.length) row(last, 21, "ABCDEFGHI".split("").map(function(k){ return em(k + last, 8); }).join(""));
+    var T = last + 1, sm = function(k){ return c.rows.reduce(function(a, o){ return a + (k === "D" ? (o.ex ? 0 : c.FEE) : k === "E" ? o.amount || 0 : o.cnt); }, 0); };
+    mg.push("A" + T + ":C" + T); row(T, 24, tx("A" + T, "المجموع", 16) + em("B" + T, 16) + em("C" + T, 16) + ["D", "E", "F"].map(function(k){ return nu(k + T, sm(k), 15, "SUM(" + rng(k) + ")"); }).join("") + em("G" + T, 16) + em("H" + T, 16) + em("I" + T, 16));
+    c.exList.forEach(function(t, i){ var n = T + 2 + i, v = "معفاة — " + (t.org || "") + ": " + (t.purpose || ""); mg.push("A" + n + ":I" + n); row(n, 18 * Math.ceil(v.length / 110), tx("A" + n, v, 17)); });
+    var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', side = function(k){ return '<' + k + ' style="thin"><color rgb="' + B + '"/></' + k + '>'; }, OX = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    var styles = XH + '<styleSheet ' + NS + '><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy/mm/dd"/><numFmt numFmtId="165" formatCode="yyyy/mm/dd\\ hh:mm"/></numFmts><fonts count="' + F.length + '">' + F.map(function(f){ return '<font>' + (f[1] ? '<b/>' : "") + '<sz val="' + f[0] + '"/><color rgb="FF' + f[2] + '"/><name val="Arial"/></font>'; }).join("") + '</fonts>' +
+      '<fills count="' + (G.length + 1) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + G.slice(1).map(function(g){ return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + g + '"/><bgColor indexed="64"/></patternFill></fill>'; }).join("") + '</fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>' + ["left", "right", "top", "bottom"].map(side).join("") + '<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="' + S.length + '">' + S.map(function(x){ return '<xf numFmtId="' + x[3] + '" fontId="' + x[0] + '" fillId="' + (x[1] ? x[1] + 1 : 0) + '" borderId="' + x[2] + '" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="' + x[4] + '" vertical="center" wrapText="1" readingOrder="2"/></xf>'; }).join("") + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var W = [9, 12, 34, 13, 13, 16, 20, 19, 16];
+    var sheet = XH + '<worksheet ' + NS + '><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="' + H0 + '" topLeftCell="A' + (H0 + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>' + W.map(function(w, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w * 1.15 + '" customWidth="1"/>'; }).join("") + '</cols><sheetData>' + out.join("") + '</sheetData>' +
+      '<autoFilter ref="A' + H0 + ':I' + last + '"/><mergeCells count="' + mg.length + '">' + mg.map(function(m){ return '<mergeCell ref="' + m + '"/>'; }).join("") + '</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
+    var name = "رعاة التقويم " + YEAR;
+    return zip([["[Content_Types].xml", XH + '<Types xmlns="' + CT + '"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + OX + 'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + OX + 'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + OX + 'styles+xml"/></Types>'],
+      ["_rels/.rels", rels([["officeDocument", "xl/workbook.xml"]])],
+      ["xl/workbook.xml", XH + '<workbook ' + NS + ' xmlns:r="' + NSR + '"><sheets><sheet name="' + name + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + name + '\'!$A$' + H0 + ':$I$' + last + '</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
+      ["xl/_rels/workbook.xml.rels", rels([["worksheet", "worksheets/sheet1.xml"], ["styles", "styles.xml"]])], ["xl/worksheets/sheet1.xml", sheet], ["xl/styles.xml", styles]], OX + "sheet");
+  }
+  document.getElementById("xlsBtn").addEventListener("click", function(){
+    var b = this; b.disabled = true;
+    loadZip().then(function(){ var a = document.createElement("a"); a.href = URL.createObjectURL(buildXlsx()); a.download = "تقرير رعاة التقويم " + YEAR + " - " + new Date().toISOString().slice(0, 10) + ".xlsx"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 6e4); })
+      .catch(function(e){ console.warn("xlsx", e); alert("تعذّر تجهيز ملف الإكسل. تأكد من الإنترنت وجرّب مرة ثانية."); }).then(function(){ b.disabled = false; });
+  });
   function render(){
     var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
     var paid = 0, sent = 0, FEE = 2500, due = 0, got = 0;
@@ -213,7 +264,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
         '<div class="st">' + (r.waSentAt ? '<span class="chip sent">أُرسلت الرسالة · ' + fmt(r.waSentAt) + '</span>' : '<span class="chip">لم تُرسل الرسالة</span>') +
         (p.ok ? '<span class="chip ok">' + esc(p.label) + (p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">الإيصال</a>' : "") + '</span>' : '<span class="chip">بانتظار الحوالة</span>') + '</div></div>';
     }).join("");
-    document.getElementById("repBtn").hidden = false;
+    document.getElementById("reps").hidden = false;
     app.innerHTML = '<div class="sum"><div><b>' + rows.length + '</b><span>رعاة مؤكَّدون</span></div><div><b>' + sent + '</b><span>أُرسلت لهم الرسالة</span></div><div><b>' + paid + '</b><span>تم الدفع / وصل الإيصال</span></div><div><b>' + (rows.length - paid) + '</b><span>بانتظار الحوالة</span></div></div>' +
       '<div class="tot"><p>المبالغ المحصّلة <b>' + nf(got) + '</b> من أصل <b>' + nf(due) + '</b> ريال <span>(بدون الجهات المعفاة · ' + nf(FEE) + ' لكل راعٍ · المؤكَّد استلامها فقط)</span></p><i><u style="width:' + (due ? Math.min(100, Math.round(got / due * 100)) : 0) + '%"></u></i></div>' +
       '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
