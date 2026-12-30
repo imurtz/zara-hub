@@ -772,6 +772,58 @@ async function mediaStats(env, year) {
     status: { day: await metaGet(env.DB, "media_day"), last: await metaGet(env.DB, "media_last"), bfIg: await metaGet(env.DB, "media_bf_ig"), bfSite: await metaGet(env.DB, "media_bf_site"), bfFb: await metaGet(env.DB, "media_bf_fb"), fbOldest: fbOldest && fbOldest.d, igOldest: igOldest && igOldest.d, siteOldest: siteOldest && siteOldest.d } };
 }
 
+// ===== التراخيص والتعاميم (gzara.org/files): ملفات PDF خاصة — R2 (CV_BUCKET تحت files/) + D1 =====
+const FL_MAX = 30 * 1024 * 1024, FL_KIND = { lic: "licenses", circ: "circulars" }, FL_SEC = { lic: ["safe", "other"], circ: ["all"] };
+async function flSchema(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, kind TEXT, sec TEXT, title TEXT, year INTEGER, file_key TEXT, file_name TEXT, size INTEGER, t INTEGER, by TEXT, updated INTEGER, del INTEGER)").run();
+}
+async function flPdf(f) { // PDF حقيقي بمحتواه، مو بالامتداد بس
+  if (!f || typeof f === "string" || !f.size) return "file";
+  if (f.size > FL_MAX) return "big";
+  return new TextDecoder("latin1").decode(await f.slice(0, 1024).arrayBuffer()).includes("%PDF-") ? "" : "pdf";
+}
+async function filesApi(req, env, url, p, H) {
+  const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), db = env.DB, out = (o, s) => jsonRaw(o, s || 200, H);
+  const may = (kind, edit) => FL_KIND[kind] ? staffCan(bt, edit ? [FL_KIND[kind] + ".edit"] : [FL_KIND[kind] + ".view", FL_KIND[kind] + ".edit"]) : false;
+  if (p === "/api/files/list") {
+    const kind = url.searchParams.get("kind") || "";
+    if (!await may(kind)) return out({ ok: false, err: "auth" }, 401);
+    await flSchema(db);
+    const rows = (await db.prepare("SELECT id, sec, title, year, file_name, size, t FROM files WHERE kind = ? AND del IS NULL ORDER BY year DESC, t DESC LIMIT 5000").bind(kind).all()).results || [];
+    return out({ ok: true, rows, edit: await may(kind, true) });
+  }
+  const row = async id => { await flSchema(db); return await db.prepare("SELECT * FROM files WHERE id = ? AND del IS NULL").bind(id || "").first(); };
+  if (p === "/api/files/get") {
+    if (!await staffCan(bt, Object.values(FL_KIND).flatMap(k => [k + ".view", k + ".edit"]))) return out({ ok: false, err: "auth" }, 401);
+    const r = await row(url.searchParams.get("id")); if (!r) return out({ ok: false, err: "nofile" }, 404);
+    if (!await may(r.kind)) return out({ ok: false, err: "auth" }, 401);
+    const o = await env.CV_BUCKET.get(r.file_key); if (!o) return out({ ok: false, err: "nofile" }, 404);
+    return new Response(o.body, { headers: Object.assign({ "Content-Type": "application/pdf", "Cache-Control": "private, no-store" }, H) });
+  }
+  if (req.method !== "POST" || !["/api/files/add", "/api/files/edit", "/api/files/del"].includes(p)) return out({ ok: false, err: "404" }, 404);
+  if (!await staffCan(bt, Object.values(FL_KIND).map(k => k + ".edit"))) return out({ ok: false, err: "perm" }, 403);
+  const who = clip(JSON.parse(new TextDecoder().decode(b64u(bt.split(".")[1]))).email, 80), fd = await req.formData(), add = p === "/api/files/add";
+  const r = add ? null : await row(String(fd.get("id") || "")); if (!add && !r) return out({ ok: false, err: "nofile" }, 404);
+  const kind = add ? String(fd.get("kind") || "") : r.kind; if (!await may(kind, true)) return out({ ok: false, err: "perm" }, 403);
+  if (p === "/api/files/del") { // يختفي من القائمة، والملف نفسه يبقى محفوظاً للاسترجاع
+    await db.prepare("UPDATE files SET del = ?, by = ? WHERE id = ?").bind(now(), who, r.id).run(); return out({ ok: true });
+  }
+  const sec = String(fd.get("sec") || ""), title = clip(fd.get("title"), 200), year = parseInt(fd.get("year"), 10) || 0, f = fd.get("file");
+  if (!FL_SEC[kind].includes(sec)) return out({ ok: false, err: "sec" }, 400);
+  if (title.length < 2) return out({ ok: false, err: "title" }, 400);
+  if (year ? (year < 1400 || year > 2100) : sec !== "other") return out({ ok: false, err: "year" }, 400);
+  let key = r && r.file_key, name = r && r.file_name, size = r && r.size; const id = add ? "fl-" + now().toString(36) + tok(6) : r.id;
+  if (add || f) {
+    const bad = await flPdf(f); if (bad) return out({ ok: false, err: bad }, 400);
+    key = `files/${id}/${now()}.pdf`; name = clip(f.name, 200); size = f.size;
+    await env.CV_BUCKET.put(key, f.stream(), { httpMetadata: { contentType: "application/pdf" } });
+  }
+  await flSchema(db);
+  if (add) await db.prepare("INSERT INTO files (id, kind, sec, title, year, file_key, file_name, size, t, by) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id, kind, sec, title, year, key, name, size, now(), who).run();
+  else await db.prepare("UPDATE files SET sec = ?, title = ?, year = ?, file_key = ?, file_name = ?, size = ?, updated = ?, by = ? WHERE id = ?").bind(sec, title, year, key, name, size, now(), who, id).run();
+  return out({ ok: true, id });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
@@ -1156,6 +1208,7 @@ export default {
         }
         return jsonRaw({ ok: false, err: "404" }, 404, H);
       }
+      if (p.startsWith("/api/files/")) return await filesApi(req, env, url, p, H); // التراخيص والتعاميم
       if (p.startsWith("/api/heritage-admin/")) { // الصور التاريخية — لمن له صلاحية القسم في البوابة
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         if (!await staffCan(bt, ["heritage.view", "heritage.manage"])) return jsonRaw({ ok: false, err: "auth" }, 401, H);

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>التراخيص والتعاميم | بوابة زارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F6F5;--ink:#1F2E2D;--mute:#5F6E6C;--line:#E1E7E5;--teal:#324C4B;--teal2:#517771;--soft:#EDF3F1;--tan:#B8906E;--tan-s:#F8EFE6;--err:#A93226}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--tan);outline-offset:2px}
+.wrap{max-width:1060px;margin:0 auto;padding:18px 16px 60px;min-height:100vh}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0;line-height:1.3}.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;color:var(--teal);border-radius:12px;padding:8px 15px;min-height:42px;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}.btn.pri:hover{background:var(--teal2)}.btn.del{color:var(--err)}.btn:disabled{opacity:.5;cursor:default}
+.seg{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px;width:fit-content;max-width:100%}
+.seg button{border:0;background:none;font-size:15px;font-weight:600;color:var(--mute);padding:8px 18px;border-radius:10px;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg i,.years i{display:inline-block;font-style:normal;font-weight:400;font-size:12.5px;opacity:.75;margin-inline-start:6px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.years{display:flex;gap:7px;overflow-x:auto;padding:2px;scrollbar-width:none;flex:1 1 300px}
+.years button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:600;min-height:40px}
+.years button[aria-pressed=true]{background:var(--tan-s);border-color:var(--tan);color:#6B4A2F}
+input,select{border:1.5px solid var(--line);border-radius:11px;background:#fff;padding:8px 11px;min-height:42px;width:100%;font-size:15px}
+.bar input{flex:0 1 270px}
+h2.y{font-size:17px;margin:20px 4px 8px;color:var(--teal)}h2.y:first-child{margin-top:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #EEF2F1}.row:last-child{border:0}
+.open{flex:1;display:flex;align-items:center;gap:13px;border:0;background:none;text-align:right;padding:3px;border-radius:10px;min-height:46px}
+.open:hover b{color:var(--teal2);text-decoration:underline;text-underline-offset:4px}
+.open em{flex:none;font:700 11px/1 "IBM Plex Sans Arabic";background:var(--tan-s);color:#7F5A3B;border-radius:8px;padding:13px 8px}
+.open b{display:block;font-weight:600;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}.open small{color:var(--mute);font-size:13px}
+.ops{display:flex;gap:7px;flex:none}
+.empty{padding:54px 20px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}.empty .btn{margin-top:14px}
+dialog{border:0;border-radius:22px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);color:var(--ink);box-shadow:0 24px 70px rgba(24,40,38,.28)}
+dialog::backdrop{background:rgba(24,40,38,.42)}dialog h2{margin:0 0 14px;font-size:19px}
+.f{margin-bottom:14px}.f>label,.f>.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{display:block;width:100%;border:2px dashed #C6D3CF;background:var(--soft);border-radius:14px;padding:22px 14px;text-align:center;font-weight:600;color:var(--teal)}
+.drop small{display:block;font-weight:400;color:var(--mute)}
+.pk{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pk button{flex:none;width:42px;padding:0}
+.err{color:var(--err);font-size:14px;min-height:22px;margin:4px 0}
+.end{display:flex;gap:8px;align-items:center}
+body.over .wrap{outline:3px dashed var(--tan);outline-offset:-10px;border-radius:24px}
+@media(max-width:640px){.top .btn.pri{flex:1 1 100%;order:3}.bar input{flex:1 1 100%}.row{flex-wrap:wrap;gap:6px}.open{flex:1 1 100%}.ops{margin-inline-start:auto}.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="pick" accept="application/pdf,.pdf" hidden>
+<script>
+"use strict";
+const KIND = new URLSearchParams(location.search).get("k") === "circ" ? "circ" : "lic";
+const LIC = KIND === "lic", NAME = LIC ? "التراخيص" : "التعاميم", ONE = LIC ? "ترخيص" : "تعميم";
+const SECS = LIC ? [["safe", "تراخيص تبرع بأمان"], ["other", "تراخيص أخرى"]] : [["all", ""]];
+const MAX = 30 * 1024 * 1024;
+const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب العنوان.", year: "اكتب السنة بأربعة أرقام.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
+let B = null; try { if (window.parent !== window) B = window.parent.__zaraFiles; } catch (e) {}
+const $ = s => document.querySelector(s), app = $("#app"), dlg = $("#dlg"), pick = $("#pick");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const norm = s => String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + " م.ب" : Math.max(1, Math.round(n / 1024)) + " ك.ب";
+const day = t => new Date(t).toLocaleDateString("ar-u-nu-latn-ca-gregory", { day: "numeric", month: "long", year: "numeric" });
+const msg = e => ERR[e && e.message] || "ما تم. جرّب مرة ثانية.";
+let rows = null, edit = false, fail = "", sec = SECS[0][0], year = 0, q = "", D = null;
+
+async function call(path, body) {
+  let r; const h = { Authorization: "Bearer " + await B.tok() };
+  try { r = await fetch(B.api + "/api/files/" + path, body ? { method: "POST", headers: h, body } : { headers: h }); } catch (e) { throw Error("net"); }
+  if (r.ok && /pdf/.test(r.headers.get("Content-Type"))) return r.blob();
+  const j = await r.json().catch(() => ({})); if (!j.ok) throw Error(j.err || "x"); return j;
+}
+async function load() {
+  try { const j = await call("list?kind=" + KIND); rows = j.rows; edit = j.edit; fail = ""; } catch (e) { fail = msg(e); }
+  draw();
+}
+const inSec = () => rows.filter(r => r.sec === sec);
+function draw() {
+  if (fail) { app.innerHTML = `<div class="card empty"><b>${esc(fail)}</b><button class="btn" data-a="reload">إعادة المحاولة</button></div>`; return; }
+  if (!rows) { app.innerHTML = `<div class="card empty">جارٍ التحميل…</div>`; return; }
+  const list = inSec(), ys = [...new Set(list.map(r => r.year).filter(Boolean))].sort((a, b) => b - a);
+  if (year && !ys.includes(year)) year = 0;
+  app.innerHTML = `<div class="top"><h1>${NAME}</h1><span class="sp"></span>${edit ? `<button class="btn pri" data-a="add">+ إضافة ${ONE}</button>` : ""}</div>` +
+    (LIC ? `<div class="seg">${SECS.map(s => `<button data-a="sec" data-v="${s[0]}" aria-pressed="${s[0] === sec}">${s[1]}<i>${rows.filter(r => r.sec === s[0]).length}</i></button>`).join("")}</div>` : "") +
+    (list.length ? `<div class="bar"><div class="years">${ys.length ? [0, ...ys].map(y => `<button data-a="year" data-v="${y}" aria-pressed="${y === year}">${y || "كل السنوات"}<i>${y ? list.filter(r => r.year === y).length : list.length}</i></button>`).join("") : ""}</div><input id="q" type="search" placeholder="ابحث بالعنوان" aria-label="ابحث بالعنوان" value="${esc(q)}"></div>` : "") + `<div id="list"></div>`;
+  drawList();
+}
+function drawList() {
+  const w = norm(q).split(/\s+/).filter(Boolean), all = inSec(), list = all.filter(r => (!year || r.year === year) && w.every(x => norm(r.title).includes(x)));
+  const el = $("#list");
+  if (!list.length) { el.innerHTML = `<div class="card empty">${all.length ? "<b>ما فيه نتيجة</b>جرّب كلمة ثانية أو سنة ثانية." : `<b>ما فيه ملفات للحين</b>${edit ? "اسحب ملفات PDF هنا أو اضغط «إضافة»." : ""}`}</div>`; return; }
+  const ys = [...new Set(list.map(r => r.year))].sort((a, b) => b - a), flat = ys.length === 1 && !ys[0];
+  el.innerHTML = ys.map(y => (flat ? "" : `<h2 class="y">${y || "بدون سنة"}</h2>`) + `<div class="card">${list.filter(r => r.year === y).map(r =>
+    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b><small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button><div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
+}
+// ---------- الإضافة والتعديل ----------
+function take(files) {
+  let bad = "";
+  for (const f of files) {
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { bad = "الملفات اللي مو PDF ما انضافت."; continue; }
+    if (f.size > MAX) { bad = "«" + f.name + "» أكبر من 30 ميقا."; continue; }
+    const it = { f, title: f.name.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim() };
+    if (D.r) D.items = [it]; else D.items.push(it);
+  }
+  D.err = bad; form();
+}
+function openForm(r) {
+  D = { r, items: [], sec: r ? r.sec : sec, year: r ? r.year || "" : year || (sec === "other" ? "" : new Date().getFullYear()), title: r ? r.title : "", err: "", busy: "", sure: false };
+  form(); if (!dlg.open) dlg.showModal();
+}
+function form() {
+  const r = D.r, dis = D.busy ? "disabled" : "";
+  dlg.innerHTML = `<h2>${r ? "تعديل " + ONE : "إضافة " + ONE}</h2>` +
+    (r ? `<div class="f"><label for="ti">العنوان</label><input id="ti" data-i="title" maxlength="200" value="${esc(D.title)}" ${dis}></div>` : "") +
+    (!r && D.items.length ? `<div class="f"><span class="l">العنوان</span>${D.items.map((x, i) => `<div class="pk"><input data-i="${i}" maxlength="200" aria-label="عنوان الملف ${i + 1}" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div>`).join("")}</div>` : "") +
+    `<div class="f"><button class="drop" data-a="pick" ${dis}>${r ? (D.items[0] ? esc(D.items[0].f.name) : "استبدال ملف الـPDF") : D.items.length ? "+ ملف ثاني" : "اختر ملف PDF أو اسحبه هنا"}<small>${r ? "اتركه إذا الملف الحالي صحيح" : "تقدر تضيف أكثر من ملف مرة وحدة"}</small></button></div>` +
+    `<div class="${LIC ? "two" : ""}">${LIC ? `<div class="f"><label for="se">القسم</label><select id="se" data-i="sec" ${dis}>${SECS.map(s => `<option value="${s[0]}" ${s[0] === D.sec ? "selected" : ""}>${s[1]}</option>`).join("")}</select></div>` : ""}` +
+    `<div class="f"><label for="ye">السنة${D.sec === "other" ? " (اختياري)" : ""}</label><input id="ye" data-i="year" inputmode="numeric" maxlength="4" value="${esc(D.year)}" ${dis}></div></div>` +
+    `<div class="err" role="alert">${esc(D.err)}</div><div class="end"><button class="btn pri" data-a="save" ${dis}>${esc(D.busy || "حفظ")}</button><button class="btn" data-a="close" ${dis}>إلغاء</button><span class="sp"></span>${r ? `<button class="btn del" data-a="del" ${dis}>${D.sure ? "متأكد؟ اضغط للحذف" : "حذف"}</button>` : ""}</div>`;
+}
+const latin = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+async function save() {
+  const y = latin(D.year), r = D.r; D.err = "";
+  if (!r && !D.items.length) D.err = ERR.file;
+  else if (r ? D.title.trim().length < 2 : D.items.some(x => x.title.trim().length < 2)) D.err = ERR.title;
+  else if (y ? !/^(1[4-9]|20)\d\d$/.test(y) : D.sec !== "other") D.err = ERR.year;
+  if (D.err) return form();
+  const body = (t, f) => { const b = new FormData(); if (r) b.append("id", r.id); b.append("kind", KIND); b.append("sec", D.sec); b.append("title", t.trim()); b.append("year", y); if (f) b.append("file", f, f.name); return b; };
+  try {
+    if (r) { D.busy = "جارٍ الحفظ…"; form(); await call("edit", body(D.title, D.items[0] && D.items[0].f)); }
+    else for (let n = D.items.length, i = 1; D.items.length; i++) { // اللي ينرفع يطلع من القائمة، فلو انقطع النت يبقى الباقي بس
+      D.busy = n > 1 ? `جارٍ الرفع ${i} من ${n}…` : "جارٍ الرفع…"; form();
+      await call("add", body(D.items[0].title, D.items[0].f)); D.items.shift();
+    }
+    sec = D.sec; if (year) year = +y; q = ""; dlg.close();
+  } catch (e) { D.busy = ""; D.err = msg(e); form(); }
+  load();
+}
+async function getFile(b, id, down) {
+  const r = rows.find(x => x.id === id), w = down ? null : window.open("", "_blank"); // النافذة تنفتح مع الضغطة عشان ما يمنعها المتصفح
+  if (w) { w.document.title = r.title; w.document.body.textContent = "جارٍ فتح الملف…"; w.document.body.dir = "rtl"; }
+  b.disabled = true;
+  try {
+    const u = URL.createObjectURL(await call("get?id=" + encodeURIComponent(id)));
+    if (w) w.location.replace(u);
+    else { const a = document.createElement("a"); a.href = u; a.download = (r.title + (r.year ? " - " + r.year : "")).replace(/[\\/:*?"<>|]/g, "-") + ".pdf"; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(u), 6e5);
+  } catch (e) { if (w) w.close(); alert(msg(e)); }
+  b.disabled = false;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, v = b.dataset.v;
+  if (a === "reload") { fail = ""; rows = null; draw(); load(); }
+  if (a === "sec") { sec = v; year = 0; q = ""; draw(); }
+  if (a === "year") { year = +v; draw(); }
+  if (a === "open") getFile(b, v); if (a === "down") getFile(b, v, true);
+  if (a === "add") openForm(null); if (a === "edit") openForm(rows.find(r => r.id === v));
+  if (a === "pick") { pick.multiple = !D.r; pick.value = ""; pick.click(); }
+  if (a === "rm") { D.items.splice(+v, 1); form(); }
+  if (a === "close") dlg.close(); if (a === "save") save();
+  if (a === "del") {
+    if (!D.sure) { D.sure = true; return form(); }
+    D.busy = "جارٍ الحذف…"; form();
+    try { const f = new FormData(); f.append("id", D.r.id); await call("del", f); dlg.close(); load(); } catch (x) { D.busy = ""; D.sure = false; D.err = msg(x); form(); }
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { q = e.target.value; return drawList(); }
+  const i = e.target.dataset.i; if (i == null) return;
+  if (/^\d+$/.test(i)) D.items[+i].title = e.target.value; else D[i] = e.target.value;
+  if (i === "sec") { if (D.sec !== "other" && !D.year) D.year = new Date().getFullYear(); form(); }
+});
+pick.addEventListener("change", () => take(pick.files));
+dlg.addEventListener("cancel", e => { if (D && D.busy) e.preventDefault(); });
+document.addEventListener("dragover", e => { e.preventDefault(); if (edit) document.body.classList.add("over"); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("over"); });
+document.addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("over"); if (!edit || !e.dataTransfer.files.length || (D && D.busy && dlg.open)) return; if (!dlg.open) openForm(null); take(e.dataTransfer.files); });
+document.title = NAME + " | بوابة زارة";
+if (B) { draw(); load(); } else app.innerHTML = `<div class="card empty"><b>${NAME} — للموظفين فقط</b>افتح القسم من داخل بوابة الموظفين.<br><a href="/Login/#/${LIC ? "licenses" : "circulars"}">الذهاب للبوابة</a></div>`;
+</script>
+</body>
+</html>
