@@ -48,10 +48,13 @@ dialog::backdrop{background:rgba(24,40,38,.42)}dialog h2{margin:0 0 14px;font-si
 .dts>span{padding:6px 8px 7px;white-space:nowrap}.dts>span+span{border-inline-start:1.5px solid #CFE0DB;background:var(--tan-s)}
 .dts i{display:block;font-style:normal;font-size:12.5px;line-height:1.5;color:var(--mute)}.dts b{display:block;font-size:15.5px;line-height:1.45;font-weight:700;color:var(--teal)}.dts>span+span b{color:#7A4F2C}
 .it{border:1px solid var(--line);border-radius:14px;padding:12px 12px 4px;margin-bottom:10px}.it .f{margin-bottom:8px}.hint{font-size:13.5px;color:var(--mute);margin:0 0 8px}.hint.w{color:#8A5A1E}
+.qr{flex:none;display:flex;align-items:center;gap:9px;width:236px}.qr .im{flex:none;width:58px;height:58px;padding:3px;border:1.5px solid #CFE0DB;border-radius:11px;background:#fff}.qr .im:hover{border-color:var(--teal2)}.qr img,.big img{display:block;width:100%;height:100%}
+.qr div{flex:1}.qr a{display:block;direction:ltr;text-align:right;color:var(--teal);font-weight:600;font-size:13.5px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere}.qr a:hover{text-decoration:underline}.qr .cp{border:0;background:none;padding:2px 0;min-height:28px;color:#7A4F2C;font-weight:600;font-size:13px}.qr.no{color:var(--mute);font-size:13px;line-height:1.5}
+.big{width:min(280px,70vw);height:min(280px,70vw);margin:0 auto 10px}.big+p{direction:ltr;text-align:center;font-weight:600;margin:0 0 16px}
 .err{color:var(--err);font-size:14px;min-height:22px;margin:4px 0}
 .end{display:flex;gap:8px;align-items:center}
 body.over .wrap{outline:3px dashed var(--tan);outline-offset:-10px;border-radius:24px}
-@media(max-width:640px){.top .btn.pri{flex:1 1 100%;order:3}.bar input{flex:1 1 100%}.row{flex-wrap:wrap;gap:6px}.open{flex:1 1 100%}.dts{width:100%}.ops{margin-inline-start:auto}.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}}
+@media(max-width:900px){.row{flex-wrap:wrap}.open{flex:1 1 100%}}@media(max-width:640px){.qr{width:100%}.top .btn.pri{flex:1 1 100%;order:3}.bar input{flex:1 1 100%}.row{flex-wrap:wrap;gap:6px}.open{flex:1 1 100%}.dts{width:100%}.ops{margin-inline-start:auto}.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -64,7 +67,7 @@ const KIND = new URLSearchParams(location.search).get("k") === "circ" ? "circ" :
 const LIC = KIND === "lic", NAME = LIC ? "التراخيص" : "التعاميم", ONE = LIC ? "ترخيص" : "تعميم";
 const SECS = LIC ? [["safe", "تراخيص تبرع بأمان"], ["other", "تراخيص أخرى"]] : [["all", ""]];
 const MAX = 30 * 1024 * 1024;
-const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب الاسم.", year: "اكتب السنة بأربعة أرقام.", dates: "تاريخ النهاية قبل تاريخ البداية.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
+const ERR = { qr: "رابط الرمز لازم يكون من موقع المركز الوطني (ncnp.gov.sa).", auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب الاسم.", year: "اكتب السنة بأربعة أرقام.", dates: "تاريخ النهاية قبل تاريخ البداية.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
 let B = null; try { if (window.parent !== window) B = window.parent.__zaraFiles; } catch (e) {}
 const $ = s => document.querySelector(s), app = $("#app"), dlg = $("#dlg"), pick = $("#pick");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -102,7 +105,50 @@ function drawList() {
   if (!list.length) { el.innerHTML = `<div class="card empty">${all.length ? "<b>ما فيه نتيجة</b>جرّب كلمة ثانية أو سنة ثانية." : `<b>ما فيه ملفات للحين</b>${edit ? "اسحب ملفات PDF هنا أو اضغط «إضافة»." : ""}`}</div>`; return; }
   const ys = [...new Set(list.map(r => r.year))].sort((a, b) => b - a), flat = ys.length === 1 && !ys[0];
   el.innerHTML = ys.map(y => (flat ? "" : `<h2 class="y">${y || "بدون سنة"}</h2>`) + `<div class="card">${list.filter(r => r.year === y).map(r =>
-    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b><small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button>${r.date_from || r.date_to ? `<div class="dts"><span><i>البداية</i><b>${r.date_from ? dayOf(r.date_from) : "—"}</b></span><span><i>النهاية</i><b>${r.date_to ? dayOf(r.date_to) : "—"}</b></span></div>` : ""}<div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b><small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button>${qrH(r)}${r.date_from || r.date_to ? `<div class="dts"><span><i>البداية</i><b>${r.date_from ? dayOf(r.date_from) : "—"}</b></span><span><i>النهاية</i><b>${r.date_to ? dayOf(r.date_to) : "—"}</b></span></div>` : ""}<div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
+}
+// ---------- رابط بتلي ورمزه لكل ترخيص تبرع بأمان ----------
+const bare = u => u.replace(/^https?:\/\//, ""), qrSrc = r => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(r.qr_svg || mkQR(r.short));
+function mkQR(t) { // احتياط إذا بتلي ما رجّع صورة الرمز
+  if (typeof qrcode !== "function") return '<svg xmlns="http://www.w3.org/2000/svg"/>'; const g = qrcode(0, "M"); g.addData(t); g.make(); const n = g.getModuleCount(); let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (g.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" width="${(n + 8) * 20}" height="${(n + 8) * 20}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path d="${d}"/></svg>`;
+}
+function qrH(r) {
+  if (!LIC || r.sec !== "safe") return "";
+  if (r.short) return `<div class="qr"><button class="im" data-a="qr" data-v="${r.id}" aria-label="رمز ${esc(r.title)}"><img src="${qrSrc(r)}" alt=""></button><div><a href="${esc(r.short)}" target="_blank" rel="noopener">${esc(bare(r.short))}</a><button class="cp" data-a="copy" data-v="${r.id}">نسخ الرابط</button></div></div>`;
+  if (!edit) return "";
+  return `<div class="qr no">${r.need === "token" ? "الرمز مقروء، وباقي ربط مفتاح بتلي." : r.need === "bitly" ? `بتلي ما أنشأ الرابط. <button class="cp" data-a="again" data-v="${r.id}">إعادة المحاولة</button>` : r.qr_url === "" ? "ما انقرأ الرمز من الملف. الصق رابطه من «تعديل»." : "جارٍ تجهيز الرابط…"}</div>`;
+}
+function qrOpen(r) {
+  D = null; dlg.innerHTML = `<h2>${esc(r.title)}</h2><div class="big"><img src="${qrSrc(r)}" alt="رمز QR"></div><p>${esc(bare(r.short))}</p><div class="end"><button class="btn pri" data-a="png" data-v="${r.id}">تنزيل PNG</button><button class="btn" data-a="svg" data-v="${r.id}">تنزيل SVG</button><span class="sp"></span><button class="btn" data-a="close">إغلاق</button></div>`; dlg.showModal();
+}
+async function qrDown(r, k) {
+  let u = qrSrc(r);
+  if (k === "png") { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 2000; const g = c.getContext("2d"); g.imageSmoothingEnabled = !!r.qr_svg; g.fillStyle = "#fff"; g.fillRect(0, 0, 2000, 2000); g.drawImage(i, 0, 0, 2000, 2000); u = c.toDataURL("image/png"); }
+  const a = document.createElement("a"); a.href = u; a.download = ("QR " + r.title + (r.year ? " - " + r.year : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + k; a.click();
+}
+const QJ = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js", QG = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+const okQR = t => /^https:\/\/([\w-]+\.)*ncnp\.gov\.sa\//.test(t || "");
+async function readQR(f) { // رمز التحقق المطبوع على الترخيص
+  await Promise.all([lib(PJ + "pdf.min.js"), lib(QJ)]); pdfjsLib.GlobalWorkerOptions.workerSrc = PJ + "pdf.worker.min.js";
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  try {
+    const pg = await doc.getPage(1), w0 = pg.getViewport({ scale: 1 }).width;
+    for (const W of [1800, 1200, 2600]) {
+      const v = pg.getViewport({ scale: W / w0 }), c = document.createElement("canvas"); c.width = v.width; c.height = v.height; const g = c.getContext("2d", { willReadFrequently: true });
+      await pg.render({ canvasContext: g, viewport: v }).promise;
+      for (const [x, y, w, h] of [[0, 0, 1, 1], [0, .5, .6, .5], [.2, .55, .35, .4], [.4, .5, .6, .5], [0, 0, 1, .5]]) {
+        const d = g.getImageData(c.width * x | 0, c.height * y | 0, c.width * w | 0, c.height * h | 0), q = jsQR(d.data, d.width, d.height); if (q && okQR(q.data.trim())) return q.data.trim();
+      }
+      if (window.BarcodeDetector) try { const q = (await new BarcodeDetector({ formats: ["qr_code"] }).detect(c)).find(x => okQR(x.rawValue)); if (q) return q.rawValue.trim(); } catch (e) {}
+    }
+    return "";
+  } finally { doc.destroy(); }
+}
+async function link(r, qr) {
+  const b = new FormData(); b.append("id", r.id); if (qr != null) b.append("qr", qr);
+  const j = await call("qr", b); Object.assign(r, { qr_url: j.qr_url, short: j.short, qr_svg: j.qr_svg, need: j.need }); if (j.detail) console.warn("bitly", j.detail);
 }
 // ---------- قراءة الترخيص تلقائياً (داخل المتصفح، الملف ما يطلع لأي خدمة خارجية) ----------
 const PJ = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", TS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
@@ -170,17 +216,23 @@ function scan(it) { // ملف ملف بالدور
     if (box === D && dlg.open) form();
   });
 }
-let filled = false;
-async function fill() { // الملفات المرفوعة قبل القراءة التلقائية: تنقرأ مرة وحدة وينحفظ تاريخها
-  if (!LIC || !edit || filled) return; filled = true;
-  for (const id of rows.filter(r => r.date_from == null && r.date_to == null).map(r => r.id)) {
+const done = new Set(); let filling = false;
+async function fill() { // اللي ناقصه تاريخ أو رابط: ينقرأ ملفه مرة وحدة وينحفظ
+  if (!LIC || !edit || filling) return; filling = true;
+  const dt = r => r.date_from == null && r.date_to == null, qr = r => r.sec === "safe" && r.qr_url !== "" && !r.short, show = r => { if (r.sec === sec && $("#list")) drawList(); };
+  for (let r; r = rows.find(x => !done.has(x.id + x.size) && (dt(x) || qr(x)));) {
+    const id = r.id; done.add(id + r.size);
     try {
-      const got = await readLic(await call("get?id=" + encodeURIComponent(id))), r = rows.find(x => x.id === id); if (!r || r.date_from != null) continue;
+      const f = dt(r) || r.qr_url == null ? await call("get?id=" + encodeURIComponent(id)) : null;
+      if (qr(r)) { await link(r, r.qr_url == null ? await readQR(f) : null); const n = rows.find(x => x.id === id); if (n && n !== r) Object.assign(n, { qr_url: r.qr_url, short: r.short, qr_svg: r.qr_svg, need: r.need }); show(r); }
+      if (!dt(r)) continue;
+      const got = await readLic(f); r = rows.find(x => x.id === id); if (!r || r.date_from != null) continue;
       const ok = got && got.sure, b = new FormData();
       for (const [k, v] of Object.entries({ id, sec: r.sec, title: r.title, year: r.year || "", date_from: ok ? got.from : "", date_to: ok ? got.to : "" })) b.append(k, v);
-      await call("edit", b); r.date_from = ok ? got.from : ""; r.date_to = ok ? got.to : ""; if (r.sec === sec && $("#list")) drawList();
+      await call("edit", b); r.date_from = ok ? got.from : ""; r.date_to = ok ? got.to : ""; show(r);
     } catch (e) { console.warn("fill", e); }
   }
+  filling = false;
 }
 const HINT = { busy: "جارٍ قراءة الترخيص…", ok: "انقرأ من الملف تلقائياً.", check: "انقرأ من الملف، بس تأكد من التاريخ.", none: "ما انقرأ التاريخ من الملف. اكتبه إذا موجود." };
 const dtF = (o, k, dis) => LIC ? `<div class="two">${[["from", "بداية الترخيص"], ["to", "نهاية الترخيص"]].map(x => `<div class="f"><label for="${x[0]}${k}">${x[1]}</label><input type="date" id="${x[0]}${k}" data-i="${k}" data-k="${x[0]}" value="${esc(o[x[0]] || "")}" ${dis}></div>`).join("")}</div>` : "";
@@ -208,6 +260,7 @@ function form() {
   dlg.innerHTML = `<h2>${r ? "تعديل " + ONE : "إضافة " + ONE}</h2>` +
     (r || !D.items.length ? `<div class="f"><label for="ti">اسم ال${ONE}</label><input id="ti" data-i="title" maxlength="200" placeholder="${LIC ? "مثال: ترخيص حملة كسوة الشتاء" : "مثال: تعميم أوقات الدوام"}" value="${esc(D.title)}" ${dis}></div>` : "") +
     (r ? dtF(D, "D", dis) + hint(D.items[0]) : D.items.map((x, i) => `<div class="it"><div class="f"><label for="t${i}">اسم ال${ONE}</label><div class="pk"><input id="t${i}" data-i="${i}" data-k="title" maxlength="200" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div></div>${dtF(x, i, dis)}${hint(x)}</div>`).join("")) +
+    (r && LIC && r.sec === "safe" && r.qr_url === "" && !D.items.length ? `<div class="f"><label for="qu">رابط الرمز المطبوع على الترخيص</label><input id="qu" data-i="qr" style="direction:ltr" placeholder="https://es.ncnp.gov.sa/..." value="${esc(D.qr || "")}" ${dis}></div>` : "") +
     `<div class="f"><button class="drop" data-a="pick" ${dis}>${r ? (D.items[0] ? esc(D.items[0].f.name) : "استبدال ملف الـPDF") : D.items.length ? "+ ملف ثاني" : "اختر ملف PDF أو اسحبه هنا"}<small>${r ? "اتركه إذا الملف الحالي صحيح" : "تقدر تضيف أكثر من ملف مرة وحدة"}</small></button></div>` +
     `<div class="${LIC && needY() ? "two" : ""}">${LIC ? `<div class="f"><label for="se">القسم</label><select id="se" data-i="sec" ${dis}>${SECS.map(s => `<option value="${s[0]}" ${s[0] === D.sec ? "selected" : ""}>${s[1]}</option>`).join("")}</select></div>` : ""}` +
     `<div class="f" id="yf" ${needY() ? "" : "hidden"}><label for="ye">السنة${D.sec === "other" ? " (اختياري)" : ""}</label><input id="ye" data-i="year" inputmode="numeric" maxlength="4" value="${esc(D.year)}" ${dis}></div></div>` +
@@ -226,10 +279,11 @@ async function save() {
   else if (r ? D.title.trim().length < 2 : D.items.some(x => x.title.trim().length < 2)) D.err = ERR.title;
   else if (L.some(o => yr(o) ? !/^(1[4-9]|20)\d\d$/.test(yr(o)) : D.sec !== "other")) D.err = ERR.year;
   else if (L.some(o => o.from && o.to && o.to < o.from)) D.err = ERR.dates;
+  else if (D.qr && !okQR(D.qr.trim())) D.err = ERR.qr;
   if (D.err) return form();
   const body = (o, f) => { const b = new FormData(); if (r) b.append("id", r.id); b.append("kind", KIND); b.append("sec", D.sec); b.append("title", o.title.trim()); b.append("year", yr(o)); if (LIC) { b.append("date_from", o.from || ""); b.append("date_to", o.to || ""); } if (f) b.append("file", f, f.name); return b; };
   try {
-    if (r) { D.busy = "جارٍ الحفظ…"; form(); await call("edit", body(D, D.items[0] && D.items[0].f)); }
+    if (r) { D.busy = "جارٍ الحفظ…"; form(); await call("edit", body(D, D.items[0] && D.items[0].f)); if (D.items[0]) for (const k of [...done]) if (k.startsWith(r.id)) done.delete(k); if (D.qr) await link(r, D.qr.trim()); }
     else for (let n = D.items.length, i = 1; D.items.length; i++) { // اللي ينرفع يطلع من القائمة، فلو انقطع النت يبقى الباقي بس
       D.busy = n > 1 ? `جارٍ الرفع ${i} من ${n}…` : "جارٍ الرفع…"; form();
       await call("add", body(D.items[0], D.items[0].f)); D.items.shift();
@@ -256,6 +310,10 @@ document.addEventListener("click", async e => {
   if (a === "sec") { sec = v; year = 0; q = ""; draw(); }
   if (a === "year") { year = +v; draw(); }
   if (a === "open") getFile(b, v); if (a === "down") getFile(b, v, true);
+  const R1 = v && rows && rows.find(r => r.id === v);
+  if (a === "qr") qrOpen(R1); if (a === "png" || a === "svg") qrDown(R1, a);
+  if (a === "copy") { try { await navigator.clipboard.writeText(R1.short); } catch (x) { const t = document.createElement("textarea"); t.value = R1.short; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); } b.textContent = "انتسخ ✓"; setTimeout(() => b.textContent = "نسخ الرابط", 1600); }
+  if (a === "again") { b.disabled = true; try { await link(R1); } catch (x) { alert(msg(x)); } drawList(); }
   if (a === "add") openForm(null); if (a === "edit") openForm(rows.find(r => r.id === v));
   if (a === "pick") { pick.multiple = !D.r; pick.value = ""; pick.click(); }
   if (a === "rm") { const x = D.items.splice(+v, 1)[0]; if (!D.items.length) D.title = x.typed ? x.title : ""; form(); }
@@ -280,6 +338,7 @@ document.addEventListener("dragover", e => { e.preventDefault(); if (edit) docum
 document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("over"); });
 document.addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("over"); if (!edit || !e.dataTransfer.files.length || (D && D.busy && dlg.open)) return; if (!dlg.open) openForm(null); take(e.dataTransfer.files); });
 document.title = NAME + " | بوابة زارة";
+if (LIC) lib(QG).then(() => { if (rows && $("#list")) drawList(); }, () => {});
 if (B) { draw(); load(); } else app.innerHTML = `<div class="card empty"><b>${NAME} — للموظفين فقط</b>افتح القسم من داخل بوابة الموظفين.<br><a href="/Login/#/${LIC ? "licenses" : "circulars"}">الذهاب للبوابة</a></div>`;
 </script>
 </body>

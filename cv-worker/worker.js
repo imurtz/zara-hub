@@ -779,7 +779,7 @@ async function flSchema(db) {
   if (flReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, kind TEXT, sec TEXT, title TEXT, year INTEGER, file_key TEXT, file_name TEXT, size INTEGER, t INTEGER, by TEXT, updated INTEGER, del INTEGER)").run();
   const cols = ((await db.prepare("SELECT name FROM pragma_table_info('files')").all()).results || []).map(c => c.name);
-  for (const c of ["date_from", "date_to"]) if (!cols.includes(c)) await db.prepare(`ALTER TABLE files ADD COLUMN ${c} TEXT`).run(); // بداية الترخيص ونهايته
+  for (const c of ["date_from", "date_to", "qr_url", "short", "qr_svg"]) if (!cols.includes(c)) await db.prepare(`ALTER TABLE files ADD COLUMN ${c} TEXT`).run(); // بداية الترخيص ونهايته
   flReady = true;
 }
 const flDate = v => /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : "";
@@ -788,6 +788,29 @@ async function flPdf(f) { // PDF حقيقي بمحتواه، مو بالامتد
   if (f.size > FL_MAX) return "big";
   return new TextDecoder("latin1").decode(await f.slice(0, 1024).arrayBuffer()).includes("%PDF-") ? "" : "pdf";
 }
+// رابط بتلي لكل ترخيص «تبرع بأمان»: awamiach.com/lic-<رقم الترخيص في رابط التحقق>. المفتاح BITLY_TOKEN محفوظ كسرّ في الخدمة
+const flQr = v => { try { const u = new URL(String(v).trim()); return u.protocol === "https:" && /(^|\.)ncnp\.gov\.sa$/.test(u.hostname) && u.href.length < 500 ? u.href : ""; } catch (e) { return ""; } };
+async function bitlyLink(env, long, title, year) {
+  const api = async (path, body, h) => { const r = await fetch("https://api-ssl.bitly.com/v4" + path, { method: body ? "POST" : "GET", headers: Object.assign({ Authorization: "Bearer " + env.BITLY_TOKEN }, body ? { "Content-Type": "application/json" } : {}, h), body: body && JSON.stringify(body) }); return r; };
+  const J = async r => { const j = await r.json().catch(() => ({})); return Object.assign(j, { _s: r.status, _ok: r.ok }); }, DOM = "awamiach.com";
+  const g = await J(await api("/groups")); if (!g._ok) throw Error("bitly " + g._s + " " + (g.message || ""));
+  const gs = g.groups || [], group = (gs.find(x => (x.bsds || []).includes(DOM)) || gs[0] || {}).guid;
+  const m = long.match(/([A-Za-z0-9-]{3,40})\/?$/), kw = "lic-" + (m && /^\d+$/.test(m[1]) ? m[1] : tok(6).toLowerCase()), want = DOM + "/" + kw, name = clip("ترخيص " + title + (year && !title.includes(String(year)) ? " " + year : ""), 200);
+  const same = async () => { const x = await J(await api("/bitlinks/" + want)); return x._ok && x.long_url === long ? x : null; };
+  let b = await same(), short = b ? "https://" + want : "";
+  if (!b) {
+    b = await J(await api("/bitlinks", { long_url: long, domain: DOM, group_guid: group, title: name, keyword: kw, tags: ["تراخيص تبرع بأمان"] }));
+    if (!b._ok) throw Error("bitly " + b._s + " " + (b.message || "") + " " + (b.description || ""));
+    if ((b.custom_bitlinks || []).some(x => x.endsWith(want)) || b.id === want) short = "https://" + want;
+    else short = (await api("/custom_bitlinks", { custom_bitlink: want, bitlink_id: b.id })).ok || await same() ? "https://" + want : b.link;
+  }
+  let svg = ""; // رمز QR داخل حساب بتلي نفسه؛ إذا تعذّر يرسم الموقع الرمز من نفس الرابط
+  try {
+    let q = (b.qr_code_ids || [])[0]; if (!q) { const c = await J(await api("/qr-codes", { title: name, group_guid: group, destination: { bitlink_id: b.id } })); if (c._ok) q = c.qrcode_id; else console.warn("bitly qr", c._s, c.message); }
+    if (q) { const r = await api("/qr-codes/" + encodeURIComponent(q) + "/image?format=svg", null, { Accept: "image/svg+xml" }), t = r.ok ? await r.text() : ""; if (/^\s*(<\?xml[^>]*>\s*)?<svg/.test(t) && t.length < 200000) svg = t; }
+  } catch (e) { console.warn("bitly qr", e.message); }
+  return { short, svg };
+}
 async function filesApi(req, env, url, p, H) {
   const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), db = env.DB, out = (o, s) => jsonRaw(o, s || 200, H);
   const may = (kind, edit) => FL_KIND[kind] ? staffCan(bt, edit ? [FL_KIND[kind] + ".edit"] : [FL_KIND[kind] + ".view", FL_KIND[kind] + ".edit"]) : false;
@@ -795,7 +818,7 @@ async function filesApi(req, env, url, p, H) {
     const kind = url.searchParams.get("kind") || "";
     if (!await may(kind)) return out({ ok: false, err: "auth" }, 401);
     await flSchema(db);
-    const rows = (await db.prepare("SELECT id, sec, title, year, file_name, size, t, date_from, date_to FROM files WHERE kind = ? AND del IS NULL ORDER BY year DESC, t DESC LIMIT 5000").bind(kind).all()).results || [];
+    const rows = (await db.prepare("SELECT id, sec, title, year, file_name, size, t, date_from, date_to, qr_url, short, qr_svg FROM files WHERE kind = ? AND del IS NULL ORDER BY year DESC, t DESC LIMIT 5000").bind(kind).all()).results || [];
     return out({ ok: true, rows, edit: await may(kind, true) });
   }
   const row = async id => { await flSchema(db); return await db.prepare("SELECT * FROM files WHERE id = ? AND del IS NULL").bind(id || "").first(); };
@@ -806,13 +829,23 @@ async function filesApi(req, env, url, p, H) {
     const o = await env.CV_BUCKET.get(r.file_key); if (!o) return out({ ok: false, err: "nofile" }, 404);
     return new Response(o.body, { headers: Object.assign({ "Content-Type": "application/pdf", "Cache-Control": "private, no-store" }, H) });
   }
-  if (req.method !== "POST" || !["/api/files/add", "/api/files/edit", "/api/files/del"].includes(p)) return out({ ok: false, err: "404" }, 404);
+  if (req.method !== "POST" || !["/api/files/add", "/api/files/edit", "/api/files/del", "/api/files/qr"].includes(p)) return out({ ok: false, err: "404" }, 404);
   if (!await staffCan(bt, Object.values(FL_KIND).map(k => k + ".edit"))) return out({ ok: false, err: "perm" }, 403);
   const who = clip(JSON.parse(new TextDecoder().decode(b64u(bt.split(".")[1]))).email, 80), fd = await req.formData(), add = p === "/api/files/add";
   const r = add ? null : await row(String(fd.get("id") || "")); if (!add && !r) return out({ ok: false, err: "nofile" }, 404);
   const kind = add ? String(fd.get("kind") || "") : r.kind; if (!await may(kind, true)) return out({ ok: false, err: "perm" }, 403);
   if (p === "/api/files/del") { // يختفي من القائمة، والملف نفسه يبقى محفوظاً للاسترجاع
     await db.prepare("UPDATE files SET del = ?, by = ? WHERE id = ?").bind(now(), who, r.id).run(); return out({ ok: true });
+  }
+  if (p === "/api/files/qr") { // رابط التحقق المقروء من الترخيص، ثم رابطه في بتلي (مرة وحدة لكل ترخيص)
+    if (add || kind !== "lic" || r.sec !== "safe") return out({ ok: false, err: "sec" }, 400);
+    let qr = r.qr_url || "";
+    if (!qr && fd.has("qr")) { qr = flQr(fd.get("qr")); if (fd.get("qr") && !qr) return out({ ok: false, err: "qr" }, 400); await db.prepare("UPDATE files SET qr_url = ? WHERE id = ?").bind(qr, r.id).run(); }
+    if (!qr || r.short) return out({ ok: true, qr_url: qr, short: r.short || "", qr_svg: r.qr_svg || "" });
+    if (!env.BITLY_TOKEN) return out({ ok: true, qr_url: qr, short: "", need: "token" });
+    let x; try { x = await bitlyLink(env, qr, r.title, r.year); } catch (e) { console.warn("bitly", e.message); return out({ ok: true, qr_url: qr, short: "", need: "bitly", detail: clip(e.message, 160) }); }
+    await db.prepare("UPDATE files SET short = ?, qr_svg = ? WHERE id = ? AND qr_url = ?").bind(x.short, x.svg, r.id, qr).run();
+    return out({ ok: true, qr_url: qr, short: x.short, qr_svg: x.svg });
   }
   const sec = String(fd.get("sec") || ""), title = clip(fd.get("title"), 200), year = parseInt(fd.get("year"), 10) || 0, f = fd.get("file");
   if (!FL_SEC[kind].includes(sec)) return out({ ok: false, err: "sec" }, 400);
@@ -829,19 +862,25 @@ async function filesApi(req, env, url, p, H) {
   await flSchema(db);
   if (add) await db.prepare("INSERT INTO files (id, kind, sec, title, year, file_key, file_name, size, t, by, date_from, date_to) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").bind(id, kind, sec, title, year, key, name, size, now(), who, from, to).run();
   else await db.prepare("UPDATE files SET sec = ?, title = ?, year = ?, file_key = ?, file_name = ?, size = ?, updated = ?, by = ?, date_from = ?, date_to = ? WHERE id = ?").bind(sec, title, year, key, name, size, now(), who, from, to, id).run();
+  if (!add && f) await db.prepare("UPDATE files SET qr_url = NULL, short = NULL, qr_svg = NULL WHERE id = ?").bind(id).run(); // ملف جديد = رمز جديد يُقرأ من أول
   return out({ ok: true, id });
 }
 
 // ===== لجنة المساعدات (gzara.org/aid): استمارات المستفيدين — بيانات حساسة، في D1 فقط وبصلاحية aid =====
-const AID_FORMS = ["case", "study", "orphan"];
+const AID_FORMS = ["case", "study", "orphan"], AID_CATS = ["orphan", "social"]; // كافل اليتيم · التكافل الاجتماعي
+let aidReady = false;
 async function aidApi(req, env, url, p, H) {
   const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), db = env.DB, out = (o, s) => jsonRaw(o, s || 200, Object.assign({}, H, { "Cache-Control": "no-store" }));
   if (!await staffCan(bt, ["aid.view", "aid.edit"])) return out({ ok: false, err: "auth" }, 401);
-  await db.prepare("CREATE TABLE IF NOT EXISTS aid_forms (id TEXT PRIMARY KEY, form TEXT, name TEXT, file_no TEXT, data TEXT, rev INTEGER, t INTEGER, by TEXT, updated INTEGER, upby TEXT, del INTEGER)").run();
+  if (!aidReady) {
+    await db.prepare("CREATE TABLE IF NOT EXISTS aid_forms (id TEXT PRIMARY KEY, form TEXT, name TEXT, file_no TEXT, data TEXT, rev INTEGER, t INTEGER, by TEXT, updated INTEGER, upby TEXT, del INTEGER, cat TEXT)").run();
+    if (!((await db.prepare("SELECT name FROM pragma_table_info('aid_forms')").all()).results || []).some(c => c.name === "cat")) await db.prepare("ALTER TABLE aid_forms ADD COLUMN cat TEXT").run();
+    aidReady = true;
+  }
   const edit = await staffCan(bt, ["aid.edit"]);
-  if (p === "/api/aid/list") return out({ ok: true, edit, rows: (await db.prepare("SELECT id, form, name, file_no, updated FROM aid_forms WHERE del IS NULL ORDER BY updated DESC LIMIT 5000").all()).results || [] });
+  if (p === "/api/aid/list") return out({ ok: true, edit, rows: (await db.prepare("SELECT id, form, cat, name, file_no, updated FROM aid_forms WHERE del IS NULL ORDER BY updated DESC LIMIT 5000").all()).results || [] });
   const row = id => db.prepare("SELECT * FROM aid_forms WHERE id = ? AND del IS NULL").bind(String(id || "")).first();
-  if (p === "/api/aid/get") { const r = await row(url.searchParams.get("id")); return r ? out({ ok: true, row: { id: r.id, form: r.form, rev: r.rev, data: JSON.parse(r.data) } }) : out({ ok: false, err: "gone" }, 404); }
+  if (p === "/api/aid/get") { const r = await row(url.searchParams.get("id")); return r ? out({ ok: true, row: { id: r.id, form: r.form, cat: r.cat || "", rev: r.rev, data: JSON.parse(r.data) } }) : out({ ok: false, err: "gone" }, 404); }
   if (req.method !== "POST" || !["/api/aid/save", "/api/aid/del"].includes(p)) return out({ ok: false, err: "404" }, 404);
   if (!edit) return out({ ok: false, err: "perm" }, 403);
   const who = clip(JSON.parse(new TextDecoder().decode(b64u(bt.split(".")[1]))).email, 80), raw = await req.text(); if (raw.length > 300000) return out({ ok: false, err: "big" }, 400);
@@ -849,9 +888,10 @@ async function aidApi(req, env, url, p, H) {
   if (p === "/api/aid/del") { await db.prepare("UPDATE aid_forms SET del = ?, upby = ? WHERE id = ? AND del IS NULL").bind(now(), who, String(b.id || "")).run(); return out({ ok: true }); } // يختفي من القائمة ويبقى محفوظاً للاسترجاع
   const name = clip(b.name, 200), file = clip(b.file_no, 60); if (!name) return out({ ok: false, err: "name" }, 400);
   if (!AID_FORMS.includes(b.form) || !b.data || typeof b.data !== "object" || Array.isArray(b.data)) return out({ ok: false, err: "form" }, 400);
+  if (!AID_CATS.includes(b.cat)) return out({ ok: false, err: "cat" }, 400);
   const data = JSON.stringify(b.data);
-  if (!b.id) { const id = "aid-" + now().toString(36) + tok(8); await db.prepare("INSERT INTO aid_forms (id, form, name, file_no, data, rev, t, by, updated, upby) VALUES (?,?,?,?,?,1,?,?,?,?)").bind(id, b.form, name, file, data, now(), who, now(), who).run(); return out({ ok: true, id, rev: 1 }); }
-  const rev = parseInt(b.rev, 10) || 0, u = await db.prepare("UPDATE aid_forms SET name = ?, file_no = ?, data = ?, rev = rev + 1, updated = ?, upby = ? WHERE id = ? AND rev = ? AND form = ? AND del IS NULL").bind(name, file, data, now(), who, String(b.id), rev, b.form).run();
+  if (!b.id) { const id = "aid-" + now().toString(36) + tok(8); await db.prepare("INSERT INTO aid_forms (id, form, cat, name, file_no, data, rev, t, by, updated, upby) VALUES (?,?,?,?,?,?,1,?,?,?,?)").bind(id, b.form, b.cat, name, file, data, now(), who, now(), who).run(); return out({ ok: true, id, rev: 1 }); }
+  const rev = parseInt(b.rev, 10) || 0, u = await db.prepare("UPDATE aid_forms SET cat = ?, name = ?, file_no = ?, data = ?, rev = rev + 1, updated = ?, upby = ? WHERE id = ? AND rev = ? AND form = ? AND del IS NULL").bind(b.cat, name, file, data, now(), who, String(b.id), rev, b.form).run();
   if (!u.meta || !u.meta.changes) return out({ ok: false, err: await row(b.id) ? "conflict" : "gone" }, 409);
   return out({ ok: true, id: b.id, rev: rev + 1 });
 }

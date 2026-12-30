@@ -5115,7 +5115,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   function flRender(k){
     var root = document.getElementById(k + "Root");
     if(!root || root.firstChild) return;
-    root.innerHTML = '<iframe title="' + (k === "licenses" ? "التراخيص" : "التعاميم") + '" src="/files/?k=' + (k === "licenses" ? "lic" : "circ") + '&_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:560px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
+    root.innerHTML = '<iframe title="' + (k === "licenses" ? "التراخيص" : "التعاميم") + '" allow="clipboard-write" src="/files/?k=' + (k === "licenses" ? "lic" : "circ") + '&_=' + Date.now() + '" style="width:100%;height:calc(100vh - 140px);min-height:560px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
   }
   // ===== لجنة المساعدات: استمارات المستفيدين، بنفس رمز الجلسة =====
   function aidRender(){
