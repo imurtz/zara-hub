@@ -56,6 +56,11 @@ button.c:hover{box-shadow:inset 0 0 0 2px var(--tan)}
 .c.leave,.c.sick{background:var(--h);box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink);font-size:10.5px;font-weight:700}
 .c.off{background:#EEF0EF;color:#66726F;font-weight:500;font-size:10.5px}.c.ex{background:var(--ink);color:#fff;font-size:10px}
 .c .m{position:absolute;top:0;left:0;border:6px solid;border-color:var(--ink) transparent transparent var(--ink)}
+.g thead th button{display:block;width:100%;height:100%;min-height:49px;border:0;background:none;padding:0;font-weight:600;line-height:1.25}.g thead th button:hover{background:#F6E3B8;color:#5E4206}
+.g thead .has:not(.now){background:#F6E3B8}.g thead .has.now{box-shadow:inset 0 -5px 0 #F6E3B8}
+.g tr.evr td,.g tr.evr th{height:32px;background:#FFFBF1;border-bottom:0}.g tr.evr .nm{padding-inline-start:14px;font-size:12.5px;color:#5E4206}
+.ev{display:flex;align-items:center;width:100%;height:28px;border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:#5E4206;text-align:right;white-space:nowrap}
+.ev i{flex:none;height:24px;line-height:24px;border-radius:7px;background:#EFC467;font-style:normal;padding:0 6px;overflow:hidden;text-overflow:ellipsis}.ev span{padding:0 6px;overflow:hidden;text-overflow:ellipsis}button.ev:hover i{box-shadow:inset 0 0 0 2px #A87A14}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 4px 0;font-size:13px;color:var(--mute)}
 .legend span{display:flex;align-items:center;gap:7px}.legend .c{width:38px;height:26px;margin:0}
 .rows>div{display:grid;grid-template-columns:minmax(180px,1.3fr) 170px minmax(200px,1.4fr) auto;gap:14px;align-items:center;padding:11px 16px;border-bottom:1px solid #EEF2F1}.rows>div:last-child{border:0}
@@ -152,6 +157,30 @@ function groups(ym){
   return DEPTS.concat([["none","بدون تصنيف"]]).map(function(d){ return { k:d[0], l:d[1], e:l.filter(function(e){ return (DN[e.dept] ? e.dept : "none") === d[0]; }) }; }).filter(function(g){ return g.e.length; });
 }
 
+/* ===== الفعاليات: على الجدول كله مو على موظف. n الاسم، a أول يوم، b آخر يوم، f/t الوقت (اختياري) ===== */
+function evs(ym){ var o = live.events || {}, a = ym + "-01", b = ym + "-" + dim(ym); return Object.keys(o).map(function(k){ return Object.assign({ id:k }, o[k]); }).filter(function(x){ return x.a <= b && x.b >= a; }).sort(function(p, q){ return p.a < q.a ? -1 : p.a > q.a ? 1 : p.b < q.b ? 1 : -1; }); }
+function evOn(iso){ return evs(iso.slice(0, 7)).filter(function(x){ return x.a <= iso && x.b >= iso; }); }
+function evT(x){ return x.f && x.t ? rL([x.f, x.t]) : x.f ? tL(x.f) : ""; }
+function evD(x){ var w = function(i){ return DOW[dow(i)] + " " + dL(i); }; return x.a === x.b ? w(x.a) : "من " + w(x.a) + " إلى " + w(x.b); }
+/* توزيعها على أسطر بدون تداخل. need = كم عمود يحتاج الاسم؛ إذا ما كفّت أيام الفعالية ينكتب جنبها */
+function lanes(ym, need){
+  var n = dim(ym), L = []; evs(ym).forEach(function(x){
+    var s = x.a.slice(0, 7) === ym ? +x.a.slice(8) : 1, e = x.b.slice(0, 7) === ym ? +x.b.slice(8) : n, c = need(x), q = { x:x, s:s, e:e, vs:s, ve:e, side:"in" };
+    if(c > e - s + 1){ if(e + c <= n){ q.ve = e + c; q.side = "after"; } else if(s > 1){ q.vs = Math.max(1, s - c); q.side = "before"; } }
+    var l = L.filter(function(r){ return r.every(function(o){ return q.vs > o.ve || q.ve < o.vs; }); })[0]; if(!l) L.push(l = []); l.push(q); });
+  L.forEach(function(l){ l.sort(function(p, q){ return p.vs - q.vs; }); }); return L;
+}
+function evRows(ym){
+  var n = dim(ym);
+  return lanes(ym, function(x){ return Math.ceil((x.n.length * 7.2 + 14) / 31); }).map(function(l, i){
+    var h = '<tr class="evr"><th class="nm">' + (i ? "" : "الفعاليات") + "</th>", d = 1, gap = function(to){ for(; d < to; d++) h += "<td></td>"; };
+    l.forEach(function(q){ gap(q.vs); var c = q.ve - q.vs + 1, nm = esc(q.x.n), tip = esc(q.x.n + "، " + evD(q.x) + (evT(q.x) ? "، " + evT(q.x) : "")), bar = '<i style="width:' + (q.e - q.s + 1) / c * 100 + '%">' + (q.side === "in" ? nm : "") + "</i>", t = "<span>" + nm + "</span>", tg = canEdit ? "button" : "div";
+      h += '<td colspan="' + c + '"><' + tg + (canEdit ? ' type="button" data-a="eved" data-v="' + q.x.id + '"' : "") + ' class="ev" title="' + tip + '" aria-label="' + tip + '"' + (q.side === "before" ? ' style="justify-content:flex-end"' : "") + ">" + (q.side === "before" ? t + bar : q.side === "after" ? bar + t : bar) + "</" + tg + "></td>"; d = q.ve + 1; });
+    gap(n + 1); return h + "</tr>"; }).join("");
+}
+function evItem(x){ return "<div><b>" + esc(x.n) + "</b><span>" + (evT(x) || "بدون وقت محدد") + "</span><span>" + evD(x) + "</span>" + (canEdit ? '<span class="ops"><button type="button" class="btn" data-a="eved" data-v="' + x.id + '">تعديل</button><button type="button" class="btn del" data-a="evrm" data-v="' + x.id + '">حذف</button></span>' : "<span></span>") + "</div>"; }
+function evH(){ var l = evs(ui.ym); return l.length ? '<div class="card rows">' + l.map(evItem).join("") + "</div>" : '<div class="card empty">ما فيه فعاليات في ' + ymL(ui.ym) + (canEdit ? '<br><br><button type="button" class="btn" data-a="evadd">+ إضافة فعالية</button>' : "") + "</div>"; }
+
 /* ===== الأرشيف: كل شهر يخلص تنحفظ نسخة ثابتة من دوام موظفيه داخل مستند الشهر (arc)، فما يتأثر بأي تعديل بعده =====
    التعديلات ما تصير إلا من هذا القسم، فالحفظ يتم قبل أول تعديل أو عند أول فتح في الشهر الجديد. التاريخ من الخادم مو من الجهاز. */
 function use(ym){ var a = (months[ym] || {}).arc; main = a ? JSON.parse(a) : live; return !!a; }
@@ -198,17 +227,17 @@ function render(){
   if(ui.dep === "none" && !un) ui.dep = "";
   var h = '<div class="top"><h1>دوام الموظفين</h1><div class="mon"><button type="button" data-a="mon" data-v="-1" aria-label="الشهر السابق"' + (ui.ym <= FIRST ? " disabled style=\"opacity:.3\"" : "") + '>›</button><b>' + ymL(ui.ym) + '</b><button type="button" data-a="mon" data-v="1" aria-label="الشهر التالي">‹</button></div><span class="sp"></span>' +
     (ed ? '<button type="button" class="btn" data-a="times">أوقات الدوام</button><button type="button" class="btn" data-a="xadd">+ عمل إضافي</button>' : "") + '<button type="button" class="btn pri" data-a="issue"' + (all.length ? "" : " disabled") + '>إصدار جدول ' + MON[+ui.ym.slice(5) - 1] + '</button></div>' +
-    '<div class="bar">' + tabsH() + (ui.tab === "staff" && ed ? '<span class="sp"></span><button type="button" class="btn" data-a="add">+ إضافة موظفين</button>' : ui.tab === "lv" && canEdit ? '<span class="sp"></span><button type="button" class="btn pri" data-a="ladd">+ إضافة إجازة</button>' : ui.tab === "amb" && ed ? '<span class="sp"></span><button type="button" class="btn pri" data-a="aadd">+ إضافة إسعاف</button>' : "") + '</div>' +
+    '<div class="bar">' + tabsH() + (ui.tab === "staff" && ed ? '<span class="sp"></span><button type="button" class="btn" data-a="add">+ إضافة موظفين</button>' : ui.tab === "lv" && canEdit ? '<span class="sp"></span><button type="button" class="btn pri" data-a="ladd">+ إضافة إجازة</button>' : ui.tab === "ev" && canEdit ? '<span class="sp"></span><button type="button" class="btn pri" data-a="evadd">+ إضافة فعالية</button>' : ui.tab === "amb" && ed ? '<span class="sp"></span><button type="button" class="btn pri" data-a="aadd">+ إضافة إسعاف</button>' : "") + '</div>' +
     '<div class="labels">' + btnP("", ui.dep, "الكل<i>" + all.length + "</i>", "dep") + DEPTS.map(function(d){ return btnP(d[0], ui.dep, d[1] + "<i>" + all.filter(function(e){ return e.dept === d[0]; }).length + "</i>", "dep"); }).join("") + (un ? btnP("none", ui.dep, "بدون تصنيف<i>" + un + "</i>", "dep") : "") + '</div>';
   if(lk) h += '<div class="note"><span>' + ymL(ui.ym) + " محفوظ في الأرشيف، وما تغيّره تعديلات الأشهر الجاية" + (canEdit && ui.tab === "grid" ? ". إذا فاتك تسجيل إجازة، اضغط على اليوم وصحّحه" : "") + "</span></div>";
   if(un && ed && ui.tab === "grid" && !ui.dep) h += '<div class="note"><span>باقي ' + un + ' بدون تصنيف</span><button type="button" class="btn" data-a="classify">صنّفهم الآن</button></div>';
-  h += ui.tab === "grid" ? gridH() : ui.tab === "staff" ? staffH() : ui.tab === "lv" ? leaveH() : extraH(ui.tab === "amb");
+  h += ui.tab === "grid" ? gridH() : ui.tab === "staff" ? staffH() : ui.tab === "lv" ? leaveH() : ui.tab === "ev" ? evH() : extraH(ui.tab === "amb");
   $("app").innerHTML = h;
   sc = document.querySelector(".scroll"); if(sc && sx != null){ sc.scrollLeft = sx; sc.scrollTop = sy; }
   else if(sc && today().slice(0, 7) === ui.ym){ var n = sc.querySelector(".now"); if(n && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = -(Math.max(0, (+today().slice(8) - 3)) * n.offsetWidth); }
   lb = document.querySelector(".labels"); if(lb && lx) lb.scrollLeft = lx;
 }
-function tabsH(){ return '<div class="seg">' + btnP("grid", ui.tab, "الجدول", "tab") + btnP("staff", ui.tab, "الموظفون", "tab") + btnP("lv", ui.tab, "الإجازات", "tab") + btnP("amb", ui.tab, "الإسعاف", "tab") + btnP("extra", ui.tab, "الأعمال الإضافية", "tab") + btnP("arc", ui.tab, "الأرشيف", "tab") + "</div>"; }
+function tabsH(){ return '<div class="seg">' + btnP("grid", ui.tab, "الجدول", "tab") + btnP("staff", ui.tab, "الموظفون", "tab") + btnP("lv", ui.tab, "الإجازات", "tab") + btnP("amb", ui.tab, "الإسعاف", "tab") + btnP("extra", ui.tab, "الأعمال الإضافية", "tab") + btnP("ev", ui.tab, "الفعاليات", "tab") + btnP("arc", ui.tab, "الأرشيف", "tab") + "</div>"; }
 function arcMonths(){ var l = [], t = today().slice(0, 7); for(var m = FIRST; m <= t; m = addM(m, 1)) l.unshift(m); return l; }
 function openArc(){ ui.tab = "arc"; arcMonths().forEach(function(m){ watch(m, function(d){ months[m] = d; render(); }); }); render(); }
 function arcH(){
@@ -234,7 +263,7 @@ function gridH(){
   var ym = ui.ym, n = dim(ym), gs = groups(ym), td = today(), ed = canEdit && !locked(ym);
   if(!gs.length) return '<div class="card empty">ما فيه موظفين هنا' + (ed ? '<br><br><button type="button" class="btn" data-a="add">+ إضافة موظفين</button>' : "") + "</div>";
   var ds = []; for(var i = 1; i <= n; i++){ var iso = ym + "-" + p2(i), w = dow(iso); ds.push({ d:i, iso:iso, w:w, we:w > 4 ? "we" : "", a:0, p:0 }); }
-  var h = '<div class="card scroll"><table class="g"><thead><tr><th class="nm">الموظف</th>' + ds.map(function(x){ return '<th class="' + (x.iso === td ? "now" : x.we) + '">' + x.d + "<small>" + DS[x.w] + "</small></th>"; }).join("") + '</tr></thead><tbody>';
+  var h = '<div class="card scroll"><table class="g"><thead><tr><th class="nm">الموظف</th>' + ds.map(function(x){ var has = evOn(x.iso), t = x.d + "<small>" + DS[x.w] + "</small>"; return '<th class="' + (x.iso === td ? "now" : x.we) + (has.length ? " has" : "") + '">' + (canEdit ? '<button type="button" data-a="evday" data-v="' + x.iso + '" title="' + (has.length ? "فعاليات اليوم" : "إضافة فعالية") + '" aria-label="' + dL(x.iso) + "، " + (has.length ? "فعاليات اليوم" : "إضافة فعالية") + '">' + t + "</button>" : t) + "</th>"; }).join("") + '</tr></thead><tbody>' + evRows(ym);
   gs.forEach(function(g){
     h += '<tr class="dep" style="' + dS(g.k) + '"><td colspan="' + (n + 1) + '"><span>' + g.l + "</span></td></tr>";
     g.e.forEach(function(e){
@@ -326,6 +355,10 @@ function draw(){
   } else if(D.w === "lv"){
     open("<h2>" + (D.old ? "تعديل الإجازة" : "إضافة إجازة") + '</h2><p class="sub">تطلع في الجدول شريط من أول يوم إلى آخر يوم</p><div class="f"><label for="i_emp">الموظف</label><select id="i_emp" data-i="emp"' + (D.old ? " disabled" : "") + '><option value="">اختر الموظف</option>' + emps().filter(function(e){ return inMonth(e, ui.ym); }).map(function(e){ return '<option value="' + e.id + '"' + (D.emp === e.id ? " selected" : "") + ">" + esc(e.n) + "</option>"; }).join("") + "</select></div>" +
       '<div class="two">' + inp("date", "la", D.la, "من تاريخ") + inp("date", "lb", D.lb, "إلى تاريخ") + '</div><div class="f"><span class="l">النوع</span>' + pick("lk", D.k, [["leave","إجازة"],["sick","إجازة مرضية"]]) + '</div><p class="hint bad" id="err" hidden></p>' + FOOT("حفظ"));
+  } else if(D.w === "evday"){
+    open("<h2>" + DOW[dow(D.iso)] + " " + dL(D.iso) + '</h2><p class="sub">فعاليات هذا اليوم</p>' + evOn(D.iso).map(function(x){ return '<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>' + esc(x.n) + '</b><small style="display:block;color:var(--mute)">' + [evT(x), x.a === x.b ? "" : evD(x)].filter(Boolean).join(" · ") + '</small></span><button type="button" class="btn" data-a="eved" data-v="' + x.id + '">تعديل</button><button type="button" class="btn del" data-a="evrm" data-v="' + x.id + '">حذف</button></div>'; }).join("") + '<div class="foot"><button type="button" class="btn pri" data-a="evadd" data-v="' + D.iso + '">+ فعالية ثانية في هذا اليوم</button><button type="button" class="btn" data-a="close">إغلاق</button></div>');
+  } else if(D.w === "ev"){
+    open("<h2>" + (D.id ? "تعديل الفعالية" : "إضافة فعالية") + '</h2><p class="sub">تطلع فوق أيامها في الجدول وفي النسخة اللي تصدرها</p>' + inp("text", "n", D.n, "اسم الفعالية") + '<div class="two">' + inp("date", "ea", D.ea, "التاريخ") + inp("date", "eb", D.eb, "إلى تاريخ (إذا أكثر من يوم)") + '</div><div class="two">' + inp("time", "f", D.f, "من الساعة (اختياري)") + inp("time", "t", D.t, "إلى الساعة (اختياري)") + '</div><p class="hint bad" id="err" hidden></p>' + FOOT("حفظ", D.id ? '<button type="button" class="btn del" data-a="evrm" data-v="' + D.id + '">حذف</button>' : ""));
   } else if(D.w === "ask"){ open("<h2>" + D.h + '</h2><p class="sub">' + D.s + '</p><div class="foot"><button type="button" class="btn pri" data-a="yes">' + D.y + '</button><button type="button" class="btn" data-a="close">إلغاء</button></div>'); }
 }
 function sats(iso){ var n = num(iso); while((n + 4) % 7 !== 6) n++; return [isoOf(n), isoOf(n + 7)]; }
@@ -370,6 +403,10 @@ function save(){
     if(!["am","pm","pam","ppm"].every(function(k){ return okR(D.t[k]); })) return err("وقت النهاية لازم يكون بعد البداية");
     var f = ui.ym + "-01", l = (main.times || []).filter(function(x){ return x.from < f; }); if(!l.length && f > FIRST + "-01") l.push(Object.assign({ from:FIRST + "-01" }, T0));
     put("main", { times:l.concat([{ from:f, am:D.t.am, pm:D.t.pm, pam:D.t.pam, ppm:D.t.ppm }]), exec:D.exec.trim() }, "انحفظت الأوقات"); close();
+  } else if(D.w === "ev"){
+    var n = D.n.trim(), eb = D.eb || D.ea; if(!n) return err("اكتب اسم الفعالية"); if(!D.ea) return err("حدد التاريخ"); if(eb < D.ea) return err("آخر يوم قبل أول يوم"); if(D.ea < FIRST + "-01") return err("أول تاريخ في الجدول " + dL(FIRST + "-01") + " " + FIRST.slice(0, 4)); if(num(eb) - num(D.ea) > 365) return err("الفترة أطول من سنة، تأكد من التاريخ");
+    if(D.t && !D.f) return err("حدد وقت البداية"); if(D.f && D.t && !okR([D.f, D.t])) return err("وقت النهاية لازم يكون بعد البداية");
+    put("main", one("events", D.id || uid("v"), { n:n, a:D.ea, b:eb, f:D.f || "", t:D.t || "" }), "انحفظت الفعالية"); close();
   } else if(D.w === "lv"){
     if(!D.emp) return err("اختر الموظف"); if(!D.la || !D.lb) return err("حدد أول يوم وآخر يوم"); if(D.lb < D.la) return err("آخر يوم قبل أول يوم"); if(D.la < FIRST + "-01") return err("أول تاريخ في الجدول " + dL(FIRST + "-01") + " " + FIRST.slice(0, 4)); if(num(D.lb) - num(D.la) > 365) return err("الفترة أطول من سنة، تأكد من التاريخ");
     putLeave(D.old, { emp:D.emp, k:D.k, a:D.la, b:D.lb }, "انحفظت الإجازة"); close();
@@ -398,6 +435,10 @@ document.addEventListener("click", function(ev){
     D = { w:"x", id:"", amb:a === "aadd", x:{ emp:v || "", title:a === "aadd" ? "إسعاف" : "", start:s, f:g ? c.segs[0][1] : "", t:g ? c.segs[1][0] : "", rep:0, end:"" } }; draw(); }
   else if(a === "xed"){ D = { w:"x", id:v, amb:isAmb(main.extras[v]), x:Object.assign({ f:"", t:"", end:"" }, main.extras[v]) }; draw(); }
   else if(a === "xrm"){ var x = main.extras[v]; D = { w:"ask", h:"حذف «" + esc(x.title) + "» لـ" + esc((main.emps[x.emp] || {}).n) + "؟", s:"ينحذف من كل الأشهر ما عدا المحفوظة في الأرشيف. إذا تبغى توقفه من تاريخ معين، حدد له تاريخ نهاية من «تعديل».", y:"حذف", go:function(){ put("main", one("extras", v, DEL), "انحذف العمل"); } }; draw(); }
+  else if(a === "evday"){ if(evOn(v).length){ D = { w:"evday", iso:v }; draw(); } else { D = { w:"ev", id:"", n:"", ea:v, eb:"", f:"", t:"" }; draw(); } }
+  else if(a === "evadd"){ D = { w:"ev", id:"", n:"", ea:v || (today().slice(0, 7) === ui.ym ? today() : ui.ym + "-01"), eb:"", f:"", t:"" }; draw(); }
+  else if(a === "eved"){ var vv = live.events[v]; D = { w:"ev", id:v, n:vv.n, ea:vv.a, eb:vv.b === vv.a ? "" : vv.b, f:vv.f, t:vv.t }; draw(); }
+  else if(a === "evrm"){ var vr = live.events[v]; D = { w:"ask", h:"حذف فعالية «" + esc(vr.n) + "»؟", s:evD(vr), y:"حذف", go:function(){ put("main", one("events", v, DEL), "انحذفت الفعالية"); } }; draw(); }
   else if(a === "ladd"){ var l0 = today().slice(0, 7) === ui.ym ? today() : ui.ym + "-01"; D = { w:"lv", emp:"", k:"leave", la:l0, lb:l0 }; draw(); }
   else if(a === "led"){ var lo = lvArg(v); D = { w:"lv", old:lo, emp:lo.emp, k:lo.k, la:lo.a, lb:lo.b }; draw(); }
   else if(a === "lrm"){ var lr = lvArg(v); D = { w:"ask", h:"حذف إجازة " + esc(main.emps[lr.emp].n) + "؟", s:"من " + dL(lr.a) + " إلى " + dL(lr.b) + "، وترجع هالأيام لدوامه الثابت.", y:"حذف", go:function(){ putLeave(lr, null, "انحذفت الإجازة"); } }; draw(); }
@@ -475,6 +516,12 @@ function head(g, K, logo){ var tx = K.tx, W = 3508, M = 96, ym = ui.ym;
   tx("جدول دوام الموظفين" + (ui.dep ? " · " + (DN[ui.dep] || "بدون تصنيف") : ""), W - M, 258, 50, 500, "#4A5F5C");
   if(logo.naturalWidth){ g.globalCompositeOperation = "multiply"; g.drawImage(logo, M, 84, 200 * logo.naturalWidth / logo.naturalHeight, 200); g.globalCompositeOperation = "source-over"; }
 }
+function evHead(g, K, x0, x1){ // بين العنوان والشعار
+  var l = evs(ui.ym).map(function(x){ var a = x.a.slice(0, 7) === ui.ym, b = x.b.slice(0, 7) === ui.ym, d = function(i){ return DOW[dow(i)] + " " + dL(i); }; return x.n + "، " + (x.a === x.b ? d(x.a) : a && b ? +x.a.slice(8) + " إلى " + dL(x.b) : dL(x.a) + " إلى " + dL(x.b)) + (evT(x) ? "، " + evT(x) : ""); }); if(!l.length) return;
+  var W = x1 - x0, H = 226, sz = 42, P; for(; ; sz -= 2){ var x = 0, r = 0, h = sz * 1.75; P = l.map(function(t){ var w = Math.min(K.mw(t, sz, 600) + sz * 1.1, W); if(x && x + w > W){ x = 0; r++; } var o = { t:t, x:x, r:r, w:w }; x += w + 14; return o; }); if((r + 1) * (h + 10) + 52 <= H || sz <= 20) break; }
+  var cut = P.filter(function(o){ return (o.r + 1) * (h + 10) + 52 <= H; }), y = 84; K.tx("فعاليات الشهر" + (cut.length < P.length ? " (و" + (P.length - cut.length) + " غيرها)" : ""), x1, y + 18, 32, 600, "#7A5A12");
+  cut.forEach(function(o){ var yy = y + 52 + o.r * (h + 10); K.rr(x1 - o.x - o.w, yy, o.w, h, 14, "#F6E3B8"); K.tx(o.t, x1 - o.x - o.w / 2, yy + h / 2 + 2, sz, 600, "#5E4206", "center", o.w - sz * .6); });
+}
 function sign(tx, M, fy){tx("اعتماد المدير التنفيذي", M + 260, fy - 28, 34, 500, "#4A5F5C", "center"); if(main.exec) tx(main.exec, M + 260, fy + 28, 40, 700, "#324C4B", "center", 520); }
 function tint(h, a){ return "rgb(" + [1, 3, 5].map(function(i){ return Math.round(255 - (255 - parseInt(h.substr(i, 2), 16)) * a); }).join(",") + ")"; }
 function paint(cv, logo){
@@ -508,7 +555,7 @@ function paint(cv, logo){
   var u = L.u, cw = L.cw, drawn = 0, low = 0;
 
   g.fillStyle = "#EDF2F0"; g.fillRect(0, 0, W, H);
-  head(g, K, logo);
+  head(g, K, logo); evHead(g, K, M + 640, W - M - 1130);
   var pad = 26 * u, nW = 300 * u, wW = 224 * u, sW = 276 * u, gp = 22 * u, bW = cw - 2 * pad - nW - wW - sW - 3 * gp;
   L.cols.forEach(function(col, ci){
     var R = W - M - ci * (cw + GAP), xr = R - pad, bR = xr - nW - gp, bL = bR - bW, wR = bL - gp, sR = wR - wW - gp, X = function(m){ return bR - (m - lo) / (hi - lo) * bW; };
@@ -555,11 +602,15 @@ function paintDays(cv, logo){
   // الأعمال الإضافية وتغييرات الدوام مكتوبة كاملة تحت الجدول
   var notes = [], NS = 29, lines = [], x = 0; gs.forEach(function(q){ q.r.forEach(function(r){ r.s.chips.forEach(function(c){ if(c[0] === "x" || c[0] === "n") notes.push({ n:r.e.n + ": ", t:c[1], c:dc(q.k)[0] }); }); }); });
   notes.forEach(function(o){ o.a = mw(o.n, NS, 600); o.w = Math.min(o.a + mw(o.t, NS, 400), W - 2 * M); if(!lines.length || x + o.w > W - 2 * M){ lines.push([]); x = 0; } o.x = x; lines[lines.length - 1].push(o); x += o.w + 70; });
-  var top = 330, hh = 108, end = H - 176 - (lines.length ? lines.length * 46 + 14 : 0), A = end - top - hh, nW = 690, dW = (W - 2 * M - nW) / n, R = W - M, DX = R - nW;
+  var top = 330, hh = 108, end = H - 176 - (lines.length ? lines.length * 46 + 14 : 0), nW = 690, dW = (W - 2 * M - nW) / n, R = W - M, DX = R - nW;
+  var EL = lanes(ym, function(x){ return Math.ceil((mw(evL(x), 30, 600) + 34) / dW); }), EH = EL.length ? EL.length * 52 + 12 : 0, A = end - top - hh - EH; function evL(x){ return x.n + (evT(x) ? "، " + evT(x) : ""); }
   var units = gs.reduce(function(s, q){ return s + q.r.length + .8; }, 0), rh = Math.min(A / units, 92); if(rh < 23) return { ok:false };
   rr(M, top, W - 2 * M, hh, 22, "#324C4B"); tx("الموظف", R - 30, top + hh / 2, 38, 700, "#fff");
   for(var d = 1; d <= n; d++){ var w = dow(ym + "-" + p2(d)), cx = DX - (d - .5) * dW, cc = w > 4 ? "#F0C9A2" : "#fff"; tx(String(d), cx, top + 38, 38, 700, cc, "center"); tx(DOW[w].replace("ال", ""), cx, top + 80, 21, 500, cc, "center", dW - 6); }
-  var y = top + hh;
+  var y = top + hh + EH;
+  if(EH){ g.fillStyle = "#FFFBF1"; g.fillRect(M, top + hh, W - 2 * M, EH); tx("الفعاليات", R - 30, top + hh + 33, 32, 700, "#5E4206");
+    EL.forEach(function(l, i){ l.forEach(function(q){ var ey = top + hh + 8 + i * 52, bx = DX - q.e * dW + 3, bw = (q.e - q.s + 1) * dW - 6, t = evL(q.x); rr(bx, ey, bw, 46, 10, "#EFC467");
+      if(q.side === "in") tx(t, bx + bw / 2, ey + 24, 30, 600, "#5E4206", "center", bw - 12); else if(q.side === "after") tx(t, bx - 12, ey + 24, 30, 600, "#5E4206", "right", (q.ve - q.e) * dW - 16); else tx(t, bx + bw + 12, ey + 24, 30, 600, "#5E4206", "left", (q.s - q.vs) * dW - 16); }); }); }
   function hatch(x, yy, w, h){ g.save(); rr(x, yy, w, h, 10, "#fff"); g.clip(); g.strokeStyle = "#D5DBDA"; g.lineWidth = 5; for(var i = x - h; i < x + w; i += 18){ g.beginPath(); g.moveTo(i, yy + h); g.lineTo(i + h, yy); g.stroke(); } g.restore(); rr(x + 1.5, yy + 1.5, w - 3, h - 3, 10); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
   function label(ts, cx, cy, sz, mx){ var t = ts.filter(function(s){ return mw(s, sz, 700) <= mx; })[0] || ts[ts.length - 1], tw = Math.min(mw(t, sz, 700), mx) + 18; rr(cx - tw / 2, cy - sz * .72, tw, sz * 1.44, 8, "#fff"); tx(t, cx, cy + 1, sz, 700, INK, "center", mx); }
   function cell(k, x, yy, w, h, col, t){
