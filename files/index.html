@@ -60,7 +60,7 @@ const KIND = new URLSearchParams(location.search).get("k") === "circ" ? "circ" :
 const LIC = KIND === "lic", NAME = LIC ? "التراخيص" : "التعاميم", ONE = LIC ? "ترخيص" : "تعميم";
 const SECS = LIC ? [["safe", "تراخيص تبرع بأمان"], ["other", "تراخيص أخرى"]] : [["all", ""]];
 const MAX = 30 * 1024 * 1024;
-const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب العنوان.", year: "اكتب السنة بأربعة أرقام.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
+const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب الاسم.", year: "اكتب السنة بأربعة أرقام.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
 let B = null; try { if (window.parent !== window) B = window.parent.__zaraFiles; } catch (e) {}
 const $ = s => document.querySelector(s), app = $("#app"), dlg = $("#dlg"), pick = $("#pick");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -106,6 +106,7 @@ function take(files) {
     if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { bad = "الملفات اللي مو PDF ما انضافت."; continue; }
     if (f.size > MAX) { bad = "«" + f.name + "» أكبر من 30 ميقا."; continue; }
     const it = { f, title: f.name.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim() };
+    if (!D.r && !D.items.length && D.title.trim()) it.title = D.title.trim(); // الاسم المكتوب قبل اختيار الملف له الأولوية
     if (D.r) D.items = [it]; else D.items.push(it);
   }
   D.err = bad; form();
@@ -117,8 +118,8 @@ function openForm(r) {
 function form() {
   const r = D.r, dis = D.busy ? "disabled" : "";
   dlg.innerHTML = `<h2>${r ? "تعديل " + ONE : "إضافة " + ONE}</h2>` +
-    (r ? `<div class="f"><label for="ti">العنوان</label><input id="ti" data-i="title" maxlength="200" value="${esc(D.title)}" ${dis}></div>` : "") +
-    (!r && D.items.length ? `<div class="f"><span class="l">العنوان</span>${D.items.map((x, i) => `<div class="pk"><input data-i="${i}" maxlength="200" aria-label="عنوان الملف ${i + 1}" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div>`).join("")}</div>` : "") +
+    (r || !D.items.length ? `<div class="f"><label for="ti">اسم ال${ONE}</label><input id="ti" data-i="title" maxlength="200" placeholder="${LIC ? "مثال: ترخيص حملة كسوة الشتاء" : "مثال: تعميم أوقات الدوام"}" value="${esc(D.title)}" ${dis}></div>` : "") +
+    (!r && D.items.length ? `<div class="f"><span class="l">${D.items.length > 1 ? "الأسماء" : "اسم ال" + ONE}</span>${D.items.map((x, i) => `<div class="pk"><input data-i="${i}" maxlength="200" aria-label="عنوان الملف ${i + 1}" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div>`).join("")}</div>` : "") +
     `<div class="f"><button class="drop" data-a="pick" ${dis}>${r ? (D.items[0] ? esc(D.items[0].f.name) : "استبدال ملف الـPDF") : D.items.length ? "+ ملف ثاني" : "اختر ملف PDF أو اسحبه هنا"}<small>${r ? "اتركه إذا الملف الحالي صحيح" : "تقدر تضيف أكثر من ملف مرة وحدة"}</small></button></div>` +
     `<div class="${LIC ? "two" : ""}">${LIC ? `<div class="f"><label for="se">القسم</label><select id="se" data-i="sec" ${dis}>${SECS.map(s => `<option value="${s[0]}" ${s[0] === D.sec ? "selected" : ""}>${s[1]}</option>`).join("")}</select></div>` : ""}` +
     `<div class="f"><label for="ye">السنة${D.sec === "other" ? " (اختياري)" : ""}</label><input id="ye" data-i="year" inputmode="numeric" maxlength="4" value="${esc(D.year)}" ${dis}></div></div>` +
@@ -162,7 +163,7 @@ document.addEventListener("click", async e => {
   if (a === "open") getFile(b, v); if (a === "down") getFile(b, v, true);
   if (a === "add") openForm(null); if (a === "edit") openForm(rows.find(r => r.id === v));
   if (a === "pick") { pick.multiple = !D.r; pick.value = ""; pick.click(); }
-  if (a === "rm") { D.items.splice(+v, 1); form(); }
+  if (a === "rm") { const x = D.items.splice(+v, 1)[0]; if (!D.items.length) D.title = x.title; form(); }
   if (a === "close") dlg.close(); if (a === "save") save();
   if (a === "del") {
     if (!D.sure) { D.sure = true; return form(); }
