@@ -890,10 +890,13 @@ async function aidApi(req, env, url, p, H) {
   if (!AID_FORMS.includes(b.form) || !b.data || typeof b.data !== "object" || Array.isArray(b.data)) return out({ ok: false, err: "form" }, 400);
   if (!AID_CATS.includes(b.cat)) return out({ ok: false, err: "cat" }, 400);
   const data = JSON.stringify(b.data);
-  if (!b.id) { const id = "aid-" + now().toString(36) + tok(8); await db.prepare("INSERT INTO aid_forms (id, form, cat, name, file_no, data, rev, t, by, updated, upby) VALUES (?,?,?,?,?,?,1,?,?,?,?)").bind(id, b.form, b.cat, name, file, data, now(), who, now(), who).run(); return out({ ok: true, id, rev: 1 }); }
-  const rev = parseInt(b.rev, 10) || 0, u = await db.prepare("UPDATE aid_forms SET cat = ?, name = ?, file_no = ?, data = ?, rev = rev + 1, updated = ?, upby = ? WHERE id = ? AND rev = ? AND form = ? AND del IS NULL").bind(b.cat, name, file, data, now(), who, String(b.id), rev, b.form).run();
-  if (!u.meta || !u.meta.changes) return out({ ok: false, err: await row(b.id) ? "conflict" : "gone" }, 409);
-  return out({ ok: true, id: b.id, rev: rev + 1 });
+  // الحفظ تلقائي من الصفحة: إذا انقطع النت وانعاد نفس الطلب، نفس المحتوى يعتبر محفوظاً (بلا تكرار ولا تعارض وهمي)
+  const rev = parseInt(b.rev, 10) || 0, id = /^aid-[a-z0-9]{12,40}$/.test(b.id || "") ? b.id : "aid-" + now().toString(36) + tok(8);
+  const u = rev ? await db.prepare("UPDATE aid_forms SET cat = ?, name = ?, file_no = ?, data = ?, rev = rev + 1, updated = ?, upby = ? WHERE id = ? AND rev = ? AND form = ? AND del IS NULL").bind(b.cat, name, file, data, now(), who, String(b.id), rev, b.form).run()
+    : await db.prepare("INSERT OR IGNORE INTO aid_forms (id, form, cat, name, file_no, data, rev, t, by, updated, upby) VALUES (?,?,?,?,?,?,1,?,?,?,?)").bind(id, b.form, b.cat, name, file, data, now(), who, now(), who).run();
+  const rid = rev ? String(b.id) : id;
+  if (!u.meta || !u.meta.changes) { const r = await row(rid); if (!r || r.rev !== rev + 1 || r.data !== data || r.cat !== b.cat || r.upby !== who) return out({ ok: false, err: r ? "conflict" : "gone" }, 409); }
+  return out({ ok: true, id: rid, rev: rev + 1 });
 }
 
 export default {

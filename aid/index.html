@@ -87,8 +87,19 @@ function list() {
 /* ---------- التعبئة ---------- */
 const at = p => p.reduce((o, k) => o == null ? o : o[k], D.d);
 function setAt(p, v) { let o = D.d; p.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); o[p[p.length - 1]] = v; dirty(); }
-function dirty() { D.dirty = true; D.n++; status(); }
-function status() { const s = $("#st"); if (s) { s.textContent = D.busy ? "جارٍ الحفظ…" : D.dirty ? "فيه تعديلات ما انحفظت" : D.id ? "محفوظة" : ""; s.className = "st" + (D.dirty && !D.busy ? " w" : ""); } }
+function dirty(pick) { D.dirty = true; D.n++; if (!pick) D.typed = true; D.halt = ""; status(); plan(1200); }
+const ready2 = () => D.cat && has(FORMS[D.form].name(D.d));
+function status() {
+  const s = $("#st"); if (!s) return; let t = "", w = false;
+  if (!edit) t = ""; else if (D.halt) { t = D.halt; w = true; } else if (D.retry && D.dirty) { t = "النت مقطوع، بنحفظ أول ما يرجع"; w = true; } else if (D.saving) t = "جارٍ الحفظ…"; else if (!D.dirty && D.id) t = "محفوظة ✓";
+  else if (!D.cat) t = "حدد القسم عشان تنحفظ تلقائياً"; else if (!has(FORMS[D.form].name(D.d))) t = "تنحفظ تلقائياً بعد كتابة الاسم"; else t = "جارٍ الحفظ…";
+  s.textContent = t; s.className = "st" + (w ? " w" : "");
+}
+// ---------- الحفظ التلقائي: بعد ثانية تقريباً من آخر كتابة ----------
+let timer;
+function plan(ms) { clearTimeout(timer); if (edit && D && D.dirty && !D.halt && ready2()) timer = setTimeout(auto, ms); }
+function auto() { clearTimeout(timer); if (edit && D && D.dirty && !D.halt && !D.saving && ready2()) save().catch(() => {}); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) auto(); }); window.addEventListener("pagehide", auto); window.addEventListener("online", auto);
 const CHECK = { nid: v => lat(v).replace(/\D/g, "").length === 10 ? "" : "الهوية 10 أرقام", mobile: v => /^(05\d{8}|\+?9665\d{8}|0\d{8,9})$/.test(lat(v).replace(/[\s-]/g, "")) ? "" : "تأكد من الرقم", iban: v => lat(v).replace(/\D/g, "").length === 22 ? "" : "الآيبان 22 رقم بعد SA", date: v => dateParts(v) ? "" : "اكتبه سنة/شهر/يوم", num: v => /^[\d\s,٬٫.]+$/.test(lat(v)) ? "" : "اكتب رقم" };
 const warn = (t, v) => has(v) && CHECK[t] ? CHECK[t](v) : "";
 function field(x, p) {
@@ -119,17 +130,22 @@ function editor() {
 function reSec(i) { $("#s" + i).innerHTML = secH(D.S[i], i); calc(); }
 function calc() { document.querySelectorAll("[data-c]").forEach(o => o.textContent = money(CALC[o.dataset.c](D.d))); }
 async function save() {
-  if (D.saving) return D.saving; const F = FORMS[D.form], my = D; if (!has(F.name(my.d))) { const el = $("#f_name"); if (el) el.focus(); throw Error("name"); }
+  if (D.saving) return D.saving; const F = FORMS[D.form], my = D; clearTimeout(timer);
+  if (!has(F.name(my.d))) { const el = $("#f_name"); if (el) el.focus(); throw Error("name"); }
   if (!my.cat) { const c = $("#cat"); c.classList.add("need"); c.scrollIntoView({ behavior: "smooth", block: "center" }); throw Error("cat"); }
-  const n = my.n; my.busy = true; status();
-  my.saving = call("save", { id: my.id || "", form: my.form, cat: my.cat, rev: my.rev || 0, name: String(F.name(my.d)).trim(), file_no: String(F.file(my.d) || "").trim(), data: my.d }).then(j => { my.id = j.id; my.rev = j.rev; if (my.n === n) my.dirty = false; }).finally(() => { my.busy = false; my.saving = null; if (D === my) status(); });
-  return my.saving;
+  // طلب ما وصل رده يُعاد بنفس محتواه، عشان ما تتكرر الاستمارة
+  const q = my.sent = my.sent || { n: my.n, body: { id: my.id || (my.nid = my.nid || "aid-" + [...crypto.getRandomValues(new Uint8Array(12))].map(x => (x % 36).toString(36)).join("") + Date.now().toString(36)), form: my.form, cat: my.cat, rev: my.rev || 0, name: String(F.name(my.d)).trim(), file_no: String(F.file(my.d) || "").trim(), data: JSON.parse(JSON.stringify(my.d)) } };
+  my.saving = call("save", q.body).then(j => { my.id = j.id; my.rev = j.rev; my.sent = null; my.retry = false; my.halt = ""; if (my.n === q.n) my.dirty = false; }, e => {
+    if (ERR[e.message] && e.message !== "net") { my.sent = null; my.halt = msg(e); } else my.retry = true; throw e;
+  }).finally(() => { my.saving = null; if (D === my) { status(); plan(my.retry ? 6000 : 500); } });
+  status(); return my.saving;
 }
+async function settle() { const my = D; do await save(); while (D === my && my.dirty); } // يحفظ لين ما يبقى شي
 async function make(x, form, d) {
   const F = FORMS[form], b = await OUT[x](F, d), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (F.title + (has(F.name(d)) ? " - " + String(F.name(d)).trim() : "")).replace(/[\\/:*?"<>|\n]/g, "-").slice(0, 120) + "." + x; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
 }
 function ask(t, btns) { return new Promise(ok => { dlg.innerHTML = `<p style="color:var(--ink);font-weight:600">${t}</p><div>${btns.map(b => `<button class="btn ${b[2] || ""}" data-r="${b[0]}">${b[1]}</button>`).join("")}</div>`; dlg.returnValue = ""; dlg.onclick = e => { const r = e.target.closest("[data-r]"); if (r) dlg.close(r.dataset.r); }; dlg.onclose = () => ok(dlg.returnValue); dlg.showModal(); }); }
-function leave() { D = null; home(); load(); window.scrollTo(0, 0); }
+function leave() { clearTimeout(timer); D = null; home(); load(); window.scrollTo(0, 0); }
 
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, v = b.dataset.v;
@@ -138,19 +154,22 @@ document.addEventListener("click", async e => {
     else if (a === "kind") { kind = v; home(); }
     else if (a === "new") { D = { form: v, cat: v === "orphan" ? "orphan" : "", d: FORMS[v].init(), n: 0, dirty: false }; editor(); window.scrollTo(0, 0); }
     else if (a === "open") { b.disabled = true; const r = (await call("get?id=" + encodeURIComponent(v))).row; D = { id: r.id, rev: r.rev, form: r.form, cat: r.cat, d: r.data, n: 0, dirty: false }; editor(); window.scrollTo(0, 0); }
-    else if (a === "cat") { D.cat = v; dirty(); const c = $("#cat"); c.classList.remove("need"); c.innerHTML = "<h2>القسم</h2>" + catH(); }
+    else if (a === "cat") { D.cat = v; dirty(true); const c = $("#cat"); c.classList.remove("need"); c.innerHTML = "<h2>القسم</h2>" + catH(); }
     else if (a === "jump") $("#s" + v).scrollIntoView({ behavior: "smooth" });
     else if (a === "pick") { const p = b.dataset.p.split("."), on = at(p) === v; setAt(p, on ? "" : v); b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b && !on)); }
     else if (a === "more") { const s = D.S[b.dataset.s]; (D.d[s.rep] = D.d[s.rep] || []).push({}); dirty(); reSec(b.dataset.s); const l = document.querySelectorAll(`#s${b.dataset.s} .rep`); const i = l[l.length - 1].querySelector("input"); if (i) i.focus(); }
     else if (a === "rm") { const s = D.S[b.dataset.s], x = D.d[s.rep][v]; if (Object.values(x).some(has) && await ask(`حذف ${s.one} ${+v + 1}${x.name ? " (" + esc(x.name) + ")" : ""}؟`, [["y", "حذف", "del"], ["", "إلغاء"]]) !== "y") return; D.d[s.rep].splice(v, 1); dirty(); reSec(b.dataset.s); }
-    else if (a === "save") { await save(); toast("انحفظت الاستمارة"); }
+    else if (a === "save") { await settle(); toast("انحفظت الاستمارة"); }
     else if (a === "back") {
-      if (D.dirty && edit) { const r = await ask("فيه تعديلات ما انحفظت.", [["s", "حفظ ورجوع", "pri"], ["n", "رجوع بدون حفظ", "del"], ["", "إلغاء"]]); if (!r) return; if (r === "s") await save(); } leave();
+      if (D.dirty && edit && (D.typed || D.id)) {
+        let bad = ""; try { if (ready2() && !D.halt) await settle(); else bad = !D.cat ? ERR.cat : !has(FORMS[D.form].name(D.d)) ? ERR.name : D.halt; } catch (x) { bad = msg(x); }
+        if (bad && await ask("ما انحفظت الاستمارة. " + esc(bad), [["", "أكمل التعبئة", "pri"], ["n", "رجوع بدون حفظ", "del"]]) !== "n") return;
+      } leave();
     }
-    else if (a === "del") { if (await ask("حذف هذه الاستمارة؟", [["y", "حذف", "del"], ["", "إلغاء"]]) !== "y") return; await call("del", { id: D.id }); leave(); toast("انحذفت الاستمارة"); }
+    else if (a === "del") { if (await ask("حذف هذه الاستمارة؟", [["y", "حذف", "del"], ["", "إلغاء"]]) !== "y") return; clearTimeout(timer); if (D.saving) await D.saving.catch(() => {}); clearTimeout(timer); await call("del", { id: D.id }); leave(); toast("انحذفت الاستمارة"); }
     else if (a === "dl") {
       const t = b.textContent; b.disabled = true; b.textContent = "لحظة…";
-      try { if (v) { const r = (await call("get?id=" + encodeURIComponent(v))).row; await make(b.dataset.x, r.form, r.data); } else { if (edit && D.dirty && has(FORMS[D.form].name(D.d))) await save(); await make(b.dataset.x, D.form, D.d); } } finally { b.disabled = false; b.textContent = t; }
+      try { if (v) { const r = (await call("get?id=" + encodeURIComponent(v))).row; await make(b.dataset.x, r.form, r.data); } else { if (edit && D.dirty && ready2()) await settle(); await make(b.dataset.x, D.form, D.d); } } finally { b.disabled = false; b.textContent = t; }
     }
   } catch (x) { b.disabled = false; console.warn("aid", x); toast(msg(x)); }
 });
@@ -162,7 +181,7 @@ document.addEventListener("input", e => {
   if (t.dataset.age) { const a = ageOf(v); if (a) { const q2 = p.split(".").slice(0, -1).concat(t.dataset.age), el = document.getElementById("f_" + q2.join("_")); setAt(q2, a); if (el) el.value = a; } }
 });
 document.addEventListener("focusout", e => { const t = e.target, p = t.dataset && t.dataset.p; if (!p || !D || t.type === "checkbox") return; const path = p.split("."); let v = at(path); if (t.dataset.t === "date" && dateParts(v)) { v = normDate(v); if (v !== at(path)) setAt(path, v); t.value = v; } if (t.dataset.t === "iban" && has(v)) t.value = v; const bad = t.closest(".g>*"), s = bad && bad.querySelector(".bad"); if (s) s.textContent = warn(t.dataset.t, v); });
-window.addEventListener("beforeunload", e => { if (D && D.dirty && edit) e.preventDefault(); });
+window.addEventListener("beforeunload", e => { if (D && D.dirty && edit && (D.typed || D.id)) { auto(); e.preventDefault(); } });
 if (B) { home(); load(); } else app.innerHTML = '<div class="card empty"><b>لجنة المساعدات — للموظفين فقط</b>افتح القسم من داخل بوابة الموظفين.<br><a href="/Login/#/aid">الذهاب للبوابة</a></div>';
 </script>
 </body>
