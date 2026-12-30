@@ -832,6 +832,30 @@ async function filesApi(req, env, url, p, H) {
   return out({ ok: true, id });
 }
 
+// ===== لجنة المساعدات (gzara.org/aid): استمارات المستفيدين — بيانات حساسة، في D1 فقط وبصلاحية aid =====
+const AID_FORMS = ["case", "study", "orphan"];
+async function aidApi(req, env, url, p, H) {
+  const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), db = env.DB, out = (o, s) => jsonRaw(o, s || 200, Object.assign({}, H, { "Cache-Control": "no-store" }));
+  if (!await staffCan(bt, ["aid.view", "aid.edit"])) return out({ ok: false, err: "auth" }, 401);
+  await db.prepare("CREATE TABLE IF NOT EXISTS aid_forms (id TEXT PRIMARY KEY, form TEXT, name TEXT, file_no TEXT, data TEXT, rev INTEGER, t INTEGER, by TEXT, updated INTEGER, upby TEXT, del INTEGER)").run();
+  const edit = await staffCan(bt, ["aid.edit"]);
+  if (p === "/api/aid/list") return out({ ok: true, edit, rows: (await db.prepare("SELECT id, form, name, file_no, updated FROM aid_forms WHERE del IS NULL ORDER BY updated DESC LIMIT 5000").all()).results || [] });
+  const row = id => db.prepare("SELECT * FROM aid_forms WHERE id = ? AND del IS NULL").bind(String(id || "")).first();
+  if (p === "/api/aid/get") { const r = await row(url.searchParams.get("id")); return r ? out({ ok: true, row: { id: r.id, form: r.form, rev: r.rev, data: JSON.parse(r.data) } }) : out({ ok: false, err: "gone" }, 404); }
+  if (req.method !== "POST" || !["/api/aid/save", "/api/aid/del"].includes(p)) return out({ ok: false, err: "404" }, 404);
+  if (!edit) return out({ ok: false, err: "perm" }, 403);
+  const who = clip(JSON.parse(new TextDecoder().decode(b64u(bt.split(".")[1]))).email, 80), raw = await req.text(); if (raw.length > 300000) return out({ ok: false, err: "big" }, 400);
+  let b; try { b = JSON.parse(raw); } catch (e) { return out({ ok: false, err: "json" }, 400); }
+  if (p === "/api/aid/del") { await db.prepare("UPDATE aid_forms SET del = ?, upby = ? WHERE id = ? AND del IS NULL").bind(now(), who, String(b.id || "")).run(); return out({ ok: true }); } // يختفي من القائمة ويبقى محفوظاً للاسترجاع
+  const name = clip(b.name, 200), file = clip(b.file_no, 60); if (!name) return out({ ok: false, err: "name" }, 400);
+  if (!AID_FORMS.includes(b.form) || !b.data || typeof b.data !== "object" || Array.isArray(b.data)) return out({ ok: false, err: "form" }, 400);
+  const data = JSON.stringify(b.data);
+  if (!b.id) { const id = "aid-" + now().toString(36) + tok(8); await db.prepare("INSERT INTO aid_forms (id, form, name, file_no, data, rev, t, by, updated, upby) VALUES (?,?,?,?,?,1,?,?,?,?)").bind(id, b.form, name, file, data, now(), who, now(), who).run(); return out({ ok: true, id, rev: 1 }); }
+  const rev = parseInt(b.rev, 10) || 0, u = await db.prepare("UPDATE aid_forms SET name = ?, file_no = ?, data = ?, rev = rev + 1, updated = ?, upby = ? WHERE id = ? AND rev = ? AND form = ? AND del IS NULL").bind(name, file, data, now(), who, String(b.id), rev, b.form).run();
+  if (!u.meta || !u.meta.changes) return out({ ok: false, err: await row(b.id) ? "conflict" : "gone" }, 409);
+  return out({ ok: true, id: b.id, rev: rev + 1 });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
@@ -1217,6 +1241,7 @@ export default {
         return jsonRaw({ ok: false, err: "404" }, 404, H);
       }
       if (p.startsWith("/api/files/")) return await filesApi(req, env, url, p, H); // التراخيص والتعاميم
+      if (p.startsWith("/api/aid/")) return await aidApi(req, env, url, p, H); // لجنة المساعدات
       if (p.startsWith("/api/heritage-admin/")) { // الصور التاريخية — لمن له صلاحية القسم في البوابة
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         if (!await staffCan(bt, ["heritage.view", "heritage.manage"])) return jsonRaw({ ok: false, err: "auth" }, 401, H);
