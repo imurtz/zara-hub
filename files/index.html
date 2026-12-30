@@ -44,6 +44,8 @@ dialog::backdrop{background:rgba(24,40,38,.42)}dialog h2{margin:0 0 14px;font-si
 .drop{display:block;width:100%;border:2px dashed #C6D3CF;background:var(--soft);border-radius:14px;padding:22px 14px;text-align:center;font-weight:600;color:var(--teal)}
 .drop small{display:block;font-weight:400;color:var(--mute)}
 .pk{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pk button{flex:none;width:42px;padding:0}
+.dts{display:block;font-size:14px;color:var(--teal);line-height:1.7}.dts b{display:inline!important;font-size:14px!important}.dts span{display:inline-block;white-space:nowrap;margin-inline-end:14px}
+.it{border:1px solid var(--line);border-radius:14px;padding:12px 12px 4px;margin-bottom:10px}.it .f{margin-bottom:8px}.hint{font-size:13.5px;color:var(--mute);margin:0 0 8px}.hint.w{color:#8A5A1E}
 .err{color:var(--err);font-size:14px;min-height:22px;margin:4px 0}
 .end{display:flex;gap:8px;align-items:center}
 body.over .wrap{outline:3px dashed var(--tan);outline-offset:-10px;border-radius:24px}
@@ -60,13 +62,14 @@ const KIND = new URLSearchParams(location.search).get("k") === "circ" ? "circ" :
 const LIC = KIND === "lic", NAME = LIC ? "التراخيص" : "التعاميم", ONE = LIC ? "ترخيص" : "تعميم";
 const SECS = LIC ? [["safe", "تراخيص تبرع بأمان"], ["other", "تراخيص أخرى"]] : [["all", ""]];
 const MAX = 30 * 1024 * 1024;
-const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب الاسم.", year: "اكتب السنة بأربعة أرقام.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
+const ERR = { auth: "ما عندك صلاحية لهذا القسم.", perm: "ما عندك صلاحية التعديل.", big: "حجم الملف أكبر من 30 ميقا.", pdf: "الملف مو PDF.", file: "اختر ملف PDF.", title: "اكتب الاسم.", year: "اكتب السنة بأربعة أرقام.", dates: "تاريخ النهاية قبل تاريخ البداية.", nofile: "الملف غير موجود.", net: "ما قدرنا نتصل بالخدمة. تأكد من الإنترنت وجرّب مرة ثانية." };
 let B = null; try { if (window.parent !== window) B = window.parent.__zaraFiles; } catch (e) {}
 const $ = s => document.querySelector(s), app = $("#app"), dlg = $("#dlg"), pick = $("#pick");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const norm = s => String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + " م.ب" : Math.max(1, Math.round(n / 1024)) + " ك.ب";
 const day = t => new Date(t).toLocaleDateString("ar-u-nu-latn-ca-gregory", { day: "numeric", month: "long", year: "numeric" });
+const dayOf = d => day(d + "T12:00:00");
 const msg = e => ERR[e && e.message] || "ما تم. جرّب مرة ثانية.";
 let rows = null, edit = false, fail = "", sec = SECS[0][0], year = 0, q = "", D = null;
 
@@ -78,7 +81,7 @@ async function call(path, body) {
 }
 async function load() {
   try { const j = await call("list?kind=" + KIND); rows = j.rows; edit = j.edit; fail = ""; } catch (e) { fail = msg(e); }
-  draw();
+  draw(); if (!fail) fill();
 }
 const inSec = () => rows.filter(r => r.sec === sec);
 function draw() {
@@ -97,8 +100,89 @@ function drawList() {
   if (!list.length) { el.innerHTML = `<div class="card empty">${all.length ? "<b>ما فيه نتيجة</b>جرّب كلمة ثانية أو سنة ثانية." : `<b>ما فيه ملفات للحين</b>${edit ? "اسحب ملفات PDF هنا أو اضغط «إضافة»." : ""}`}</div>`; return; }
   const ys = [...new Set(list.map(r => r.year))].sort((a, b) => b - a), flat = ys.length === 1 && !ys[0];
   el.innerHTML = ys.map(y => (flat ? "" : `<h2 class="y">${y || "بدون سنة"}</h2>`) + `<div class="card">${list.filter(r => r.year === y).map(r =>
-    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b><small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button><div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b>${r.date_from || r.date_to ? `<span class="dts">${r.date_from ? `<span>البداية: <b>${dayOf(r.date_from)}</b></span>` : ""}${r.date_to ? `<span>النهاية: <b>${dayOf(r.date_to)}</b></span>` : ""}</span>` : ""}<small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button><div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
 }
+// ---------- قراءة الترخيص تلقائياً (داخل المتصفح، الملف ما يطلع لأي خدمة خارجية) ----------
+const PJ = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", TS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const libs = {}, ocr = {};
+const lib = u => libs[u] = libs[u] || new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = () => { delete libs[u]; no(Error("net")); }; document.head.append(s); });
+async function see(lang, cv) {
+  await lib(TS);
+  ocr[lang] = ocr[lang] || Tesseract.createWorker(lang).catch(e => { delete ocr[lang]; throw e; });
+  return (await (await ocr[lang]).recognize(cv)).data.text;
+}
+const MON = "يناير|فبراير|مارس|ابريل|مايو|يونيو|يوليو|اغسطس|سبتمبر|اكتوبر|نوفمبر|ديسمبر".split("|");
+const plain = w => w.normalize("NFKC").replace(/[^\p{L}]/gu, "").replace(/[أإآ]/g, "ا");
+function month(w) { // بعض ملفات المركز حروفها مشوّهة داخلياً، فالحرف غير العربي يُعتبر «أي حرف»
+  w = plain(w); const m = MON.map((x, i) => x.length === w.length && [...w].every((c, k) => c === x[k] || !/[\u0621-\u064a]/.test(c)) ? i + 1 : 0).filter(Boolean);
+  return /[\u0621-\u064a]/.test(w) && m.length === 1 ? m[0] : 0;
+}
+function datesIn(t) { // sure = مكتوب سنة-شهر-يوم فما فيه لبس بين اليوم والشهر
+  const out = [], put = (y, m, d, sure) => { const x = new Date(Date.UTC(y, m - 1, d)); if (x.getUTCMonth() === m - 1 && x.getUTCDate() === +d) out.push({ d: x.toISOString().slice(0, 10), sure }); };
+  t = latin(t).replace(/[\u200e\u200f\u202a-\u202e]/g, "");
+  t.replace(/(^|\D)(20\d\d)[ \t]+(\S{3,9})[ \t]+(\d{1,2})(?!\d)/g, (_, q, y, w, d) => { if (month(w)) put(y, month(w), d, true); });
+  t.replace(/(^|\D)(\d{1,2})[ \t]+(\S{3,9})[ \t]+(20\d\d)(?!\d)/g, (_, q, d, w, y) => { if (month(w)) put(y, month(w), d, true); });
+  t = t.replace(/(^|\D)(20\d\d)\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})(?!\d)/g, (_, q, y, m, d) => { put(y, m, d, true); return " "; });
+  t.replace(/(^|\D)(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(20\d\d)(?!\d)/g, (_, q, d, m, y) => { m > 12 ? put(y, d, m, true) : put(y, m, d, d === m); return " "; });
+  return out;
+}
+function span(ds, only2) {
+  const u = [...new Set(ds.map(x => x.d))].sort(); if (!u.length) return null;
+  return { from: u.length > 1 ? u[0] : "", to: u[u.length - 1], sure: u.length === 2 && ds.every(x => x.sure) && only2 };
+}
+function nameIn(t) {
+  t = t.replace(/[\u200e\u200f\u202a-\u202e]/g, "");
+  const m = t.match(/شهادة\s+ترخيص\s*\(\s*([^()\n]{4,120}?)\s*\)/) || t.match(/(شهادة\s+ترخيص\s+[^()\n]{4,60})/);
+  return m ? m[1].replace(/\s+[٠.•—–]\s+/g, " - ").replace(/\s+/g, " ").trim() : "";
+}
+async function readLic(f) {
+  await lib(PJ + "pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc = PJ + "pdf.worker.min.js";
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  try {
+    const pg = await doc.getPage(1), txt = (await pg.getTextContent()).items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("");
+    const no = x => ((x.match(/^\D{0,3}\d{3,9}\s*\|/gm) || []).pop() || "").replace(/\D/g, ""), full = (n, x) => n && no(x) ? n + " - رقم " + no(x) : n;
+    let r = span(datesIn(txt), true); const bad = /[\u0100-\u024f]/.test(txt);
+    if (r && r.from && !bad) return Object.assign(r, { name: nameIn(txt) });
+    const v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 1800 / v0.width }), c = document.createElement("canvas"); c.width = v.width; c.height = v.height;
+    await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+    const cut = (x, y, w, h) => { const k = document.createElement("canvas"); k.width = c.width * w; k.height = c.height * h; k.getContext("2d").drawImage(c, -c.width * x, -c.height * y); return k; };
+    if (r && r.from) return Object.assign(r, { name: full(nameIn(await see("ara", cut(.15, .2, .85, .2))), txt) });
+    // شهادة المركز الوطني: الاسم أعلى الصفحة، والرقم والتاريخان في اللوحة الخضراء أسفل اليمين
+    const [box, head] = await Promise.all([see("eng", cut(.6, .55, .4, .45)), see("ara", cut(.15, .2, .85, .2))]);
+    const ds = datesIn(box); r = span(ds, true);
+    let name = nameIn(head);
+    if (r && r.from) return Object.assign(r, { name: full(name, box) });
+    const mo = span(datesIn(await see("ara", cut(.55, .5, .45, .5))), true); if (mo && mo.from) return Object.assign(mo, { name: full(name, box) });
+    const [en, ar] = await Promise.all([see("eng", c), see("ara", c)]); // شكل ثاني: نقرأ الصفحة كاملة ونطلب التأكد
+    return Object.assign(span(datesIn(en), false) || {}, { name: name || nameIn(ar) });
+  } finally { doc.destroy(); }
+}
+let line = Promise.resolve();
+function scan(it) { // ملف ملف بالدور
+  if (!LIC) return; const box = D, to = D.r ? D : it; it.read = "busy";
+  it.p = line = line.then(async () => {
+    let r = null; try { if (box === D && (box.r || box.items.includes(it))) r = await readLic(it.f); } catch (e) { console.warn("read", e); }
+    if (r && r.to) { to.from = r.from || ""; to.to = r.to; }
+    if (r && r.name && !box.r && !it.typed && !/[\u0621-\u064a]{3}/.test(it.title)) it.title = r.name;
+    it.read = r && r.to ? (r.sure ? "ok" : "check") : "none";
+    if (box === D && dlg.open) form();
+  });
+}
+let filled = false;
+async function fill() { // الملفات المرفوعة قبل القراءة التلقائية: تنقرأ مرة وحدة وينحفظ تاريخها
+  if (!LIC || !edit || filled) return; filled = true;
+  for (const id of rows.filter(r => r.date_from == null && r.date_to == null).map(r => r.id)) {
+    try {
+      const got = await readLic(await call("get?id=" + encodeURIComponent(id))), r = rows.find(x => x.id === id); if (!r || r.date_from != null) continue;
+      const ok = got && got.sure, b = new FormData();
+      for (const [k, v] of Object.entries({ id, sec: r.sec, title: r.title, year: r.year || "", date_from: ok ? got.from : "", date_to: ok ? got.to : "" })) b.append(k, v);
+      await call("edit", b); r.date_from = ok ? got.from : ""; r.date_to = ok ? got.to : ""; if (r.sec === sec && $("#list")) drawList();
+    } catch (e) { console.warn("fill", e); }
+  }
+}
+const HINT = { busy: "جارٍ قراءة الترخيص…", ok: "انقرأ من الملف تلقائياً.", check: "انقرأ من الملف، بس تأكد من التاريخ.", none: "ما انقرأ التاريخ من الملف. اكتبه إذا موجود." };
+const dtF = (o, k, dis) => LIC ? `<div class="two">${[["from", "بداية الترخيص"], ["to", "نهاية الترخيص"]].map(x => `<div class="f"><label for="${x[0]}${k}">${x[1]}</label><input type="date" id="${x[0]}${k}" data-i="${k}" data-k="${x[0]}" value="${esc(o[x[0]] || "")}" ${dis}></div>`).join("")}</div>` : "";
+const hint = it => it && it.read ? `<p class="hint ${/check|none/.test(it.read) ? "w" : ""}">${HINT[it.read]}</p>` : "";
 // ---------- الإضافة والتعديل ----------
 function take(files) {
   let bad = "";
@@ -106,40 +190,49 @@ function take(files) {
     if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { bad = "الملفات اللي مو PDF ما انضافت."; continue; }
     if (f.size > MAX) { bad = "«" + f.name + "» أكبر من 30 ميقا."; continue; }
     const it = { f, title: f.name.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim() };
-    if (!D.r && !D.items.length && D.title.trim()) it.title = D.title.trim(); // الاسم المكتوب قبل اختيار الملف له الأولوية
+    if (!D.r && !D.items.length && D.title.trim()) { it.title = D.title.trim(); it.typed = true; } // الاسم المكتوب قبل اختيار الملف له الأولوية
     if (D.r) D.items = [it]; else D.items.push(it);
+    scan(it);
   }
   D.err = bad; form();
 }
 function openForm(r) {
-  D = { r, items: [], sec: r ? r.sec : sec, year: r ? r.year || "" : year || (sec === "other" ? "" : new Date().getFullYear()), title: r ? r.title : "", err: "", busy: "", sure: false };
+  D = { r, items: [], sec: r ? r.sec : sec, year: r ? r.year || "" : year || (sec === "other" ? "" : new Date().getFullYear()), title: r ? r.title : "", from: r && r.date_from || "", to: r && r.date_to || "", err: "", busy: "", sure: false };
   form(); if (!dlg.open) dlg.showModal();
 }
+const needY = () => D.r ? !D.from : !D.items.length || D.items.some(x => !x.from && x.read !== "busy"); // إذا فيه تاريخ بداية فالسنة منه
 function form() {
-  const r = D.r, dis = D.busy ? "disabled" : "";
+  const r = D.r, dis = D.busy ? "disabled" : "", a = document.activeElement, keep = a && dlg.contains(a) && a.id, pos = keep && a.type === "text" ? a.selectionStart : null;
   dlg.innerHTML = `<h2>${r ? "تعديل " + ONE : "إضافة " + ONE}</h2>` +
     (r || !D.items.length ? `<div class="f"><label for="ti">اسم ال${ONE}</label><input id="ti" data-i="title" maxlength="200" placeholder="${LIC ? "مثال: ترخيص حملة كسوة الشتاء" : "مثال: تعميم أوقات الدوام"}" value="${esc(D.title)}" ${dis}></div>` : "") +
-    (!r && D.items.length ? `<div class="f"><span class="l">${D.items.length > 1 ? "الأسماء" : "اسم ال" + ONE}</span>${D.items.map((x, i) => `<div class="pk"><input data-i="${i}" maxlength="200" aria-label="عنوان الملف ${i + 1}" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div>`).join("")}</div>` : "") +
+    (r ? dtF(D, "D", dis) + hint(D.items[0]) : D.items.map((x, i) => `<div class="it"><div class="f"><label for="t${i}">اسم ال${ONE}</label><div class="pk"><input id="t${i}" data-i="${i}" data-k="title" maxlength="200" value="${esc(x.title)}" ${dis}><button class="btn" data-a="rm" data-v="${i}" aria-label="إزالة الملف" ${dis}>×</button></div></div>${dtF(x, i, dis)}${hint(x)}</div>`).join("")) +
     `<div class="f"><button class="drop" data-a="pick" ${dis}>${r ? (D.items[0] ? esc(D.items[0].f.name) : "استبدال ملف الـPDF") : D.items.length ? "+ ملف ثاني" : "اختر ملف PDF أو اسحبه هنا"}<small>${r ? "اتركه إذا الملف الحالي صحيح" : "تقدر تضيف أكثر من ملف مرة وحدة"}</small></button></div>` +
-    `<div class="${LIC ? "two" : ""}">${LIC ? `<div class="f"><label for="se">القسم</label><select id="se" data-i="sec" ${dis}>${SECS.map(s => `<option value="${s[0]}" ${s[0] === D.sec ? "selected" : ""}>${s[1]}</option>`).join("")}</select></div>` : ""}` +
-    `<div class="f"><label for="ye">السنة${D.sec === "other" ? " (اختياري)" : ""}</label><input id="ye" data-i="year" inputmode="numeric" maxlength="4" value="${esc(D.year)}" ${dis}></div></div>` +
+    `<div class="${LIC && needY() ? "two" : ""}">${LIC ? `<div class="f"><label for="se">القسم</label><select id="se" data-i="sec" ${dis}>${SECS.map(s => `<option value="${s[0]}" ${s[0] === D.sec ? "selected" : ""}>${s[1]}</option>`).join("")}</select></div>` : ""}` +
+    `<div class="f" id="yf" ${needY() ? "" : "hidden"}><label for="ye">السنة${D.sec === "other" ? " (اختياري)" : ""}</label><input id="ye" data-i="year" inputmode="numeric" maxlength="4" value="${esc(D.year)}" ${dis}></div></div>` +
     `<div class="err" role="alert">${esc(D.err)}</div><div class="end"><button class="btn pri" data-a="save" ${dis}>${esc(D.busy || "حفظ")}</button><button class="btn" data-a="close" ${dis}>إلغاء</button><span class="sp"></span>${r ? `<button class="btn del" data-a="del" ${dis}>${D.sure ? "متأكد؟ اضغط للحذف" : "حذف"}</button>` : ""}</div>`;
+  const n = keep && document.getElementById(keep); if (n && !n.disabled) { n.focus(); if (pos != null) n.setSelectionRange(pos, pos); }
 }
 const latin = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
 async function save() {
-  const y = latin(D.year), r = D.r; D.err = "";
+  const box = D, r = D.r, wait = D.items.filter(x => x.read === "busy");
+  if (wait.length) { // نكمّل القراءة أول، وإذا فيها شي يحتاج تأكيد ما نحفظ قبل ما يشوفه
+    D.busy = "جارٍ قراءة الترخيص…"; form(); await Promise.all(wait.map(x => x.p)); if (box !== D || !dlg.open) return;
+    D.busy = ""; if (wait.some(x => x.read !== "ok")) return form();
+  }
+  const y = latin(D.year), L = r ? [D] : D.items, yr = o => LIC && o.from ? o.from.slice(0, 4) : y; D.err = "";
   if (!r && !D.items.length) D.err = ERR.file;
   else if (r ? D.title.trim().length < 2 : D.items.some(x => x.title.trim().length < 2)) D.err = ERR.title;
-  else if (y ? !/^(1[4-9]|20)\d\d$/.test(y) : D.sec !== "other") D.err = ERR.year;
+  else if (L.some(o => yr(o) ? !/^(1[4-9]|20)\d\d$/.test(yr(o)) : D.sec !== "other")) D.err = ERR.year;
+  else if (L.some(o => o.from && o.to && o.to < o.from)) D.err = ERR.dates;
   if (D.err) return form();
-  const body = (t, f) => { const b = new FormData(); if (r) b.append("id", r.id); b.append("kind", KIND); b.append("sec", D.sec); b.append("title", t.trim()); b.append("year", y); if (f) b.append("file", f, f.name); return b; };
+  const body = (o, f) => { const b = new FormData(); if (r) b.append("id", r.id); b.append("kind", KIND); b.append("sec", D.sec); b.append("title", o.title.trim()); b.append("year", yr(o)); if (LIC) { b.append("date_from", o.from || ""); b.append("date_to", o.to || ""); } if (f) b.append("file", f, f.name); return b; };
   try {
-    if (r) { D.busy = "جارٍ الحفظ…"; form(); await call("edit", body(D.title, D.items[0] && D.items[0].f)); }
+    if (r) { D.busy = "جارٍ الحفظ…"; form(); await call("edit", body(D, D.items[0] && D.items[0].f)); }
     else for (let n = D.items.length, i = 1; D.items.length; i++) { // اللي ينرفع يطلع من القائمة، فلو انقطع النت يبقى الباقي بس
       D.busy = n > 1 ? `جارٍ الرفع ${i} من ${n}…` : "جارٍ الرفع…"; form();
-      await call("add", body(D.items[0].title, D.items[0].f)); D.items.shift();
+      await call("add", body(D.items[0], D.items[0].f)); D.items.shift();
     }
-    sec = D.sec; if (year) year = +y; q = ""; dlg.close();
+    sec = D.sec; year = 0; q = ""; dlg.close();
   } catch (e) { D.busy = ""; D.err = msg(e); form(); }
   load();
 }
@@ -163,7 +256,7 @@ document.addEventListener("click", async e => {
   if (a === "open") getFile(b, v); if (a === "down") getFile(b, v, true);
   if (a === "add") openForm(null); if (a === "edit") openForm(rows.find(r => r.id === v));
   if (a === "pick") { pick.multiple = !D.r; pick.value = ""; pick.click(); }
-  if (a === "rm") { const x = D.items.splice(+v, 1)[0]; if (!D.items.length) D.title = x.title; form(); }
+  if (a === "rm") { const x = D.items.splice(+v, 1)[0]; if (!D.items.length) D.title = x.typed ? x.title : ""; form(); }
   if (a === "close") dlg.close(); if (a === "save") save();
   if (a === "del") {
     if (!D.sure) { D.sure = true; return form(); }
@@ -174,7 +267,9 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   if (e.target.id === "q") { q = e.target.value; return drawList(); }
   const i = e.target.dataset.i; if (i == null) return;
-  if (/^\d+$/.test(i)) D.items[+i].title = e.target.value; else D[i] = e.target.value;
+  const k = e.target.dataset.k, o = i === "D" ? D : D.items[+i];
+  if (k) { o[k] = e.target.value; if (k === "title") o.typed = true; else { const y = $("#yf"); y.hidden = !needY(); y.parentNode.className = y.hidden ? "" : "two"; } return; }
+  D[i] = e.target.value;
   if (i === "sec") { if (D.sec !== "other" && !D.year) D.year = new Date().getFullYear(); form(); }
 });
 pick.addEventListener("change", () => take(pick.files));

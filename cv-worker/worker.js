@@ -774,9 +774,15 @@ async function mediaStats(env, year) {
 
 // ===== التراخيص والتعاميم (gzara.org/files): ملفات PDF خاصة — R2 (CV_BUCKET تحت files/) + D1 =====
 const FL_MAX = 30 * 1024 * 1024, FL_KIND = { lic: "licenses", circ: "circulars" }, FL_SEC = { lic: ["safe", "other"], circ: ["all"] };
+let flReady = false;
 async function flSchema(db) {
+  if (flReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, kind TEXT, sec TEXT, title TEXT, year INTEGER, file_key TEXT, file_name TEXT, size INTEGER, t INTEGER, by TEXT, updated INTEGER, del INTEGER)").run();
+  const cols = ((await db.prepare("SELECT name FROM pragma_table_info('files')").all()).results || []).map(c => c.name);
+  for (const c of ["date_from", "date_to"]) if (!cols.includes(c)) await db.prepare(`ALTER TABLE files ADD COLUMN ${c} TEXT`).run(); // بداية الترخيص ونهايته
+  flReady = true;
 }
+const flDate = v => /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : "";
 async function flPdf(f) { // PDF حقيقي بمحتواه، مو بالامتداد بس
   if (!f || typeof f === "string" || !f.size) return "file";
   if (f.size > FL_MAX) return "big";
@@ -789,7 +795,7 @@ async function filesApi(req, env, url, p, H) {
     const kind = url.searchParams.get("kind") || "";
     if (!await may(kind)) return out({ ok: false, err: "auth" }, 401);
     await flSchema(db);
-    const rows = (await db.prepare("SELECT id, sec, title, year, file_name, size, t FROM files WHERE kind = ? AND del IS NULL ORDER BY year DESC, t DESC LIMIT 5000").bind(kind).all()).results || [];
+    const rows = (await db.prepare("SELECT id, sec, title, year, file_name, size, t, date_from, date_to FROM files WHERE kind = ? AND del IS NULL ORDER BY year DESC, t DESC LIMIT 5000").bind(kind).all()).results || [];
     return out({ ok: true, rows, edit: await may(kind, true) });
   }
   const row = async id => { await flSchema(db); return await db.prepare("SELECT * FROM files WHERE id = ? AND del IS NULL").bind(id || "").first(); };
@@ -812,6 +818,8 @@ async function filesApi(req, env, url, p, H) {
   if (!FL_SEC[kind].includes(sec)) return out({ ok: false, err: "sec" }, 400);
   if (title.length < 2) return out({ ok: false, err: "title" }, 400);
   if (year ? (year < 1400 || year > 2100) : sec !== "other") return out({ ok: false, err: "year" }, 400);
+  const dt = k => fd.has(k) ? flDate(String(fd.get(k))) : (r && r[k]) || "", from = dt("date_from"), to = dt("date_to");
+  if (from && to && to < from) return out({ ok: false, err: "dates" }, 400);
   let key = r && r.file_key, name = r && r.file_name, size = r && r.size; const id = add ? "fl-" + now().toString(36) + tok(6) : r.id;
   if (add || f) {
     const bad = await flPdf(f); if (bad) return out({ ok: false, err: bad }, 400);
@@ -819,8 +827,8 @@ async function filesApi(req, env, url, p, H) {
     await env.CV_BUCKET.put(key, f.stream(), { httpMetadata: { contentType: "application/pdf" } });
   }
   await flSchema(db);
-  if (add) await db.prepare("INSERT INTO files (id, kind, sec, title, year, file_key, file_name, size, t, by) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id, kind, sec, title, year, key, name, size, now(), who).run();
-  else await db.prepare("UPDATE files SET sec = ?, title = ?, year = ?, file_key = ?, file_name = ?, size = ?, updated = ?, by = ? WHERE id = ?").bind(sec, title, year, key, name, size, now(), who, id).run();
+  if (add) await db.prepare("INSERT INTO files (id, kind, sec, title, year, file_key, file_name, size, t, by, date_from, date_to) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").bind(id, kind, sec, title, year, key, name, size, now(), who, from, to).run();
+  else await db.prepare("UPDATE files SET sec = ?, title = ?, year = ?, file_key = ?, file_name = ?, size = ?, updated = ?, by = ?, date_from = ?, date_to = ? WHERE id = ?").bind(sec, title, year, key, name, size, now(), who, from, to, id).run();
   return out({ ok: true, id });
 }
 
