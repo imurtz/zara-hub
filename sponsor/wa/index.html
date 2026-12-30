@@ -39,7 +39,7 @@ h1 small{display:block;font-size:13px;color:var(--t);font-weight:600;margin-top:
 .chip{font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;background:#F1ECE4;color:#7A6A57}
 .chip.sent{background:#EAF1F8;color:#3D6589}
 .chip.ok{background:var(--okb);color:var(--ok)}
-.chip a{color:inherit}
+.chip.wt{background:#FBEDE4;color:#B4543C}.chip a{color:inherit}
 .acts{grid-row:1/3;grid-column:3;display:flex;flex-direction:column;gap:6px}
 .btn{border:0;border-radius:11px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .btn.wa{background:var(--wa);color:#fff}
@@ -82,7 +82,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     messagingSenderId: "544481222945",
     appId: "1:544481222945:web:f5c2ae0bd54b0393135e60"
   });
-  var db = firebase.firestore(), YEAR = 2027, app = document.getElementById("app");
+  var db = firebase.firestore(), YEAR = 2027, FEE = 2500, app = document.getElementById("app");
   var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   // الرموز مكتوبة بأكوادها حتى لا تتحول إلى «؟» مهما كان ترميز الملف أو المحرر
   var GREEN = "\u{1F49A}", LINK = "\u{1F517}";
@@ -101,13 +101,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       LINK + " " + payLink(r) + "\n\n" +
       "*شكرًا لعطائكم.. وبكم يستمر الأثر.*";
   }
+  // حالة الدفع: «تم التحصيل» إذا أُكّدت الحوالة أو ضُغط زر التحصيل للراعي؛ الإيصال وحده ينتظر التأكيد
+  function amtOf(t){ return +String((t && t.amount) || "").replace(/[^\d.]/g, "") || 0; }
   function payInfo(r){
-    var n = norm(r.org), t = n && trs.filter(function(x){ var m = norm(x.org); return !x.dup && m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); }).sort(function(a, b){ return (b.confirmed ? 1 : 0) - (a.confirmed ? 1 : 0); })[0];
-    if(t && t.exempt) return { ok: true, label: "معفاة من الرسوم", t: t };
-    if(r.payStatus === "paid") return { ok: true, label: r.payNote || "تم التواصل والدفع", manual: true, t: t || null };
-    if(r.receiptUrl) return { ok: true, label: "وصل الإيصال", url: r.receiptUrl };
-    if(t) return { ok: true, label: "وصل الإيصال" + (t.amount ? " — " + t.amount + " ريال" : ""), url: t.receiptUrl, t: t };
-    return { ok: false };
+    var n = norm(r.org), t = trs.filter(function(x){ if(x.dup) return false; if(r.receiptUrl && x.receiptUrl === r.receiptUrl) return true; var m = norm(x.org); return n && m && (m === n || (m.length > 3 && n.indexOf(m) > -1) || (n.length > 3 && m.indexOf(n) > -1)); }).sort(function(a, b){ return (b.confirmed ? 1 : 0) - (a.confirmed ? 1 : 0); })[0] || null;
+    var url = (t && t.receiptUrl) || r.receiptUrl || "";
+    if(t && t.exempt) return { ok: true, ex: true, label: "معفاة من الرسوم", t: t };
+    if((t && t.confirmed) || r.payStatus === "paid") return { ok: true, paid: true, amount: amtOf(t) || FEE, label: "تم التحصيل — " + (amtOf(t) || FEE).toLocaleString("en-US") + " ريال", url: url, t: t };
+    if(t || r.receiptUrl) return { wait: true, amount: amtOf(t) || null, label: "وصل الإيصال — بانتظار تأكيدك", url: url, t: t };
+    return {};
   }
   var fmt = function(ms){ var d = new Date(ms); return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }); };
   // ===== تاريخ ووقت الحوالة تلقائياً من الإيصال المرفق (PDF نصي عبر pdf.js، والصور عبر OCR) =====
@@ -145,16 +147,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", Object.assign({ day: "numeric", month: "long", year: "numeric" }, o)) + (t.txTime ? " · " + d.toLocaleTimeString("ar-SA-u-nu-latn", Object.assign({ hour: "numeric", minute: "2-digit" }, o)) : ""); };
   // ===== حساب التقرير: مصدر واحد للـPDF والإكسل حتى تتطابق الأرقام دائماً =====
   function calcReport(){
-    var FEE = 2500, amt = function(t){ return +String((t && t.amount) || "").replace(/[^\d.]/g, "") || 0; }, c = { FEE: FEE, due: 0, got: 0, nPaid: 0, nEx: 0, nPend: 0, exList: [] };
+    var c = { FEE: FEE, due: 0, got: 0, nPaid: 0, nEx: 0, nPend: 0, exList: [] };
     c.rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; }).map(function(r){
-      var p = payInfo(r), t = p.t, ex = !!(t && t.exempt), st, cls, cnt = 0;
-      if(ex){ c.nEx++; st = "معفاة"; cls = "ex"; c.exList.push(t); }
+      var p = payInfo(r), o = { r: r, t: p.t, ex: !!p.ex, cnt: 0, amount: p.ex ? 0 : p.amount || null }; // null = لا يوجد مبلغ
+      if(p.ex){ c.nEx++; o.st = "معفاة"; o.cls = "ex"; c.exList.push(p.t); }
       else { c.due += FEE;
-        if(t && t.confirmed){ cnt = amt(t); c.nPaid++; st = "تم التحصيل"; cls = "ok"; }
-        else if(p.ok){ c.nPaid++; st = t ? "وصل الإيصال" : (p.manual ? "تم الدفع" : "وصل الإيصال"); cls = "ok"; if(p.manual && !t) cnt = FEE; }
-        else { c.nPend++; st = "بانتظار الحوالة"; cls = "pd"; } }
-      c.got += cnt;
-      return { r: r, t: t, st: st, cls: cls, ex: ex, cnt: cnt, amount: ex ? 0 : t && amt(t) ? amt(t) : p.manual ? FEE : null }; // null = لا يوجد مبلغ
+        if(p.paid){ c.nPaid++; o.cnt = p.amount; o.st = "تم التحصيل"; o.cls = "ok"; }
+        else { c.nPend++; o.st = p.wait ? "بانتظار التأكيد" : "بانتظار الحوالة"; o.cls = "pd"; } }
+      c.got += o.cnt; return o;
     });
     return c;
   }
@@ -191,7 +191,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       '<div class="hd"><div class="tt"><b>تقرير رعاة التقويم الميلادي ' + YEAR + 'م</b><span>متابعة الرعايات والتحصيل المالي</span><em>تاريخ التقرير: ' + dstr(now.getTime(), true) + ' · مُعدّ آلياً من بوابة زارة</em></div><img src="' + location.origin + '/assets/logo.png" alt="خيرية العوامية"></div>' +
       '<div class="top"><div class="money"><small>المبالغ المحصّلة</small><div class="v"><b>' + nf(got) + '</b><span>من أصل ' + nf(due) + ' ريال</span><i>' + pct + '%</i></div><div class="bar"><u style="width:' + Math.min(100, pct) + '%"></u></div>' +
       '<p><span>المتبقي: ' + nf(Math.max(0, due - got)) + ' ريال</span><span>' + nf(FEE) + ' ريال لكل راعٍ · بدون المعفاة</span></p></div>' +
-      '<div class="kp"><div><b>' + rows.length + '</b><span>رعاة<br>مؤكَّدون</span></div><div class="g"><b>' + nPaid + '</b><span>تم التحصيل<br>أو الدفع</span></div><div class="r"><b>' + nPend + '</b><span>بانتظار<br>الحوالة</span></div><div class="x"><b>' + nEx + '</b><span>جهات<br>معفاة</span></div></div></div>' +
+      '<div class="kp"><div><b>' + rows.length + '</b><span>رعاة<br>مؤكَّدون</span></div><div class="g"><b>' + nPaid + '</b><span>تم<br>التحصيل</span></div><div class="r"><b>' + nPend + '</b><span>بانتظار الحوالة<br>أو التأكيد</span></div><div class="x"><b>' + nEx + '</b><span>جهات<br>معفاة</span></div></div></div>' +
       '<h2>تفاصيل الرعاة حسب الأشهر</h2><table><thead><tr><th>الشهر</th><th>الجهة الراعية</th><th>رسالة الشكر</th><th>المبلغ</th><th>تاريخ الحوالة</th><th>الحالة</th></tr></thead><tbody>' + body + '</tbody></table>' +
       (exList.length ? '<div class="nt">' + exList.map(function(t){ return '<b>معفاة — ' + esc(t.org) + ':</b> ' + esc(t.purpose || ""); }).join("<br>") + '</div>' : "") +
       '</div><div class="ft"><span>جمعية العوامية الخيرية للخدمات الاجتماعية · gzara.org</span><span>تقرير رعاة التقويم ' + YEAR + ' · صفحة واحدة</span></div></div>' +
@@ -215,8 +215,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     row(1, 30, tx("A1", "تقرير رعاة التقويم الميلادي " + YEAR + "م", 1)); row(2, 18, tx("A2", "متابعة الرعايات والتحصيل المالي · تاريخ التقرير: " + new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }) + " · جمعية العوامية الخيرية للخدمات الاجتماعية", 2)); mg.push("A1:H1", "A2:H2");
     var left = Math.max(0, c.due - c.got), cn = function(s){ return 'COUNTIF(' + rng("H") + ',"' + s + '")'; };
     [["المبالغ المحصّلة (ريال)", nu("C4", c.got, 4, "SUM(" + rng("F") + ")"), "رعاة مؤكَّدون", nu("H4", c.rows.length, 4, "COUNTA(" + rng("C") + ")")],
-     ["المطلوب (ريال، بدون المعفاة)", nu("C5", c.due, 4, "SUM(" + rng("D") + ")"), "تم التحصيل أو الدفع", nu("H5", c.nPaid, 4, "H4-H6-H7")],
-     ["المتبقي (ريال)", nu("C6", left, 4, "MAX(0,C5-C4)"), "بانتظار الحوالة", nu("H6", c.nPend, 4, cn("بانتظار الحوالة"))],
+     ["المطلوب (ريال، بدون المعفاة)", nu("C5", c.due, 4, "SUM(" + rng("D") + ")"), "تم التحصيل", nu("H5", c.nPaid, 4, "H4-H6-H7")],
+     ["المتبقي (ريال)", nu("C6", left, 4, "MAX(0,C5-C4)"), "بانتظار الحوالة أو التأكيد", nu("H6", c.nPend, 4, cn("بانتظار الحوالة") + "+" + cn("بانتظار التأكيد"))],
      ["نسبة التحصيل", nu("C7", c.due ? c.got / c.due : 0, 5, "IF(C5=0,0,C4/C5)"), "جهات معفاة", nu("H7", c.nEx, 4, cn("معفاة"))]
     ].forEach(function(k, i){ var n = 4 + i; mg.push("A" + n + ":B" + n, "E" + n + ":G" + n); row(n, 21, tx("A" + n, k[0], 3) + em("B" + n, 3) + k[1] + tx("E" + n, k[2], 3) + em("F" + n, 3) + em("G" + n, 3) + k[3]); });
     row(9, 20, tx("A9", "تفاصيل الرعاة حسب الأشهر", 1)); mg.push("A9:D9");
@@ -249,25 +249,23 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   });
   function render(){
     var rows = reqs.filter(function(r){ return r.year == YEAR && r.status !== "rejected"; }).sort(function(a, b){ return a.month - b.month; });
-    var paid = 0, sent = 0, FEE = 2500, due = 0, got = 0;
-    rows.forEach(function(r){ if(!payInfo(r).ok || payInfo(r).label !== "معفاة من الرسوم") due += FEE; });
-    trs.forEach(function(t){ if(t.confirmed && !t.exempt && !t.dup) got += +String(t.amount || "").replace(/[^\d.]/g, "") || 0; });
+    var sent = 0, c = calcReport(), due = c.due, got = c.got;
     var nf = function(x){ return x.toLocaleString("en-US"); };
     var h = rows.map(function(r){
-      var p = payInfo(r), ph = phoneIntl(r.phone); if(p.ok) paid++; if(r.waSentAt) sent++;
+      var p = payInfo(r), ph = phoneIntl(r.phone); if(r.waSentAt) sent++;
       return '<div class="it' + (p.ok ? " paid" : "") + '">' +
         '<div class="mo">' + String(r.month).padStart(2, "0") + '<small>' + MONTHS[r.month - 1] + '</small></div>' +
         '<div class="org">' + esc(r.org || "—") + '</div>' +
         '<div class="acts"><button class="btn wa" data-a="wa" data-id="' + r.id + '"' + (ph ? "" : " disabled title=\"أضف رقم الجوال أولاً\"") + '>إرسال واتساب</button>' +
-        '<button class="btn pd' + (r.payStatus === "paid" ? " on" : "") + '" data-a="paid" data-id="' + r.id + '">' + (r.payStatus === "paid" ? "✓ تم الدفع" : "تم الدفع") + '</button></div>' +
+        '<button class="btn pd' + (p.paid ? " on" : "") + '" data-a="paid" data-id="' + r.id + '"' + (p.ex ? " hidden" : "") + '>' + (p.paid ? "✓ تم التحصيل" : "تأكيد التحصيل") + '</button></div>' +
         '<div class="ph">' + (r.phone ? esc(r.phone) : '<span style="color:#B4543C">بلا رقم</span>') + ' <button data-a="phone" data-id="' + r.id + '">' + (r.phone ? "تعديل" : "إضافة رقم") + '</button></div>' +
         '<div class="st">' + (r.waSentAt ? '<span class="chip sent">أُرسلت الرسالة · ' + fmt(r.waSentAt) + '</span>' : '<span class="chip">لم تُرسل الرسالة</span>') +
-        (p.ok ? '<span class="chip ok">' + esc(p.label) + (p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">الإيصال</a>' : "") + '</span>' : '<span class="chip">بانتظار الحوالة</span>') + '</div></div>';
+        (p.label ? '<span class="chip' + (p.ok ? " ok" : " wt") + '">' + esc(p.label) + (p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">الإيصال</a>' : "") + '</span>' : '<span class="chip">بانتظار الحوالة</span>') + '</div></div>';
     }).join("");
     document.getElementById("reps").hidden = false;
-    app.innerHTML = '<div class="sum"><div><b>' + rows.length + '</b><span>رعاة مؤكَّدون</span></div><div><b>' + sent + '</b><span>أُرسلت لهم الرسالة</span></div><div><b>' + paid + '</b><span>تم الدفع / وصل الإيصال</span></div><div><b>' + (rows.length - paid) + '</b><span>بانتظار الحوالة</span></div></div>' +
-      '<div class="tot"><p>المبالغ المحصّلة <b>' + nf(got) + '</b> من أصل <b>' + nf(due) + '</b> ريال <span>(بدون الجهات المعفاة · ' + nf(FEE) + ' لكل راعٍ · المؤكَّد استلامها فقط)</span></p><i><u style="width:' + (due ? Math.min(100, Math.round(got / due * 100)) : 0) + '%"></u></i></div>' +
-      '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يتحوّل هنا تلقائياً إلى «وصل الإيصال»، ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
+    app.innerHTML = '<div class="sum"><div><b>' + rows.length + '</b><span>رعاة مؤكَّدون</span></div><div><b>' + sent + '</b><span>أُرسلت لهم الرسالة</span></div><div><b>' + c.nPaid + '</b><span>تم التحصيل' + (c.nEx ? " · معفاة " + c.nEx : "") + '</span></div><div><b>' + c.nPend + '</b><span>بانتظار الحوالة أو التأكيد</span></div></div>' +
+      '<div class="tot"><p>المبالغ المحصّلة <b>' + nf(got) + '</b> من أصل <b>' + nf(due) + '</b> ريال <span>(بدون الجهات المعفاة · ' + nf(FEE) + ' لكل راعٍ)</span></p><i><u style="width:' + (due ? Math.min(100, Math.round(got / due * 100)) : 0) + '%"></u></i></div>' +
+      '<div class="note">كل راعٍ يصله رابط تحويل خاص به؛ إذا رفع الإيصال منه يظهر هنا «وصل الإيصال»، واضغط «تأكيد التحصيل» ليُحسب في المبالغ والتقرير. ويظهر أيضاً في البوابة ← رعاة التقويم ← التحويلات الواردة.</div>' +
       '<div class="list">' + (h || '<div class="gate">لا يوجد رعاة بعد.</div>') + '</div>' +
       '<h2 class="sub">التحويلات الواردة</h2><div class="list">' + (trs.length ? trs.map(function(t){
         if(t.dup) return '<div class="tr dup"><div><b>' + esc(t.org || "—") + '</b>' + (t.amount ? ' <span class="amt">' + esc(t.amount) + ' ريال</span>' : "") + ' <span class="dch">ملغاة — مكررة</span>' +
@@ -313,7 +311,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       window.open("https://api.whatsapp.com/send?phone=" + ph + "&text=" + encodeURIComponent(message(r)), "_blank");
       ref.update({ waSentAt: Date.now() }).catch(function(err){ alert("تعذّر حفظ حالة الإرسال: " + err.message); });
     } else if(b.dataset.a === "paid"){
-      var on = r.payStatus !== "paid";
+      var pi = payInfo(r), on = !pi.paid;
+      if(!on && !confirm("إلغاء تأكيد التحصيل من " + r.org + "؟")) return;
+      if(!on && pi.t && pi.t.confirmed){ var fd = firebase.firestore.FieldValue.delete(); db.collection("payTransfers").doc(pi.t.id).update({ confirmed: fd, confirmedAt: fd, confirmedBy: fd }).catch(function(err){ alert("تعذّر الحفظ: " + err.message); }); if(r.payStatus !== "paid") return; }
       ref.update(on ? { payStatus: "paid", payNote: "تم التواصل والدفع", paidAt: Date.now() } : { payStatus: firebase.firestore.FieldValue.delete(), payNote: firebase.firestore.FieldValue.delete(), paidAt: firebase.firestore.FieldValue.delete() })
         .catch(function(err){ alert("تعذّر الحفظ: " + err.message); });
     } else if(b.dataset.a === "phone"){
