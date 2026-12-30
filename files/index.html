@@ -44,12 +44,14 @@ dialog::backdrop{background:rgba(24,40,38,.42)}dialog h2{margin:0 0 14px;font-si
 .drop{display:block;width:100%;border:2px dashed #C6D3CF;background:var(--soft);border-radius:14px;padding:22px 14px;text-align:center;font-weight:600;color:var(--teal)}
 .drop small{display:block;font-weight:400;color:var(--mute)}
 .pk{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pk button{flex:none;width:42px;padding:0}
-.dts{display:block;font-size:14px;color:var(--teal);line-height:1.7}.dts b{display:inline!important;font-size:14px!important}.dts span{display:inline-block;white-space:nowrap;margin-inline-end:14px}
+.dts{flex:none;display:grid;grid-template-columns:1fr 1fr;width:290px;border:1.5px solid #CFE0DB;border-radius:13px;background:var(--soft);overflow:hidden;text-align:center}
+.dts>span{padding:6px 8px 7px;white-space:nowrap}.dts>span+span{border-inline-start:1.5px solid #CFE0DB;background:var(--tan-s)}
+.dts i{display:block;font-style:normal;font-size:12.5px;line-height:1.5;color:var(--mute)}.dts b{display:block;font-size:15.5px;line-height:1.45;font-weight:700;color:var(--teal)}.dts>span+span b{color:#7A4F2C}
 .it{border:1px solid var(--line);border-radius:14px;padding:12px 12px 4px;margin-bottom:10px}.it .f{margin-bottom:8px}.hint{font-size:13.5px;color:var(--mute);margin:0 0 8px}.hint.w{color:#8A5A1E}
 .err{color:var(--err);font-size:14px;min-height:22px;margin:4px 0}
 .end{display:flex;gap:8px;align-items:center}
 body.over .wrap{outline:3px dashed var(--tan);outline-offset:-10px;border-radius:24px}
-@media(max-width:640px){.top .btn.pri{flex:1 1 100%;order:3}.bar input{flex:1 1 100%}.row{flex-wrap:wrap;gap:6px}.open{flex:1 1 100%}.ops{margin-inline-start:auto}.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}}
+@media(max-width:640px){.top .btn.pri{flex:1 1 100%;order:3}.bar input{flex:1 1 100%}.row{flex-wrap:wrap;gap:6px}.open{flex:1 1 100%}.dts{width:100%}.ops{margin-inline-start:auto}.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -100,7 +102,7 @@ function drawList() {
   if (!list.length) { el.innerHTML = `<div class="card empty">${all.length ? "<b>ما فيه نتيجة</b>جرّب كلمة ثانية أو سنة ثانية." : `<b>ما فيه ملفات للحين</b>${edit ? "اسحب ملفات PDF هنا أو اضغط «إضافة»." : ""}`}</div>`; return; }
   const ys = [...new Set(list.map(r => r.year))].sort((a, b) => b - a), flat = ys.length === 1 && !ys[0];
   el.innerHTML = ys.map(y => (flat ? "" : `<h2 class="y">${y || "بدون سنة"}</h2>`) + `<div class="card">${list.filter(r => r.year === y).map(r =>
-    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b>${r.date_from || r.date_to ? `<span class="dts">${r.date_from ? `<span>البداية: <b>${dayOf(r.date_from)}</b></span>` : ""}${r.date_to ? `<span>النهاية: <b>${dayOf(r.date_to)}</b></span>` : ""}</span>` : ""}<small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button><div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    `<div class="row"><button class="open" data-a="open" data-v="${r.id}"><em>PDF</em><span><b>${esc(r.title)}</b><small>أُضيف ${day(r.t)} · ${size(r.size)}</small></span></button>${r.date_from || r.date_to ? `<div class="dts"><span><i>البداية</i><b>${r.date_from ? dayOf(r.date_from) : "—"}</b></span><span><i>النهاية</i><b>${r.date_to ? dayOf(r.date_to) : "—"}</b></span></div>` : ""}<div class="ops"><button class="btn" data-a="down" data-v="${r.id}">تنزيل</button>${edit ? `<button class="btn" data-a="edit" data-v="${r.id}">تعديل</button>` : ""}</div></div>`).join("")}</div>`).join("");
 }
 // ---------- قراءة الترخيص تلقائياً (داخل المتصفح، الملف ما يطلع لأي خدمة خارجية) ----------
 const PJ = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", TS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
