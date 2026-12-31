@@ -124,7 +124,15 @@ function inQuiet(p, hm) {
   return p.quietFrom <= p.quietTo ? (hm >= p.quietFrom && hm < p.quietTo) : (hm >= p.quietFrom || hm < p.quietTo);
 }
 // الموظفين والأجهزة والإعدادات تتغير نادراً → نخزنها 20 دقيقة بدل قراءتها كل مرة (حصة Firebase المجانية 50 ألف قراءة/يوم)
-const CACHE = {}; async function cached(env, col) { const c = CACHE[col]; if (c && Date.now() - c.at < 20 * 60000) return c.rows; const rows = await list(env, col); CACHE[col] = { at: Date.now(), rows }; return rows; }
+// النسخة المخزنة مستند واحد في pushState (مقفول على المتصفح): قراءة وحدة بدل قراءة القائمة كلها كل ما اشتغلت نسخة جديدة من الخدمة
+const CACHE = {}, CACHE_MS = 20 * 60000;
+async function cached(env, col) {
+  const fresh = c => c && Date.now() - c.at < CACHE_MS; if (fresh(CACHE[col])) return CACHE[col].rows;
+  try { const d = await fs(env, "/pushState/cache_" + col), o = d && d.fields ? obj(d.fields) : null; if (fresh(o)) return (CACHE[col] = { at: o.at, rows: JSON.parse(o.j) }).rows; } catch (e) {}
+  const rows = await list(env, col), at = Date.now(); CACHE[col] = { at, rows };
+  try { await fs(env, "/pushState/cache_" + col, { method: "PATCH", body: JSON.stringify({ fields: { at: { integerValue: String(at) }, j: { stringValue: JSON.stringify(rows) } } }) }); } catch (e) { console.error("cache " + col, e && e.message); }
+  return rows;
+}
 async function run(env, nowMs) {
   const L = local(nowMs);
   const state = await fs(env, "/pushState/cron");
@@ -271,7 +279,7 @@ async function donTick(env, nowMs) {
   // قياس الإعلانات اللي وصلت مواعيدها
   const ads = (await list_(env, "donAds")).filter(a => !a.done && a.at && a.pid);
   if (!ads.length) return { n: list.length, ads: 0 };
-  const cache = {}, tokens = await list_(env, "pushTokens"), staff = await list_(env, "staffIndex"), names = {};
+  const cache = {}, tokens = await cached(env, "pushTokens"), staff = await cached(env, "staffIndex"), names = {};
   list.forEach(p => { names[p.id] = p.t; });
   const admins = staff.filter(s => s.role === "admin" && s.active).map(s => s.id);
   const out = [], linked = await muLinked(env).catch(() => []);
@@ -352,8 +360,8 @@ async function bufferSync(env, nowMs) {
     g.bufferIds.push(p.id);
   }
   const writes = [], wr = (p, f, mask) => Object.assign({ update: { name: "projects/" + PROJECT + "/databases/(default)/documents/" + p, fields: f } }, mask ? { updateMask: { fieldPaths: Object.keys(f) } } : {});
-  const existing = {}; (await list(env, "waPosts")).forEach(w => { existing[w._id] = w; });
-  const staff = await list(env, "staffIndex"), admin = staff.find(s => s.id === "admin-1" && s.active) || staff.find(s => s.role === "admin" && s.active);
+  const existing = {}; (await rvQuery(env, "waPosts", "date", "GREATER_THAN_OR_EQUAL", { stringValue: today })).forEach(w => { existing[w._id] = w; });
+  const staff = await cached(env, "staffIndex"), admin = staff.find(s => s.id === "admin-1" && s.active) || staff.find(s => s.role === "admin" && s.active);
   const dues = posts.map(p => p && p.dueAt).filter(Boolean).sort();
   const out = { posts: posts.length, groups: Object.keys(groups).length, created: 0, updated: 0, tasks: 0, variant: dbg.v, errs: dbg.errs.slice(0, 3), firstDue: dues[0] || "", lastDue: dues[dues.length - 1] || "" };
   // مهمة واتساب وحدة لكل يوم: منشورات نفس اليوم تنضاف لمهمة اليوم (waIds)
@@ -624,7 +632,7 @@ async function rsvpTick(env, nowMs) {
   if (!Object.values(RV_EV).some(e => nowMs < Date.parse(e.startsAt) + 2 * 864e5)) return 0; // انتهت المناسبات
   const linked = await muLinked(env), admins = new Set((await cached(env, "staffIndex")).filter(s => s.active === true && s.role === "admin").map(s => s.id)), to = linked.filter(u => admins.has(u));
   if (!to.length) return 0;
-  const seed = !S || nowMs - (S.fullAt || 0) > 864e5, full = seed || nowMs - S.fullAt > 3600e3; // أول تشغيل (أو بعد انقطاع يوم): نسجّل الموجود بدون إشعارات
+  const seed = !S || nowMs - (S.fullAt || 0) > 864e5, full = seed || nowMs - S.fullAt > 6 * 3600e3; // أول تشغيل (أو بعد انقطاع يوم): نسجّل الموجود بدون إشعارات
   const rows = full ? await list(env, "rsvpGuests") : await rvQuery(env, "rsvpGuests", "respondedAt", "GREATER_THAN", { integerValue: String(nowMs - 2 * 3600e3) });
   const up = {}; let n = 0;
   for (const g of rows) {
@@ -1059,7 +1067,7 @@ export default {
       try { return await museToken(req, env, h); } catch (e) { return json({ error: "تعذّر: " + String(e.message || e).slice(0, 120) }, 500, h); }
     }
     if (url.pathname === "/health") {
-      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-27-rsvp", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
+      try { await accessToken(env); const s = await fs(env, "/pushState/cron"); return json({ ok: true, ver: "2026-12-31-quota", last: s && s.fields ? obj(s.fields) : null }, 200, h); }
       catch (e) { return json({ ok: false, error: String(e.message || e) }, 500, h); }
     }
     if (url.pathname === "/test" && req.method === "POST") {
