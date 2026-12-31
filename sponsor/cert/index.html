@@ -40,7 +40,7 @@ label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 4px}input[typ
 <div class="wrap" id="app"><div class="empty">جارٍ التحميل…</div></div>
 <input type="file" id="pick" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" hidden>
 <script src="/aid/out.js?v=2"></script>
-<script src="draw.js?v=6"></script>
+<script src="draw.js?v=7"></script>
 <script>
 (function(){
 "use strict";
@@ -101,12 +101,15 @@ function logoCanvas(c) { return trim(c, true) || tile(trim(c, false) || c); }
 function pack(c) { // PNG ضمن الحد المسموح
   let u = c.toDataURL("image/png"); while (u.length > 850000 && c.width > 200) { const o = document.createElement("canvas"); o.width = Math.round(c.width * .8); o.height = Math.round(c.height * .8); const x = o.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, o.width, o.height); c = o; u = c.toDataURL("image/png"); } return u;
 }
+// شعارات معتمدة بترتيب خاص للشهادة: [معرّف ملف الطلب، رقم الملف، أقصى عرض وارتفاع بالمليمتر]
+const FIX = [["2029b1ae-6f2b-42a3-8201-6444f53e6f10", 6, [78, 26]], ["e524793b-b4ad-47dc-8011-aaf2b8c56637", 8, [100, 26]], ["fb6b7751-e791-45c8-b49c-466719581bfe", 12, [78, 29.5]]];
+const fixOf = s => FIX.find(f => SOLO ? s.month === f[1] : String(s.logo).includes(f[0]));
 async function logoOf(s) {
   if (all["logo:" + s.id]) return load(all["logo:" + s.id]); if (!s.logo) return null;
-  if (/2029b1ae-6f2b-42a3-8201-6444f53e6f10/.test(s.logo)) return load("logos/6.png?v=3"); // بيت جدتي: ترتيب أفقي معتمد، الكوخ يمين والاسم يسار
+  const f = fixOf(s); if (f) return load("logos/" + f[1] + ".png?v=4");
   const r = await fetch(s.logo); if (!r.ok) throw Error("net"); const b = await r.blob(), pdf = /pdf/.test(s.type) || /\.pdf($|\?)/i.test(s.logo); return tile(logoCanvas(await toCanvas(pdf && !/pdf/.test(b.type) ? new Blob([b], { type: "application/pdf" }) : b, 1600)));
 }
-const data = (s, ghost) => ({ year, org: s.org, month: s.month, logo: im[s.id], brand, sign: im.sign, seal: im.seal, title: set.title, name: set.name, date: (set.date || "").replace(/-/g, "/"), ghost });
+const data = (s, ghost) => ({ year, org: s.org, month: s.month, logo: im[s.id], box: !all["logo:" + s.id] && fixOf(s) ? fixOf(s)[2] : null, brand, sign: im.sign, seal: im.seal, title: set.title, name: set.name, date: (set.date || "").replace(/-/g, "/"), ghost });
 function paint() {
   const s = rows.find(r => r.id === cur); if (s) CERT.draw($("#cv"), data(s, true), 1500);
   const up = (k, t) => { const e = $("#" + k); e.classList.toggle("ok", !!im[k]); e.innerHTML = im[k] ? `<img src="${all[k]}" alt="${t}"><small>${t} · تغيير</small>` : `ارفع ${t}<small>PNG أو JPG أو PDF</small>`; };
@@ -153,7 +156,7 @@ const quota = () => fetch("https://firestore.googleapis.com/v1/projects/awamia-z
 const stop = t => { $("#app").innerHTML = `<div class="empty">${esc(t)}<br><br><button class="btn" id="again">جرّب مرة ثانية</button></div>`; };
 async function start() {
   try {
-    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png?v=3", type: "image/png" }));
+    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png?v=4", type: "image/png" }));
     else {
     if (!P.__zaraSponsors || !P.__zaraFiles) return stop("ما اتصلت الصفحة بالبوابة. حدّث الصفحة وجرّب مرة ثانية.");
     let g; for (let i = 0; i < 60; i++) { g = JSON.parse(P.__zaraSponsors()); if (g.ready || g.err) break; await new Promise(r => setTimeout(r, 250)); }
