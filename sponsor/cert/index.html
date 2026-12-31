@@ -137,12 +137,15 @@ async function out(kind) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.bg) { set.bg = b.dataset.bg; paint(); saveSet(); } else if (b.dataset.id) { cur = b.dataset.id; paint(); } else if (b.dataset.up) choose(b.dataset.up === "logo" ? "logo:" + cur : b.dataset.up); else if (b.dataset.out) out(b.dataset.out); else if (b.id === "again") start(); });
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; set[k] = e.target.value; paint(); saveSet(); });
+// الخدمة ما تقدر تتحقق من الصلاحية إذا انتهت حصة القاعدة، فنفرّق بينها وبين نقص الصلاحية
+const QUOTA = "قاعدة البيانات واقفة لأن حصتها اليومية انتهت، وترجع حوالي الساعة 11 صباحاً. صلاحيتك سليمة، جرّب بعدها.";
+const quota = () => fetch("https://firestore.googleapis.com/v1/projects/awamia-zara/databases/(default)/documents/calSponsorMeta/" + year).then(r => r.status === 429, () => false);
 const stop = t => { $("#app").innerHTML = `<div class="empty">${esc(t)}<br><br><button class="btn" id="again">جرّب مرة ثانية</button></div>`; };
 async function start() {
   try {
     if (!P || !P.__zaraSponsors || !P.__zaraFiles) { $("#app").innerHTML = '<div class="empty">هذه الصفحة تفتح من داخل بوابة زارة، قسم رعاة التقويم.</div>'; return; }
     let g; for (let i = 0; i < 60; i++) { g = JSON.parse(P.__zaraSponsors()); if (g.ready || g.err) break; await new Promise(r => setTimeout(r, 250)); }
-    if (!g.ready) return stop("ما وصلت قائمة الرعاة. " + (g.err === "resource-exhausted" ? "حصة قاعدة البيانات اليومية منتهية، وترجع الساعة 11 صباحاً." : "حدّث الصفحة وجرّب مرة ثانية."));
+    if (!g.ready) return stop("ما وصلت قائمة الرعاة. " + (g.err === "resource-exhausted" ? QUOTA : "حدّث الصفحة وجرّب مرة ثانية."));
     year = g.year; rows = g.rows; if (!rows.length) return stop("ما فيه رعاة مؤكدين لسنة " + year + ".");
     all = (await call("get?year=" + year)).all; try { set = JSON.parse(all.set || "{}"); } catch (e) { set = {}; }
     const t = new Date(Date.now() + 108e5).toISOString().slice(0, 10); set = Object.assign({ title: "رئيس مجلس الإدارة", name: "حسن عبدالله صالح آل لباد", date: t }, set);
@@ -154,7 +157,7 @@ async function start() {
       <div class="card"><h2>الرعاة (${rows.length})</h2><div class="list" id="list"></div></div></div>
       <div class="pv"><canvas id="cv" role="img" aria-label="معاينة الشهادة"></canvas><div class="bgs" role="group" aria-label="خلفية الشهادة">${CERT.bgs.map(b => `<button class="bg" data-bg="${b[0]}"><canvas></canvas>${b[1]}</button>`).join("")}</div><div class="acts"><button class="btn pri" data-out="one">تنزيل هذه الشهادة PDF</button><button class="btn" data-up="logo">تغيير شعار الراعي</button></div></div></div>`;
     paint(); await Promise.all(rows.map(r => setLogo(r).then(paint)));
-  } catch (e) { console.warn(e); stop(msg(e)); }
+  } catch (e) { console.warn(e); stop(e.message === "auth" && await quota() ? QUOTA : msg(e)); }
 }
 start();
 })();
