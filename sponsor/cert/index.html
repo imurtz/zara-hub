@@ -138,13 +138,21 @@ async function pdf(list) {
   const x = len, T = 3 + n * 3; add(`xref\n0 ${T}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); cv.width = 1;
   return new Blob(parts, { type: "application/pdf" });
 }
+// PNG بنفس دقة PDF (حوالي 360 نقطة للبوصة)، والدقة مكتوبة داخل الملف عشان ينفتح بمقاسه الصحيح
+async function png(r) {
+  const cv = document.createElement("canvas"), B = prn() ? 3 : 0; CERT.draw(cv, data(r), Math.round(4210 * (297 + B * 2) / 297), B);
+  const b = await new Promise((ok, no) => cv.toBlob(x => x ? x.arrayBuffer().then(y => ok(new Uint8Array(y)), no) : no(Error("canvas")), "image/png")); cv.width = 1;
+  const c = new Uint8Array(21), v = new DataView(c.buffer), ppm = Math.round(4210 / .297); v.setUint32(0, 9); c.set([112, 72, 89, 115], 4); v.setUint32(8, ppm); v.setUint32(12, ppm); c[16] = 1;
+  let h = -1; for (let i = 4; i < 17; i++) { h ^= c[i]; for (let k = 0; k < 8; k++) h = h & 1 ? h >>> 1 ^ 0xEDB88320 : h >>> 1; } v.setUint32(17, ~h >>> 0);
+  const o = new Uint8Array(b.length + 21); o.set(b.subarray(0, 33)); o.set(c, 33); o.set(b.subarray(33), 54); return o;
+}
 const fname = r => "شكر " + (r.org || "راعي").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim() + " " + year + (prn() ? " - للمطبعة" : "") + ".pdf";
 function save(b, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 async function out(kind) {
   if (busy) return; const list = kind === "one" ? rows.filter(r => r.id === cur) : rows, miss = [!im.sign && "التوقيع", !im.seal && "الختم", !set.name && "اسم الموقّع", !set.date && "التاريخ"].filter(Boolean), bad = list.filter(r => !im[r.id]).map(r => r.org);
   if ((miss.length || bad.length) && !confirm([miss.length && "ناقص: " + miss.join("، "), bad.length && "بدون شعار (بينكتب الاسم بداله): " + bad.join("، ")].filter(Boolean).join("\n") + "\n\nأنزّلها كذا؟")) return;
   busy = true; document.querySelectorAll("[data-out]").forEach(b => b.disabled = true);
-  try { if (kind === "zip") { const fs = []; for (const r of list) { say("جارٍ تجهيز " + r.org + "…"); let nm = fname(r); if (fs.some(f => f[0] === nm)) nm = nm.replace(/\.pdf$/, " - " + (MON[r.month - 1] || r.id) + ".pdf"); fs.push([nm, new Uint8Array(await (await pdf([r])).arrayBuffer())]); } save(zip(fs, "application/zip"), "شهادات رعاة التقويم " + year + (prn() ? " - للمطبعة" : "") + ".zip"); }
+  try { if (kind === "zip" || kind === "png") { const img = kind === "png"; const fs = []; for (const r of list) { say("جارٍ تجهيز " + r.org + "…"); let nm = fname(r); if (img) nm = nm.replace(/\.pdf$/, ".png"); if (fs.some(f => f[0] === nm)) nm = nm.replace(/\.(pdf|png)$/, " - " + (MON[r.month - 1] || r.id) + ".$1"); fs.push([nm, img ? await png(r) : new Uint8Array(await (await pdf([r])).arrayBuffer())]); } save(zip(fs, "application/zip"), "شهادات رعاة التقويم " + year + (img ? " - صور PNG" : "") + (prn() ? " - للمطبعة" : "") + ".zip"); }
     else { say("جارٍ تجهيز الملف…"); save(await pdf(list), kind === "one" ? fname(list[0]) : "شهادات رعاة التقويم " + year + (prn() ? " - للمطبعة" : "") + ".pdf"); } say("نزل الملف ✓"); } catch (e) { console.warn(e); say("تعذّر تجهيز الملف. جرّب مرة ثانية.", 1); }
   busy = false; document.querySelectorAll("[data-out]").forEach(b => b.disabled = false);
 }
@@ -167,7 +175,7 @@ async function start() {
     const t = new Date(Date.now() + 108e5).toISOString().slice(0, 10); set = Object.assign({ title: "رئيس مجلس الإدارة", name: "حسن عبدالله صالح آل لباد", date: t }, set);
     await CERT.fonts().catch(() => { throw Error("net"); }); brand = await load("/assets/logo.png"); for (const k of ["sign", "seal"]) im[k] = all[k] ? await load(all[k]).catch(() => null) : null;
     cur = rows.some(r => r.id === cur) ? cur : rows[0].id;
-    $("#app").innerHTML = `<div class="top"><h1>شهادات شكر وتقدير لرعاة تقويم جمعية العوامية ${year}</h1><span class="sp"></span><button class="btn" data-out="all">الكل في ملف PDF</button><button class="btn pri" data-out="zip">الكل، ملف لكل راعٍ</button></div>
+    $("#app").innerHTML = `<div class="top"><h1>شهادات شكر وتقدير لرعاة تقويم جمعية العوامية ${year}</h1><span class="sp"></span><button class="btn" data-out="all">الكل في ملف PDF</button><button class="btn" data-out="png">الكل صور PNG (ZIP)</button><button class="btn pri" data-out="zip">الكل PDF لكل راعٍ (ZIP)</button></div>
       <div class="grid"><div><div class="card"><h2>التوقيع والختم</h2><div class="ups"><button class="up" id="sign" data-up="sign"></button><button class="up" id="seal" data-up="seal"></button></div>
       <label for="dt">تاريخ التحرير</label><input type="date" id="dt" data-k="date" value="${esc(set.date)}"><label for="ti">الصفة</label><input type="text" id="ti" data-k="title" maxlength="60" value="${esc(set.title)}"><label for="nm">الاسم</label><input type="text" id="nm" data-k="name" maxlength="60" value="${esc(set.name)}"><div class="st" id="st" role="status"></div></div>
       <div class="card"><h2>الرعاة (${rows.length})</h2><div class="list" id="list"></div></div></div>
