@@ -59,10 +59,72 @@ function months(x, y, m) { // اثنا عشر شهراً، وشهر الراعي
   const s = 2.5, g = 6.1, x0 = W / 2 + g * 5.5; 
   for (let i = 0; i < 12; i++) { const on = i + 1 === m, z = on ? 3.5 : s; x.save(); x.translate(x0 - i * g - z / 2, y - z / 2); shape(x, "l", 0, z); if (on) { x.fillStyle = T; x.fill(); } else { x.strokeStyle = "#9FB3AF"; x.lineWidth = .2; x.stroke(); } x.restore(); }
 }
+
+/* ---------- أساليب كاملة: لكل واحد توزيعه الخاص ---------- */
+const SAND = "#EFE6DB", MN = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"], CL = "Amiri";
+function at(x, s, X, y, size, wt, col, fam, al) { x.font = wt + " " + size + "px '" + (fam || BD) + "'"; x.fillStyle = col; x.textAlign = al || "center"; x.textBaseline = "alphabetic"; x.direction = "rtl"; x.fillText(s, X, y); return x.measureText(s).width; }
+function parts(x, ps, X, y, size, fam, al) { const ws = ps.map(p => { x.font = p[1] + " " + size + "px '" + (fam || BD) + "'"; return x.measureText(p[0]).width; }); let r = al === "right" ? X : X + ws.reduce((a, b) => a + b, 0) / 2; ps.forEach((p, i) => { at(x, p[0], r, y, size, p[1], p[2] || INK, fam, "right"); r -= ws[i]; }); }
+// نص الشهادة نفسه في كل الأساليب. o: X محور النص، al محاذاته، y أسطره، z مقياسه، f خطه
+function body(x, d, o) {
+  const X = o.X, al = o.al || "center", z = o.z || 1, f = o.f, [a, b, c, e] = o.y, h = o.lh || 25, w = 78;
+  at(x, "تتقدم جمعية العوامية الخيرية بوافر الشكر وعظيم الامتنان إلى", X, a, 6.1 * z, f ? 400 : 500, INK, f, al);
+  if (d.logo) { const iw = d.logo.naturalWidth || d.logo.width, ih = d.logo.naturalHeight || d.logo.height, k = Math.min(w / iw, h / ih); fit(x, d.logo, al === "right" ? X - iw * k / 2 : X, b, w, h, "multiply"); } else at(x, d.org || "", X, b + 3, 10, 600, G, HD, al);
+  parts(x, [["نظير رعايتهم الكريمة لـ ", 400], ["\"تقويم الجمعية لعام " + d.year + "م\"", 700, G], ["، تقديراً لمبادرتهم السخية", 400]], X, c, 5.7 * z, f, al);
+  at(x, "ودورهم الرائد في دعم مسيرة العمل الخيري، وتعزيز روح التكافل الاجتماعي", X, c + 9.2, 5.7 * z, 400, INK, f, al);
+  const l = f ? 400 : 300; at(x, "سائلين المولى عز وجل أن يبارك في جهودهم،", X, e, 5 * z, l, "#66726F", f, al); at(x, "ويجعل ما قدموه في ميزان أعمالهم، وأن يجزيهم خير الجزاء", X, e + 7.4, 5 * z, l, "#66726F", f, al);
+}
+function slotAt(x, cx, cy, w, h, t) { x.save(); x.setLineDash([1.2, 1]); x.lineWidth = .25; x.strokeStyle = T; x.strokeRect(cx - w / 2, cy - h / 2, w, h); x.restore(); at(x, t, cx, cy + 1.2, 3.6, 400, T); }
+// date/sign: [محور، سطر] · seal: [محور، منتصف، ارتفاع]
+function foot(x, d, o) {
+  const two = (p, a, b) => { at(x, a, p[0], p[1], 4.3, 700, "#3C4745", o.f); at(x, b, p[0], p[1] + 7, 4.5, 400, G, o.f); }; two(o.date, "حرر بتاريخ", d.date || ""); two(o.sign, d.title || "", d.name || "");
+  const [cx, cy, h] = o.seal, sy = o.sign[1] + 17.5; if (d.seal) fit(x, d.seal, cx, cy, 38, h, "multiply"); else if (d.ghost) slotAt(x, cx, cy, h, h - 2, "مكان الختم");
+  if (d.sign) fit(x, d.sign, o.sign[0], sy, 40, 16, "multiply"); else if (d.ghost) slotAt(x, o.sign[0], sy, 38, 14, "مكان التوقيع");
+}
+const logo = (x, d, cx, cy, w, h, m) => { if (d.brand) fit(x, d.brand, cx, cy, w, h, m); };
+const box = (x, l, t, w, h, col) => { x.fillStyle = col; x.fillRect(l, t, w, h); };
+function dots(x, cx, y, m, g, on, off) { for (let i = 0; i < 12; i++) { const s = i + 1 === m, z = s ? 3.5 : 2.4; put(x, "l", 0, cx + g * 5.5 - i * g - z / 2, y - z / 2, z, s ? on : off, s ? 0 : .22); } }
+
+function side(x, d) { // لوح جانبي داكن
+  const L = 217, c = (L + W) / 2; box(x, L, 0, W - L, H, DK); x.save(); x.beginPath(); x.rect(L, 0, W - L, H); x.clip(); markAt(x, 198, -62, .62, "#55736F", .35); markAt(x, 226, 128, .62, "#55736F", .35); x.restore(); box(x, L - 1.4, 0, 1.4, H, T);
+  at(x, "شهادة", c, 80, 9.5, 400, "#E9DCCD", HD); at(x, "شكر", c, 101, 21, 500, "#fff", HD); at(x, "وتقدير", c, 123, 21, 500, "#fff", HD); dots(x, c, 136, d.month, 4.7, "#D9B08A", "#9DB5B1");
+  logo(x, d, 176, 30, 57, 19); body(x, d, { X: 204, al: "right", y: [63, 85, 112, 133] }); foot(x, d, { date: [184, 163], seal: [120, 178, 33], sign: [53, 163] });
+}
+function edit(x, d) { // عنوان كبير وعمود توقيع
+  const R0 = 275, L0 = 22; x.translate(0, 5); logo(x, d, L0 + 30, 34, 60, 21); at(x, "شهادة", R0, 30, 9, 400, G, HD, "right"); at(x, "شكر وتقدير", R0, 59, 26, 600, T, HD, "right");
+  const g = 1.6, w = (R0 - L0 - g * 11) / 12; for (let i = 0; i < 12; i++) { const on = i + 1 === d.month, l = R0 - w - i * (w + g); box(x, l, on ? 75 : 75.7, w, on ? 2 : .6, on ? G : "#CBD6D4"); if (on) at(x, MN[i], l + w / 2, 83, 4, 500, G); }
+  body(x, d, { X: R0, al: "right", y: [102, 123, 151, 172] }); box(x, 97, 95, .25, 88, "#CBD6D4"); foot(x, d, { sign: [57, 101], seal: [57, 148, 33], date: [57, 175] });
+}
+function calendar(x, d) { // ورقة تقويم بشهر الراعي
+  const bg = "#F3F6F5", c = 247, m = d.month || 1; box(x, 0, 0, W, 15, G); for (let i = 0; i < 18; i++) { const q = W / 36 + i * W / 18; x.fillStyle = "#fff"; x.beginPath(); x.arc(q, 9.6, 1.9, 0, 7); x.fill(); x.fillStyle = T; x.fillRect(q - .55, 0, 1.1, 9.8); }
+  x.fillStyle = bg; x.beginPath(); x.roundRect(213, 28, 68, 168, 5); x.fill(); at(x, String(m).padStart(2, "0"), c, 57, 25, 300, T, HD); at(x, MN[m - 1], c, 71, 9.5, 500, G, HD); at(x, String(d.year), c, 79, 5.4, 400, "#66726F", HD);
+  const f = new Date(Date.UTC(d.year, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(d.year, m, 0)).getUTCDate(), u = 8, X = i => c + 24 - i * u; "ح ن ث ر خ ج س".split(" ").forEach((t, i) => at(x, t, X(i), 92, 3.7, 700, T)); box(x, 219, 95, 56, .25, "#C6D2D0");
+  for (let i = 1; i <= n; i++) { const q = f + i - 1; at(x, String(i), X(q % 7), 102.5 + (q / 7 | 0) * 8, 4, q % 7 === 5 ? 700 : 400, q % 7 === 5 ? G : INK); }
+  logo(x, d, 109, 35, 57, 19); parts(x, [["شهادة ", 400, G], ["شكر وتقدير", 500, T]], 109, 63, 13, HD); body(x, d, { X: 109, y: [77, 96, 121, 141], lh: 24 }); foot(x, d, { date: [c, 170], seal: [146, 176, 33], sign: [66, 164] });
+}
+function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8, s = i % 2 ? r * .765 : r; x[i ? "lineTo" : "moveTo"](cx + s * Math.cos(q), cy + s * Math.sin(q)); } x.closePath(); }
+function classic(x, d) { // كلاسيكي بإطار نجوم ثمانية
+  box(x, 0, 0, W, H, "#FCF9F3"); const m = 6, b = 11; x.fillStyle = DK; x.fillRect(m, m, W - m * 2, H - m * 2); x.fillStyle = "#FCF9F3"; x.fillRect(m + b, m + b, W - (m + b) * 2, H - (m + b) * 2);
+  const w = W - m * 2 - b, h = H - m * 2 - b, nx = 26, ny = 18, sx = w / nx, sy = h / ny, o = m + b / 2; x.lineWidth = .22; x.strokeStyle = "#D2AE8C";
+  const cell = (cx, cy) => { star(x, cx, cy, 4.1); x.stroke(); star(x, cx, cy, 1.7); x.fillStyle = "#D2AE8C"; x.fill(); }; for (let i = 0; i <= nx; i++) { cell(o + i * sx, o); cell(o + i * sx, H - o); } for (let i = 1; i < ny; i++) { cell(o, o + i * sy); cell(W - o, o + i * sy); }
+  x.strokeStyle = T; x.lineWidth = .5; x.strokeRect(m + b + 1.6, m + b + 1.6, W - (m + b + 1.6) * 2, H - (m + b + 1.6) * 2); x.lineWidth = .18; x.strokeRect(m + b + 2.8, m + b + 2.8, W - (m + b + 2.8) * 2, H - (m + b + 2.8) * 2);
+  logo(x, d, W / 2, 34, 52, 17, "multiply"); at(x, "شهادة شكر وتقدير", W / 2, 61, 18, 700, DK, CL); x.strokeStyle = T; x.lineWidth = .25; x.beginPath(); x.moveTo(W / 2 - 42, 71.5); x.lineTo(W / 2 - 6, 71.5); x.moveTo(W / 2 + 6, 71.5); x.lineTo(W / 2 + 42, 71.5); x.stroke(); star(x, W / 2, 71.5, 3); x.fillStyle = T; x.fill();
+  body(x, d, { X: W / 2, y: [84, 101, 122, 141], z: 1.12, f: CL, lh: 22 }); foot(x, d, { date: [222, 158], seal: [W / 2, 170, 30], sign: [75, 158], f: CL });
+}
+function card(x, d) { // بطاقة بشكل ورقة الشعار على أخضر داكن
+  box(x, 0, 0, W, H, DK); markAt(x, 196, -58, .7, "#4B6A66", .4); markAt(x, -78, 92, .7, "#4B6A66", .4);
+  const leaf = (q, r) => { x.beginPath(); x.roundRect(q, q, W - q * 2, H - q * 2, [4, r, 4, r]); }; leaf(7.5, 59); x.strokeStyle = "#D2AE8C"; x.lineWidth = .35; x.stroke(); leaf(11, 56); x.fillStyle = "#fff"; x.fill();
+  logo(x, d, W / 2, 30, 54, 18); at(x, "شهادة", W / 2, 51, 7.6, 400, G, HD); at(x, "شكر وتقدير", W / 2, 64.5, 12.6, 500, T, HD); dots(x, W / 2, 74, d.month, 6.1, T, "#9FB3AF"); body(x, d, { X: W / 2, y: [85, 103, 125, 144], lh: 23 }); foot(x, d, { date: [217, 162], seal: [W / 2, 176, 30], sign: [82, 162] });
+}
+function mosaic(x, d) { // فسيفساء كبيرة على اليمين
+  const u = H / 8, L = W - u * 2, K = [[DK, "q", 0, G], [SAND, "l", 0, T], [T, "c", 0, SAND], [G, "l", 1, DK], [PALE, "q", 2, G], [DK, "l", 0, T], [G, "q", 1, PALE], [SAND, "c", 0, DK], [T, "l", 1, "#fff"], [PALE, "q", 3, T], [DK, "c", 0, G], [SAND, "q", 0, G], [G, "l", 0, SAND], [T, "q", 2, DK], [PALE, "l", 1, DK], [DK, "q", 1, T]];
+  K.forEach((e, i) => { const l = L + i % 2 * u, t = (i / 2 | 0) * u; box(x, l, t, u + .1, u + .1, e[0]); put(x, e[1], e[2], l, t, u, e[3]); });
+  const c = 122; logo(x, d, c, 27, 57, 19.5); at(x, "شهادة", c, 50, 8, 400, G, HD); at(x, "شكر وتقدير", c, 64, 13.2, 600, DK, HD); dots(x, c, 74, d.month, 6.1, T, "#9FB3AF"); body(x, d, { X: c, y: [86, 105, 130, 150] }); foot(x, d, { date: [194, 171], seal: [c, 181, 32], sign: [50, 171] });
+}
+const FULL = [["side", "لوح جانبي", side], ["edit", "عنوان كبير", edit], ["calendar", "ورقة تقويم", calendar], ["classic", "كلاسيكي", classic], ["card", "بطاقة خضراء", card], ["mosaic", "فسيفساء", mosaic]];
 // d: { year, org, month, logo, brand, sign, seal, title, name, date, ghost }
 function draw(cv, d, px) {
   cv.width = px; cv.height = Math.round(px * H / W); const x = cv.getContext("2d"), k = px / W; x.scale(k, k); x.imageSmoothingQuality = "high";
-  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); back(x, d.bg);
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); const full = FULL.find(b => b[0] === d.bg); if (full) { x.save(); full[2](x, d); x.restore(); return; } back(x, d.bg);
   if (d.brand) fit(x, d.brand, W / 2, 23.2, 57, 19.5);
   text(x, "شهادة", 47.4, 8.4, 400, G, HD); text(x, "شكر وتقدير", 61.4, 13.2, 500, T, HD); months(x, 71.6, d.month);
   text(x, "تتقدم جمعية العوامية الخيرية بوافر الشكر وعظيم الامتنان إلى", 82.6, 6.1, 500, INK);
@@ -76,6 +138,6 @@ function draw(cv, d, px) {
   if (d.seal) fit(x, d.seal, W / 2, 181, 36, 33, "multiply"); else if (d.ghost) slot(W / 2, 182, 34, 32, "مكان الختم");
   if (d.sign) fit(x, d.sign, LX, 188.5, 42, 18, "multiply"); else if (d.ghost) slot(LX, 188.5, 38, 15, "مكان التوقيع");
 }
-const fonts = () => Promise.all([[HD, 400], [HD, 500], [HD, 600], [BD, 300], [BD, 400], [BD, 500], [BD, 700]].map(f => document.fonts.load(f[1] + " 20px '" + f[0] + "'", "شهادة 2027").then(l => { if (!l.length) throw Error("font"); })));
-window.CERT = { draw, fonts, W, H, bgs: BGS.map(b => [b[0], b[1]]) };
+const fonts = () => Promise.all([[HD, 400], [HD, 500], [HD, 600], [BD, 300], [BD, 400], [BD, 500], [BD, 700], [CL, 400], [CL, 700]].map(f => document.fonts.load(f[1] + " 20px '" + f[0] + "'", "شهادة 2027").then(l => { if (!l.length) throw Error("font"); })));
+window.CERT = { draw, fonts, W, H, bgs: BGS.concat(FULL).map(b => [b[0], b[1]]) };
 })();

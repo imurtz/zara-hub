@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>شهادات شكر وتقدير لرعاة التقويم | بوابة زارة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alexandria:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F5F6F5;--ink:#1F2E2D;--mute:#5F6E6C;--line:#E1E7E5;--teal:#324C4B;--teal2:#517771;--soft:#EDF3F1;--tan:#B8906E;--tan-s:#F8EFE6;--err:#A93226}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -40,7 +40,7 @@ label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 4px}input[typ
 <div class="wrap" id="app"><div class="empty">جارٍ التحميل…</div></div>
 <input type="file" id="pick" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" hidden>
 <script src="/aid/out.js?v=2"></script>
-<script src="draw.js?v=2"></script>
+<script src="draw.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -151,7 +151,7 @@ const quota = () => fetch("https://firestore.googleapis.com/v1/projects/awamia-z
 const stop = t => { $("#app").innerHTML = `<div class="empty">${esc(t)}<br><br><button class="btn" id="again">جرّب مرة ثانية</button></div>`; };
 async function start() {
   try {
-    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png", type: "image/png" }));
+    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png?v=2", type: "image/png" }));
     else {
     if (!P.__zaraSponsors || !P.__zaraFiles) return stop("ما اتصلت الصفحة بالبوابة. حدّث الصفحة وجرّب مرة ثانية.");
     let g; for (let i = 0; i < 60; i++) { g = JSON.parse(P.__zaraSponsors()); if (g.ready || g.err) break; await new Promise(r => setTimeout(r, 250)); }
@@ -166,7 +166,7 @@ async function start() {
       <div class="grid"><div><div class="card"><h2>التوقيع والختم</h2><div class="ups"><button class="up" id="sign" data-up="sign"></button><button class="up" id="seal" data-up="seal"></button></div>
       <label for="dt">تاريخ التحرير</label><input type="date" id="dt" data-k="date" value="${esc(set.date)}"><label for="ti">الصفة</label><input type="text" id="ti" data-k="title" maxlength="60" value="${esc(set.title)}"><label for="nm">الاسم</label><input type="text" id="nm" data-k="name" maxlength="60" value="${esc(set.name)}"><div class="st" id="st" role="status"></div></div>
       <div class="card"><h2>الرعاة (${rows.length})</h2><div class="list" id="list"></div></div></div>
-      <div class="pv"><canvas id="cv" role="img" aria-label="معاينة الشهادة"></canvas><div class="bgs" role="group" aria-label="خلفية الشهادة">${CERT.bgs.map(b => `<button class="bg" data-bg="${b[0]}"><canvas></canvas>${b[1]}</button>`).join("")}</div><div class="acts"><button class="btn pri" data-out="one">تنزيل هذه الشهادة PDF</button><button class="btn" data-up="logo">تغيير شعار الراعي</button></div></div></div>`;
+      <div class="pv"><canvas id="cv" role="img" aria-label="معاينة الشهادة"></canvas><div class="bgs" role="group" aria-label="تصميم الشهادة">${CERT.bgs.map(b => `<button class="bg" data-bg="${b[0]}"><canvas></canvas>${b[1]}</button>`).join("")}</div><div class="acts"><button class="btn pri" data-out="one">تنزيل هذه الشهادة PDF</button><button class="btn" data-up="logo">تغيير شعار الراعي</button></div></div></div>`;
     paint(); await Promise.all(rows.map(r => setLogo(r).then(paint)));
   } catch (e) { console.warn(e); stop(e.message === "auth" && await quota() ? QUOTA : msg(e)); }
 }
