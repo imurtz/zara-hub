@@ -138,6 +138,15 @@ function draw(cv, d, px) {
   if (d.seal) fit(x, d.seal, W / 2, 181, 36, 33, "multiply"); else if (d.ghost) slot(W / 2, 182, 34, 32, "مكان الختم");
   if (d.sign) fit(x, d.sign, LX, 188.5, 42, 18, "multiply"); else if (d.ghost) slot(LX, 188.5, 38, 15, "مكان التوقيع");
 }
-const fonts = () => Promise.all([[HD, 400], [HD, 500], [HD, 600], [BD, 300], [BD, 400], [BD, 500], [BD, 700], [CL, 400], [CL, 700]].map(f => document.fonts.load(f[1] + " 20px '" + f[0] + "'", "شهادة 2027").then(l => { if (!l.length) throw Error("font"); })));
-window.CERT = { draw, fonts, W, H, bgs: BGS.concat(FULL).map(b => [b[0], b[1]]) };
+const bgs = BGS.concat(FULL).map(b => [b[0], b[1]]);
+// الملف يجيب خطوطه بنفسه، فما يتعطل لو كانت الصفحة نسخة قديمة محفوظة في المتصفح
+const CSS = "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alexandria:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap";
+const sheet = () => new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = CSS; l.onload = l.onerror = ok; document.head.appendChild(l); });
+const face = f => document.fonts.load(f[1] + " 20px '" + f[0] + "'", "شهادة 2027").then(l => { if (!l.length) throw Error("font"); });
+const need = () => Promise.all([[HD, 400], [HD, 500], [HD, 600], [BD, 300], [BD, 400], [BD, 500], [BD, 700]].map(face)), extra = () => Promise.all([[CL, 400], [CL, 700]].map(face));
+async function fonts() { // خط الأميري للكلاسيكي فقط: إذا ما وصل يختفي هذا التصميم وحده
+  try { await Promise.all([need(), extra()]); return; } catch (e) { await sheet(); }
+  await need(); await extra().catch(() => { const i = bgs.findIndex(b => b[0] === "classic"); if (i > -1) bgs.splice(i, 1); });
+}
+window.CERT = { draw, fonts, W, H, bgs };
 })();
