@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>شهادات شكر وتقدير لرعاة التقويم | بوابة زارة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alexandria:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F5F6F5;--ink:#1F2E2D;--mute:#5F6E6C;--line:#E1E7E5;--teal:#324C4B;--teal2:#517771;--soft:#EDF3F1;--tan:#B8906E;--tan-s:#F8EFE6;--err:#A93226}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -30,17 +30,17 @@ label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 4px}input[typ
 .s i{flex:none;width:54px;height:34px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:11px;font-style:normal;color:var(--mute)}.s i img{max-width:46px;max-height:28px}
 .s b{display:block;font-size:14px;line-height:1.4;font-weight:600}.s small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}.s small.w{color:var(--err)}
 .pv{position:sticky;top:12px}.pv canvas{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 1px 2px rgba(31,46,45,.12),0 12px 34px rgba(31,46,45,.1);background:#fff}
-.bgs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}.bg{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:5px 5px 6px;font-size:12.5px;font-weight:600;line-height:1.35;min-height:44px}.bg canvas{border-radius:6px;box-shadow:none;border:1px solid #EEF2F1;margin-bottom:5px}.bg:hover{background:var(--soft)}.bg[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.kind{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;min-height:44px;line-height:1.5}.kind b,.kind small{display:block}.kind small{font-size:12.5px;opacity:.8}.kind:hover{background:var(--soft)}.kind[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .empty{padding:60px 20px;text-align:center;color:var(--mute)}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.pv{position:static;order:-1}.bgs{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.pv{position:static;order:-1}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><div class="empty">جارٍ التحميل…</div></div>
 <input type="file" id="pick" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" hidden>
 <script src="/aid/out.js?v=2"></script>
-<script src="draw.js?v=4"></script>
+<script src="draw.js?v=5"></script>
 <script>
 (function(){
 "use strict";
@@ -105,14 +105,14 @@ async function logoOf(s) {
   if (all["logo:" + s.id]) return load(all["logo:" + s.id]); if (!s.logo) return null;
   const r = await fetch(s.logo); if (!r.ok) throw Error("net"); const b = await r.blob(), pdf = /pdf/.test(s.type) || /\.pdf($|\?)/i.test(s.logo); return tile(logoCanvas(await toCanvas(pdf && !/pdf/.test(b.type) ? new Blob([b], { type: "application/pdf" }) : b, 1600)));
 }
-const data = (s, ghost, bg) => ({ bg: bg || set.bg || "corners", year, org: s.org, month: s.month, logo: im[s.id], brand, sign: im.sign, seal: im.seal, title: set.title, name: set.name, date: (set.date || "").replace(/-/g, "/"), ghost });
+const data = (s, ghost) => ({ year, org: s.org, month: s.month, logo: im[s.id], brand, sign: im.sign, seal: im.seal, title: set.title, name: set.name, date: (set.date || "").replace(/-/g, "/"), ghost });
 function paint() {
   const s = rows.find(r => r.id === cur); if (s) CERT.draw($("#cv"), data(s, true), 1500);
-  if (s) CERT.bgs.forEach(b => { const e = document.querySelector(`[data-bg="${b[0]}"]`); e.setAttribute("aria-pressed", (set.bg || "corners") === b[0]); CERT.draw(e.firstChild, data(s, true, b[0]), 420); });
   const up = (k, t) => { const e = $("#" + k); e.classList.toggle("ok", !!im[k]); e.innerHTML = im[k] ? `<img src="${all[k]}" alt="${t}"><small>${t} · تغيير</small>` : `ارفع ${t}<small>PNG أو JPG أو PDF</small>`; };
   up("sign", "التوقيع"); up("seal", "الختم");
   $("#list").innerHTML = rows.map(r => `<button class="s" data-id="${esc(r.id)}" aria-pressed="${r.id === cur}"><i>${r.th ? `<img src="${r.th}" alt="">` : r.bad ? "؟" : "…"}</i><span><b>${esc(r.org)}</b><small${r.bad ? ' class="w"' : ""}>${r.bad ? "ما انفتح الشعار، ارفعه من تحت المعاينة" : esc(MON[r.month - 1] || "")}</small></span></button>`).join("");
 }
+const prn = () => set.out !== "send", kinds = () => document.querySelectorAll("[data-out0]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.out0 === "print") === prn()));
 const say = (t, w) => { const e = $("#st"); e.textContent = t; e.className = "st" + (w ? " w" : ""); };
 let timer; function saveSet() { clearTimeout(timer); say("جارٍ الحفظ…"); timer = setTimeout(() => put("set", JSON.stringify(set)).then(() => say("محفوظ ✓"), e => say(msg(e), 1)), 700); }
 async function setLogo(r) { try { im[r.id] = await logoOf(r); r.bad = !im[r.id] && !!r.logo; } catch (e) { console.warn("logo", e); r.bad = true; im[r.id] = null; }
@@ -123,27 +123,28 @@ $("#pick").addEventListener("change", async e => {
   try { let c = await toCanvas(f, k === "sign" || k === "seal" ? 1400 : 1600); c = k === "sign" || k === "seal" ? trim(clean(c)) : logoCanvas(c); if (!c) throw Error("empty"); const u = pack(c); let full; try { await put(k, u); } catch (x) { if (x.message !== "full") throw x; full = x; } all[k] = u;
     if (k.startsWith("logo:")) await setLogo(rows.find(r => "logo:" + r.id === k)); else im[k] = await load(u); paint(); if (full) throw full; say("محفوظ ✓"); } catch (x) { console.warn(x); say(msg(x), 1); }
 });
-/* ---------- الإخراج: PDF مقاس A4 بالعرض ---------- */
+/* ---------- الإخراج: A4 بالعرض. للمطبعة: صفحة أكبر فيها زوائد 3 مم وعلامات قص، والمقاس النهائي معرّف في TrimBox ---------- */
 async function pdf(list) {
-  const parts = [], off = [], en = new TextEncoder(), n = list.length, cv = document.createElement("canvas"); let len = 0; const add = x => { if (typeof x === "string") x = en.encode(x); parts.push(x); len += x.length; }, PW = 841.89, PH = 595.28;
+  const parts = [], off = [], en = new TextEncoder(), n = list.length, cv = document.createElement("canvas"); let len = 0; const add = x => { if (typeof x === "string") x = en.encode(x); parts.push(x); len += x.length; }, mm = 72 / 25.4, P0 = prn(), B = P0 ? 3 : 0, M = P0 ? 10 : 0, PW = (297 + M * 2) * mm, PH = (210 + M * 2) * mm, f = v => (v * mm).toFixed(3), rc = m => `[${f(m)} ${f(m)} ${f(M * 2 + 297 - m)} ${f(M * 2 + 210 - m)}]`;
+  let marks = ""; if (P0) { marks = "0 0 0 1 K 0.25 w "; for (const X of [M, M + 297]) for (const [a, b] of [[1, 6], [M * 2 + 204, M * 2 + 209]]) marks += `${f(X)} ${f(a)} m ${f(X)} ${f(b)} l S `; for (const Y of [M, M + 210]) for (const [a, b] of [[1, 6], [M * 2 + 291, M * 2 + 296]]) marks += `${f(a)} ${f(Y)} m ${f(b)} ${f(Y)} l S `; }
   const obj = (i, a, bin) => { off[i] = len; add(i + " 0 obj" + a); if (bin) { add("stream\n"); add(bin); add("\nendstream"); } add("endobj\n"); };
   add("%PDF-1.4\n"); obj(1, "<</Type/Catalog/Pages 2 0 R>>"); obj(2, `<</Type/Pages/Kids[${list.map((_, i) => 3 + i * 3 + " 0 R").join(" ")}]/Count ${n}>>`);
-  for (let i = 0; i < n; i++) { CERT.draw(cv, data(list[i]), 4210); const b = await new Promise((ok, no) => cv.toBlob(x => x ? x.arrayBuffer().then(y => ok(new Uint8Array(y)), no) : no(Error("canvas")), "image/jpeg", .95)), a = 3 + i * 3, q = `q ${PW} 0 0 ${PH} 0 0 cm /I Do Q`;
-    obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`); obj(a + 1, `<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>`, b); obj(a + 2, `<</Length ${q.length}>>`, en.encode(q)); }
+  for (let i = 0; i < n; i++) { CERT.draw(cv, data(list[i]), Math.round(4210 * (297 + B * 2) / 297), B); const b = await new Promise((ok, no) => cv.toBlob(x => x ? x.arrayBuffer().then(y => ok(new Uint8Array(y)), no) : no(Error("canvas")), "image/jpeg", .95)), a = 3 + i * 3, q = `q ${f(297 + B * 2)} 0 0 ${f(210 + B * 2)} ${f(M - B)} ${f(M - B)} cm /I Do Q ${marks}`;
+    obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW.toFixed(3)} ${PH.toFixed(3)}]/BleedBox${rc(M - B)}/TrimBox${rc(M)}/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`); obj(a + 1, `<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>`, b); obj(a + 2, `<</Length ${q.length}>>`, en.encode(q)); }
   const x = len, T = 3 + n * 3; add(`xref\n0 ${T}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); cv.width = 1;
   return new Blob(parts, { type: "application/pdf" });
 }
-const fname = r => "شكر " + (r.org || "راعي").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim() + " " + year + ".pdf";
+const fname = r => "شكر " + (r.org || "راعي").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim() + " " + year + (prn() ? " - للمطبعة" : "") + ".pdf";
 function save(b, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 async function out(kind) {
   if (busy) return; const list = kind === "one" ? rows.filter(r => r.id === cur) : rows, miss = [!im.sign && "التوقيع", !im.seal && "الختم", !set.name && "اسم الموقّع", !set.date && "التاريخ"].filter(Boolean), bad = list.filter(r => !im[r.id]).map(r => r.org);
   if ((miss.length || bad.length) && !confirm([miss.length && "ناقص: " + miss.join("، "), bad.length && "بدون شعار (بينكتب الاسم بداله): " + bad.join("، ")].filter(Boolean).join("\n") + "\n\nأنزّلها كذا؟")) return;
   busy = true; document.querySelectorAll("[data-out]").forEach(b => b.disabled = true);
-  try { if (kind === "zip") { const fs = []; for (const r of list) { say("جارٍ تجهيز " + r.org + "…"); let nm = fname(r); if (fs.some(f => f[0] === nm)) nm = nm.replace(/\.pdf$/, " - " + (MON[r.month - 1] || r.id) + ".pdf"); fs.push([nm, new Uint8Array(await (await pdf([r])).arrayBuffer())]); } save(zip(fs, "application/zip"), "شهادات رعاة التقويم " + year + ".zip"); }
-    else { say("جارٍ تجهيز الملف…"); save(await pdf(list), kind === "one" ? fname(list[0]) : "شهادات رعاة التقويم " + year + ".pdf"); } say("نزل الملف ✓"); } catch (e) { console.warn(e); say("تعذّر تجهيز الملف. جرّب مرة ثانية.", 1); }
+  try { if (kind === "zip") { const fs = []; for (const r of list) { say("جارٍ تجهيز " + r.org + "…"); let nm = fname(r); if (fs.some(f => f[0] === nm)) nm = nm.replace(/\.pdf$/, " - " + (MON[r.month - 1] || r.id) + ".pdf"); fs.push([nm, new Uint8Array(await (await pdf([r])).arrayBuffer())]); } save(zip(fs, "application/zip"), "شهادات رعاة التقويم " + year + (prn() ? " - للمطبعة" : "") + ".zip"); }
+    else { say("جارٍ تجهيز الملف…"); save(await pdf(list), kind === "one" ? fname(list[0]) : "شهادات رعاة التقويم " + year + (prn() ? " - للمطبعة" : "") + ".pdf"); } say("نزل الملف ✓"); } catch (e) { console.warn(e); say("تعذّر تجهيز الملف. جرّب مرة ثانية.", 1); }
   busy = false; document.querySelectorAll("[data-out]").forEach(b => b.disabled = false);
 }
-document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.bg) { set.bg = b.dataset.bg; paint(); saveSet(); } else if (b.dataset.id) { cur = b.dataset.id; paint(); } else if (b.dataset.up) choose(b.dataset.up === "logo" ? "logo:" + cur : b.dataset.up); else if (b.dataset.out) out(b.dataset.out); else if (b.id === "again") start(); });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.out0) { set.out = b.dataset.out0; kinds(); saveSet(); } else if (b.dataset.id) { cur = b.dataset.id; paint(); } else if (b.dataset.up) choose(b.dataset.up === "logo" ? "logo:" + cur : b.dataset.up); else if (b.dataset.out) out(b.dataset.out); else if (b.id === "again") start(); });
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; set[k] = e.target.value; paint(); saveSet(); });
 // الخدمة ما تقدر تتحقق من الصلاحية إذا انتهت حصة القاعدة، فنفرّق بينها وبين نقص الصلاحية
 const QUOTA = "قاعدة البيانات واقفة لأن حصتها اليومية انتهت، وترجع حوالي الساعة 11 صباحاً. صلاحيتك سليمة، جرّب بعدها.";
@@ -166,8 +167,8 @@ async function start() {
       <div class="grid"><div><div class="card"><h2>التوقيع والختم</h2><div class="ups"><button class="up" id="sign" data-up="sign"></button><button class="up" id="seal" data-up="seal"></button></div>
       <label for="dt">تاريخ التحرير</label><input type="date" id="dt" data-k="date" value="${esc(set.date)}"><label for="ti">الصفة</label><input type="text" id="ti" data-k="title" maxlength="60" value="${esc(set.title)}"><label for="nm">الاسم</label><input type="text" id="nm" data-k="name" maxlength="60" value="${esc(set.name)}"><div class="st" id="st" role="status"></div></div>
       <div class="card"><h2>الرعاة (${rows.length})</h2><div class="list" id="list"></div></div></div>
-      <div class="pv"><canvas id="cv" role="img" aria-label="معاينة الشهادة"></canvas><div class="bgs" role="group" aria-label="تصميم الشهادة">${CERT.bgs.map(b => `<button class="bg" data-bg="${b[0]}"><canvas></canvas>${b[1]}</button>`).join("")}</div><div class="acts"><button class="btn pri" data-out="one">تنزيل هذه الشهادة PDF</button><button class="btn" data-up="logo">تغيير شعار الراعي</button></div></div></div>`;
-    paint(); await Promise.all(rows.map(r => setLogo(r).then(paint)));
+      <div class="pv"><canvas id="cv" role="img" aria-label="معاينة الشهادة"></canvas><div class="kinds" role="group" aria-label="نوع الملف"><button class="kind" data-out0="print"><b>للمطبعة</b><small>زوائد 3 مم وعلامات قص</small></button><button class="kind" data-out0="send"><b>للإرسال</b><small>A4 جاهز بدون علامات</small></button></div><div class="acts"><button class="btn pri" data-out="one">تنزيل هذه الشهادة PDF</button><button class="btn" data-up="logo">تغيير شعار الراعي</button></div></div></div>`;
+    kinds(); paint(); await Promise.all(rows.map(r => setLogo(r).then(paint)));
   } catch (e) { console.warn(e); stop(e.message === "auth" && await quota() ? QUOTA : msg(e)); }
 }
 start();
