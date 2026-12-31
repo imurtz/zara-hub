@@ -44,7 +44,7 @@ function months(x, y, m) { // اثنا عشر شهراً، وشهر الراعي
 // d: { year, org, month, logo, brand, sign, seal, title, name, date, ghost }
 function draw(cv, d, px, bleed) {
   const b = bleed || 0, k = px / (W + b * 2); cv.width = px; cv.height = Math.round(k * (H + b * 2)); const x = cv.getContext("2d"); x.scale(k, k); x.imageSmoothingQuality = "high";
-  x.fillStyle = "#fff"; x.fillRect(0, 0, W + b * 2, H + b * 2); x.translate(b, b); border(x); leaves(x);
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W + b * 2, H + b * 2); x.translate(b, b); x.save(); x.globalAlpha = .42; border(x); x.restore(); leaves(x);
   if (d.brand) fit(x, d.brand, W / 2, 23.2, 57, 19.5);
   text(x, "شهادة", 47.4, 8.4, 400, G, HD); text(x, "شكر وتقدير", 61.4, 13.2, 500, T, HD); months(x, 71.6, d.month);
   text(x, "تتقدم جمعية العوامية الخيرية بوافر الشكر وعظيم الامتنان إلى", 82.6, 6.1, 500, INK);
