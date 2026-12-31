@@ -13642,7 +13642,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     showToast("تم نسخ النص وتنزيل الصورة — أرفقها يدوياً بالمحادثة (واتساب على الحاسوب لا يدعم الإرفاق التلقائي)");
 
     };
-    // سجل تاريخه في 2027: تُشارَك صورة تصميم 2027 (بنفس تعديلاته المحفوظة على السجل)
+    // كل تصنيف له تصميم 2027: تُشارَك صورة التصميم الجديد (بنفس تعديلاته المحفوظة على السجل)
     if(window.D27 && window.D27.prefers(rec, cat)){
       window.D27.renderBlob(rec.id).then(function(blob){ finish(); deliverBlob(blob); }).catch(function(){ finish(); deliverBlob(null); });
       return;
@@ -16093,7 +16093,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
         if(confirm("حذف هذا القالب نهائياً؟")) deleteDesignTemplate(btn.dataset.id);
         break;
       case "generate-design": {
-        // من 1 يناير 2027: السجل الذي تاريخ مناسبته في 2027 يفتح تصميم 2027 مباشرة (القالب القديم يبقى متاحاً من «قالب 2026 القديم»)
+        // كل تصنيف له تصميم 2027 يفتح التصميم الجديد مباشرة (القالب القديم يبقى متاحاً من «قالب 2026 القديم»)
         var gRec = loadEventsData().find(function(r){ return r.id === btn.dataset.id; });
         var gCat = gRec && EVENTS_CATEGORIES.find(function(c){ return c.key === gRec.category; });
         if(window.D27 && gRec && window.D27.prefers(gRec, gCat) && !btn.closest(".row-menu-dropdown")){ window.D27.openForRecord(gRec.id); break; }
@@ -23638,6 +23638,6 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(false); });
 })();
 </script>
-<script src="/Login/d27/d27.js?v=1" defer></script>
+<script src="/Login/d27/d27.js?v=2" defer></script>
 </body>
 </html>

@@ -4,13 +4,12 @@
    وتُعبّأ من السجل مباشرة، ثم تُصدَّر PNG أو PDF أو ZIP.
    - القالب: ملف في d27/t/<id>.html بصيغة x-dc (متغيرات {{x}}، وsc-if، ودالة renderVals)
    - السجل ← خصائص القالب: دالة map لكل قالب في السجل أدناه
-   - الاختيار التلقائي: التصنيف + الجنس + نوع المناسبة + تاريخ المناسبة (من 1 يناير 2027)
+   - الاختيار التلقائي: التصنيف + الجنس + نوع المناسبة
    ===================================================================== */
 (function(){
   "use strict";
   // يمكن توجيهه لنسخة تجريبية (مثلاً فرع على GitHub) قبل الدمج: window.D27_BASE
   var BASE = window.D27_BASE || "/Login/d27/";
-  var START_2027 = "2027-01-01";
   var HOST = function(){ return window.D27Host || {}; };
 
   // ---------- أدوات عامة ----------
@@ -42,18 +41,6 @@
     if(/^\d{4}-\d{2}-\d{2}/.test(gIso)) return datePill(new Date(gIso + "T12:00:00"));
     if(mg && gy) return mg + " " + gy;
     return datePill(new Date());
-  }
-  function recordIsoDate(rec, cat){
-    var ds = cat && cat.dateSource;
-    var v = ds && ds.field ? trim(rec[ds.field]) : "";
-    if(/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
-    var gy = parseInt(enDigits(rec.gregorianYear), 10);
-    if(gy){
-      var mg = trim(ds && ds.monthGreg ? rec[ds.monthGreg] : rec.graduationMonthGregorian);
-      var mi = GREG_MONTHS.indexOf(mg);
-      return gy + "-" + ("0" + ((mi > -1 ? mi : 0) + 1)).slice(-2) + "-01";
-    }
-    return "";
   }
   function femaleOf(rec){ return /أنثى|انثى/.test(trim(rec.gender)); }
 
@@ -124,12 +111,9 @@
   function templatesFor(cat){ return T.filter(function(t){ return t.cat === cat; }); }
   function supports(cat){ return T.some(function(t){ return t.cat === cat; }); }
   function pick(rec){ var l = templatesFor(rec.category); return l.find(function(t){ return !t.match || t.match(rec); }) || l[0] || null; }
-  // تصميم 2027 هو الافتراضي لكل سجل تاريخ مناسبته 1 يناير 2027 أو بعده
-  function prefers(rec, cat){
-    if(!rec || !supports(rec.category)) return false;
-    var iso = recordIsoDate(rec, cat);
-    return !!iso && iso >= START_2027;
-  }
+  // تصميم 2027 هو الافتراضي لكل سجل له قالب جديد مهما كان تاريخ المناسبة (مناسبات آخر 2026 تُنشر في 2027).
+  // القالب القديم يبقى متاحاً من قائمة السجل «قالب 2026 القديم»
+  function prefers(rec){ return !!rec && supports(rec.category); }
 
   // ---------- تحميل القالب وتحليله ----------
   var _cache = {}, _fontsCss = null;
