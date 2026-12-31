@@ -47,11 +47,19 @@ label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 4px}input[typ
 const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const MON = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"], PJ = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 const P = (() => { try { return window.parent !== window ? window.parent : null; } catch (e) { return null; } })();
-const ERR = { auth: "ما عندك صلاحية تعديل الرعاة، أو انتهت الجلسة. حدّث الصفحة وسجّل دخولك.", big: "الصورة كبيرة، جرّب صورة أصغر.", value: "الملف ما هو صورة صالحة.", net: "تعذّر الاتصال. تأكد من النت وجرّب مرة ثانية.", file: "ما قدرت أقرأ الملف. جرّب PNG أو JPG أو PDF.", empty: "الصورة فاضية، ما لقيت فيها شي واضح." };
+const ERR = { auth: "ما عندك صلاحية تعديل الرعاة، أو انتهت الجلسة. حدّث الصفحة وسجّل دخولك.", big: "الصورة كبيرة، جرّب صورة أصغر.", value: "الملف ما هو صورة صالحة.", net: "تعذّر الاتصال. تأكد من النت وجرّب مرة ثانية.", file: "ما قدرت أقرأ الملف. جرّب PNG أو JPG أو PDF.", full: "ظهرت في الشهادة، بس ما انحفظت في المتصفح. نزّل شهاداتك قبل ما تسكر الصفحة.", empty: "الصورة فاضية، ما لقيت فيها شي واضح." };
 const msg = e => ERR[e && e.message] || "صار خطأ. جرّب مرة ثانية.";
 let year = 2027, rows = [], all = {}, set = {}, brand, cur, busy = false;
 const im = {}; // الصور الجاهزة: sign, seal, id الراعي
+// خارج البوابة: صفحة مستقلة بقائمة 2027 المعتمدة، والتوقيع والختم يبقون في جهاز المستخدم فقط
+const SOLO = !P, SP27 = ["أسواق الأعراف", "شركة الطيب الطازج التجارية", "شركة الزاد الطازج", "مطعم اين اوت فلافل", "شركة النمر للإستقدام", "مركز بيت جدتي لضيافة الأطفال الأهلية", "رويال ديزاين", "شركة الوكيل المحدودة", "مؤسسة دنيا الغذاء للتجارة", "ذي عرب أدفانس", "دستنيشن", "أصداف لتنسيق الحفلات والكوشات"];
+const LS = "zcert27:";
+function local(path, body) {
+  if (body) { try { localStorage.setItem(LS + body.k, body.v); } catch (e) { console.warn(e); throw Error("full"); } return { ok: true }; }
+  const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(LS)) o[k.slice(LS.length)] = localStorage.getItem(k); } } catch (e) {} return { ok: true, all: o };
+}
 async function call(path, body) {
+  if (SOLO) return local(path, body);
   const t = await P.__zaraFiles.tok(); let r, j;
   try { r = await fetch(P.__zaraFiles.api + "/api/cert/" + path, Object.assign({ headers: { Authorization: "Bearer " + t } }, body ? { method: "POST", body: JSON.stringify(body) } : {})); j = await r.json(); } catch (e) { throw Error("net"); }
   if (!j.ok) throw Error(j.err || "net"); return j;
@@ -112,8 +120,8 @@ async function setLogo(r) { try { im[r.id] = await logoOf(r); r.bad = !im[r.id] 
 let want; function choose(k) { want = k; const p = $("#pick"); p.value = ""; p.click(); }
 $("#pick").addEventListener("change", async e => {
   const f = e.target.files[0], k = want; if (!f) return; say("جارٍ تجهيز الصورة…");
-  try { let c = await toCanvas(f, k === "sign" || k === "seal" ? 1400 : 1600); c = k === "sign" || k === "seal" ? trim(clean(c)) : logoCanvas(c); if (!c) throw Error("empty"); const u = pack(c); await put(k, u); all[k] = u;
-    if (k.startsWith("logo:")) await setLogo(rows.find(r => "logo:" + r.id === k)); else im[k] = await load(u); paint(); say("محفوظ ✓"); } catch (x) { console.warn(x); say(msg(x), 1); }
+  try { let c = await toCanvas(f, k === "sign" || k === "seal" ? 1400 : 1600); c = k === "sign" || k === "seal" ? trim(clean(c)) : logoCanvas(c); if (!c) throw Error("empty"); const u = pack(c); let full; try { await put(k, u); } catch (x) { if (x.message !== "full") throw x; full = x; } all[k] = u;
+    if (k.startsWith("logo:")) await setLogo(rows.find(r => "logo:" + r.id === k)); else im[k] = await load(u); paint(); if (full) throw full; say("محفوظ ✓"); } catch (x) { console.warn(x); say(msg(x), 1); }
 });
 /* ---------- الإخراج: PDF مقاس A4 بالعرض ---------- */
 async function pdf(list) {
@@ -143,10 +151,13 @@ const quota = () => fetch("https://firestore.googleapis.com/v1/projects/awamia-z
 const stop = t => { $("#app").innerHTML = `<div class="empty">${esc(t)}<br><br><button class="btn" id="again">جرّب مرة ثانية</button></div>`; };
 async function start() {
   try {
-    if (!P || !P.__zaraSponsors || !P.__zaraFiles) { $("#app").innerHTML = '<div class="empty">هذه الصفحة تفتح من داخل بوابة زارة، قسم رعاة التقويم.</div>'; return; }
+    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png", type: "image/png" }));
+    else {
+    if (!P.__zaraSponsors || !P.__zaraFiles) return stop("ما اتصلت الصفحة بالبوابة. حدّث الصفحة وجرّب مرة ثانية.");
     let g; for (let i = 0; i < 60; i++) { g = JSON.parse(P.__zaraSponsors()); if (g.ready || g.err) break; await new Promise(r => setTimeout(r, 250)); }
     if (!g.ready) return stop("ما وصلت قائمة الرعاة. " + (g.err === "resource-exhausted" ? QUOTA : "حدّث الصفحة وجرّب مرة ثانية."));
     year = g.year; rows = g.rows; if (!rows.length) return stop("ما فيه رعاة مؤكدين لسنة " + year + ".");
+    }
     all = (await call("get?year=" + year)).all; try { set = JSON.parse(all.set || "{}"); } catch (e) { set = {}; }
     const t = new Date(Date.now() + 108e5).toISOString().slice(0, 10); set = Object.assign({ title: "رئيس مجلس الإدارة", name: "حسن عبدالله صالح آل لباد", date: t }, set);
     await CERT.fonts().catch(() => { throw Error("net"); }); brand = await load("/assets/logo.png"); for (const k of ["sign", "seal"]) im[k] = all[k] ? await load(all[k]).catch(() => null) : null;
