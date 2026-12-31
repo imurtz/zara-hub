@@ -4854,7 +4854,7 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     db.collection("calSponsorRequests").onSnapshot(function(snap){
       spUI.reqs = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; }).filter(function(o){ return !o.year || o.year === spUI.year; })
         .sort(function(a, b){ return (a.month - b.month) || ((a.createdAt || 0) - (b.createdAt || 0)); });
-      spUI.err = ""; spPaintIfOpen();
+      spUI.err = ""; spUI.loaded = true; spPaintIfOpen();
     }, function(e){ console.error("calSponsorRequests", e); spUI.err = e && e.code || "error"; spPaintIfOpen(); });
     spMetaRef().onSnapshot(function(s){ spUI.taken = (s.exists && s.data().taken) || {}; spPaintIfOpen(); }, function(){});
     // سجل التحويلات الواردة من صفحة التحويل العامة (gzara.org/sponsor/pay)
@@ -4863,6 +4863,13 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     }, function(e){ console.error("payTransfers", e); spUI.trErr = e && e.code || "error"; spPaintIfOpen(); });
   }
   function spPaintIfOpen(){ var a = document.querySelector(".nav-tab.active"); if(a && a.dataset.section === "sponsor") spRender(); }
+  function spTabs(){
+    if(!can("sponsor.edit")) return "";
+    return '<div class="sp-acts" style="margin-bottom:16px">' + [["", "الطلبات والأشهر"], ["cert", "شهادات الشكر والتقدير"]].map(function(t){
+      return '<button type="button" class="sp-btn' + ((spUI.tab || "") === t[0] ? "" : " ghost") + '" data-sp="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>';
+  }
+  // صفحة الشهادات تأخذ قائمة الرعاة من البوابة بدون قراءة ثانية من القاعدة
+  window.__zaraSponsors = function(){ return JSON.stringify({ ready: spUI.loaded, err: spUI.err, year: spUI.year, rows: spUI.reqs.filter(function(r){ return r.status !== "cancelled" && r.status !== "rejected" && (spUI.taken[String(r.month)] === r.id || r.status === "confirmed"); }).map(function(r){ return { id: r.id, org: r.org || "", month: +r.month || 0, logo: r.logoUrl || "", type: r.logoType || "" }; }) }); };
   function spRender(){
     var root = document.getElementById("spRoot");
     if(!root || !currentUser) return;
@@ -4875,11 +4882,15 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
       return;
     }
     spStart();
+    if(spUI.tab === "cert" && can("sponsor.edit")){ // الشهادات تبقى مفتوحة مع أي تحديث في الطلبات
+      if(!root.querySelector("#spCert")) root.innerHTML = spTabs() + '<iframe id="spCert" title="شهادات شكر وتقدير لرعاة التقويم" src="/sponsor/cert/?_=' + Date.now() + '" style="width:100%;height:calc(100vh - 190px);min-height:620px;border:0;border-radius:18px;background:#F5F6F5"></iframe>';
+      return;
+    }
     var edit = can("sponsor.edit"), byId = {};
     spUI.reqs.forEach(function(r){ byId[r.id] = r; });
     var live = spUI.reqs.filter(function(r){ return r.status !== "cancelled"; });
     var nTaken = Object.keys(spUI.taken).filter(function(k){ return spUI.taken[k]; }).length;
-    var h = '<div class="sp-head"><div><h2>رعاة التقويم الميلادي ' + spUI.year + '</h2><p>الطلبات الواردة من صفحة التسجيل العامة — الشهر المحجوز يظهر مشطوباً للجهات الأخرى</p></div>' +
+    var h = spTabs() + '<div class="sp-head"><div><h2>رعاة التقويم الميلادي ' + spUI.year + '</h2><p>الطلبات الواردة من صفحة التسجيل العامة — الشهر المحجوز يظهر مشطوباً للجهات الأخرى</p></div>' +
       '<div class="sp-acts"><a class="sp-btn ghost" href="/sponsor/" target="_blank" rel="noopener">فتح صفحة التسجيل ↗</a>' +
       '<button type="button" class="sp-btn ghost" data-sp="copy">نسخ رابط التسجيل</button>' +
       '<button type="button" class="sp-btn ghost" data-sp="copypay" title="صفحة بيانات التحويل — تُرسل للجهة بعد تأكيد الرعاية">نسخ رابط التحويل</button>' +
@@ -5059,7 +5070,8 @@ body.rs-kiosk #rosterRoot{padding-top:12px}
     var b = e.target.closest && e.target.closest("#spRoot [data-sp]");
     if(!b || b.tagName === "SELECT" || !currentUser) return;
     var a = b.getAttribute("data-sp");
-    if(a === "copy"){ copyToClipboard("https://gzara.org/sponsor/"); showToast("نُسخ رابط صفحة التسجيل"); }
+    if(a === "tab"){ spUI.tab = b.getAttribute("data-v"); spRender(); }
+    else if(a === "copy"){ copyToClipboard("https://gzara.org/sponsor/"); showToast("نُسخ رابط صفحة التسجيل"); }
     else if(a === "copypay"){ copyToClipboard("https://gzara.org/sponsor/pay/"); showToast("نُسخ رابط صفحة التحويل"); }
     else if(a === "trcsv") spTrCsv();
     else if(a === "trdel" && can("sponsor.edit")){ var tid = b.getAttribute("data-id"), t = spUI.tr.find(function(x){ return x.id === tid; }); if(t && confirm("حذف تحويل «" + (t.org || "") + "» من السجل؟")) db.collection("payTransfers").doc(tid).delete().catch(function(err){ alert("تعذّر الحذف: " + (err && err.code || err)); }); }

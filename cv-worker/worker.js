@@ -899,6 +899,28 @@ async function aidApi(req, env, url, p, H) {
   return out({ ok: true, id: rid, rev: rev + 1 });
 }
 
+// ===== شهادات رعاة التقويم (gzara.org/sponsor/cert): التوقيع والختم والشعارات البديلة — في D1 فقط، وما يوصلها إلا من له تعديل الرعاة =====
+let certReady = false;
+async function certApi(req, env, url, p, H) {
+  const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), db = env.DB, out = (o, s) => jsonRaw(o, s || 200, Object.assign({}, H, { "Cache-Control": "no-store" }));
+  if (!await staffCan(bt, ["sponsor.edit"])) return out({ ok: false, err: "auth" }, 401);
+  if (!certReady) { await db.prepare("CREATE TABLE IF NOT EXISTS sponsor_cert (year INTEGER, k TEXT, v TEXT, t INTEGER, by TEXT, PRIMARY KEY (year, k))").run(); certReady = true; }
+  if (p === "/api/cert/get") {
+    const year = parseInt(url.searchParams.get("year"), 10) || 0, all = {};
+    for (const r of (await db.prepare("SELECT k, v FROM sponsor_cert WHERE year = ? AND v IS NOT NULL").bind(year).all()).results || []) all[r.k] = r.v;
+    return out({ ok: true, all });
+  }
+  if (p !== "/api/cert/put" || req.method !== "POST") return out({ ok: false, err: "404" }, 404);
+  const raw = await req.text(); if (raw.length > 950000) return out({ ok: false, err: "big" }, 400);
+  let b; try { b = JSON.parse(raw); } catch (e) { return out({ ok: false, err: "json" }, 400); }
+  const year = parseInt(b.year, 10), k = String(b.k || ""), v = b.v == null ? null : String(b.v), img = k !== "set";
+  if (!(year >= 2020 && year <= 2100) || !/^(set|sign|seal|logo:[A-Za-z0-9_-]{1,60})$/.test(k)) return out({ ok: false, err: "key" }, 400);
+  if (v !== null && (img ? !/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) : v.length > 2000)) return out({ ok: false, err: "value" }, 400);
+  const who = clip(JSON.parse(new TextDecoder().decode(b64u(bt.split(".")[1]))).email, 80);
+  await db.prepare("INSERT INTO sponsor_cert (year, k, v, t, by) VALUES (?,?,?,?,?) ON CONFLICT(year, k) DO UPDATE SET v = excluded.v, t = excluded.t, by = excluded.by").bind(year, k, v, now(), who).run();
+  return out({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "", H = cors(origin), url = new URL(req.url), p = url.pathname.replace(/\/+$/, "");
@@ -1284,6 +1306,7 @@ export default {
         return jsonRaw({ ok: false, err: "404" }, 404, H);
       }
       if (p.startsWith("/api/files/")) return await filesApi(req, env, url, p, H); // التراخيص والتعاميم
+      if (p.startsWith("/api/cert/")) return await certApi(req, env, url, p, H); // شهادات رعاة التقويم
       if (p.startsWith("/api/aid/")) return await aidApi(req, env, url, p, H); // لجنة المساعدات
       if (p.startsWith("/api/heritage-admin/")) { // الصور التاريخية — لمن له صلاحية القسم في البوابة
         const bt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
