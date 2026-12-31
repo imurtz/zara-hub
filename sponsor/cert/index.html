@@ -103,6 +103,7 @@ function pack(c) { // PNG ضمن الحد المسموح
 }
 async function logoOf(s) {
   if (all["logo:" + s.id]) return load(all["logo:" + s.id]); if (!s.logo) return null;
+  if (/2029b1ae-6f2b-42a3-8201-6444f53e6f10/.test(s.logo)) return load("logos/6.png?v=3"); // بيت جدتي: ترتيب أفقي معتمد، الكوخ يمين والاسم يسار
   const r = await fetch(s.logo); if (!r.ok) throw Error("net"); const b = await r.blob(), pdf = /pdf/.test(s.type) || /\.pdf($|\?)/i.test(s.logo); return tile(logoCanvas(await toCanvas(pdf && !/pdf/.test(b.type) ? new Blob([b], { type: "application/pdf" }) : b, 1600)));
 }
 const data = (s, ghost) => ({ year, org: s.org, month: s.month, logo: im[s.id], brand, sign: im.sign, seal: im.seal, title: set.title, name: set.name, date: (set.date || "").replace(/-/g, "/"), ghost });
@@ -152,7 +153,7 @@ const quota = () => fetch("https://firestore.googleapis.com/v1/projects/awamia-z
 const stop = t => { $("#app").innerHTML = `<div class="empty">${esc(t)}<br><br><button class="btn" id="again">جرّب مرة ثانية</button></div>`; };
 async function start() {
   try {
-    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png?v=2", type: "image/png" }));
+    if (SOLO) rows = SP27.map((org, i) => ({ id: "m" + (i + 1), month: i + 1, org, logo: "logos/" + (i + 1) + ".png?v=3", type: "image/png" }));
     else {
     if (!P.__zaraSponsors || !P.__zaraFiles) return stop("ما اتصلت الصفحة بالبوابة. حدّث الصفحة وجرّب مرة ثانية.");
     let g; for (let i = 0; i < 60; i++) { g = JSON.parse(P.__zaraSponsors()); if (g.ready || g.err) break; await new Promise(r => setTimeout(r, 250)); }
